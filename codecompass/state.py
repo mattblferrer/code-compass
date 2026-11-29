@@ -375,7 +375,7 @@ class Snapshot:
         Patterns stay hidden, as on the problem page, while a beginner hint is on offer
         and neither the hint nor an attempt has revealed them (R-27). When `editing`, the
         review an attempt would complete and the hint rule are left out, since they apply
-        only to a new attempt.
+        only to a new attempt; so is the offer to reveal the hint or hidden details.
         """
         problem = self.problem(problem_id)
         if problem is None:
@@ -396,6 +396,9 @@ class Snapshot:
             "due": self.next_due(problem_id),
             "completes": self.problem(completes) if completes else None,
             "hint_used_up": bool(hint) and not editing,
+            "hint_eligible": eligible and not editing,
+            "hint": None if editing else hint,
+            "offer_reveal": not editing and not hint and (eligible or hidden),
         }
 
     @staticmethod

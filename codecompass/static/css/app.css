@@ -2125,6 +2125,18 @@ button.theme-toggle:hover {
 
 .context-actions {
   margin: 0.9rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.context-actions form.inline {
+  display: contents;
+}
+
+.panel.side .hint {
+  margin-top: 0.6rem;
 }
 
 /* The card answers a choice in the form, so it marks the change briefly. */

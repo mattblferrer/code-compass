@@ -1,6 +1,9 @@
 {# The "This problem" card beside the log form. Rendered with the page, and again by
    /problems/<id>/context when a problem is picked (js/log_context.js). #}
+{% from "_hint.html" import hint_block %}
 {% set p = context.problem %}
+{# Revealing the hint (R-27) or hidden details (R-61) swaps in this card again, leaving the form as typed. #}
+{% set hint_next, hint_swap = url_for('main.log_attempt', problem=p['id']), "#log-context" %}
 <h2>This problem</h2>
 <p class="context-title">
   <a href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
@@ -28,6 +31,7 @@
       </li>
     {% endfor %}
   </ul>
+  {% if context.hint %}{{ hint_block(p, False, context.hint, hint_next, hint_swap) }}{% endif %}
 {% endif %}
 
 <h3>Your attempts</h3>
@@ -47,6 +51,10 @@
   <p class="context-muted">Next review due <time datetime="{{ context.due }}">{{ context.due }}</time></p>
 {% endif %}
 
-{% if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' %}
-  {% if p['link']|web_link %}<p class="context-actions"><a class="button small quiet" href="{{ p['link']|web_link }}" target="_blank" rel="noopener">Open problem</a></p>{% endif %}
+{% set open_link = p['link']|web_link if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' else None %}
+{% if open_link or context.offer_reveal %}
+  <div class="context-actions">
+    {% if open_link %}<a class="button small quiet" href="{{ open_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
+    {% if context.offer_reveal %}{{ hint_block(p, context.hint_eligible, None, hint_next, hint_swap, context.details_hidden, "small quiet") }}{% endif %}
+  </div>
 {% endif %}

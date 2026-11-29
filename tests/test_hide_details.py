@@ -157,6 +157,13 @@ def test_log_card_hides_difficulty_patterns_and_the_review_it_completes(client, 
     assert 'href="/settings#setting-hide_details"' in card and "dashboard" not in card
     log_page = page(client, "/log").split('id="practice-heading"')[1]
     assert 'class="mark level-' not in log_page
+    # The card offers to show them, which counts as a revealed hint (R-61).
+    actions = card.split('class="context-actions"')[1]
+    assert "Show patterns and difficulty" in actions and "Show beginner hint" not in actions
+    assert "Show patterns and difficulty" not in page(client, f"/problems/{temps}/context?editing=1")
+    client.post(f"/problems/{temps}/hint", data={"next": f"/log?problem={temps}"})
+    card = page(client, f"/problems/{temps}/context")
+    assert "level-medium" in card and "/patterns/Stack" in card and "Show patterns and difficulty" not in card
 
 
 def test_the_picker_leaves_out_only_unsolved_problems_difficulty(client):

@@ -348,6 +348,23 @@ def test_problem_card_keeps_patterns_hidden_until_the_hint_or_an_attempt(client,
     assert client.get("/problems/99999/context").status_code == 404
 
 
+def test_problem_card_offers_the_hint_beside_open_problem(client, app):
+    # R-27: the log page's card offers the hint, which reveals it there and keeps the form.
+    two_sum = pid(app, "Two Sum")
+    card = page(client, f"/problems/{two_sum}/context")
+    actions = card.split('class="context-actions"')[1]
+    assert "Show beginner hint" in actions and f'action="/problems/{two_sum}/hint"' in actions
+    assert 'data-swap="#log-context"' in actions and f'value="/log?problem={two_sum}"' in actions
+    # The swap fetches the log page, so it must carry the revealed card.
+    response = client.post(f"/problems/{two_sum}/hint", data={"next": f"/log?problem={two_sum}"})
+    assert response.headers["Location"].endswith(f"/log?problem={two_sum}")
+    card = page(client, f"/log?problem={two_sum}").split('id="log-context"')[1].split("</section>")[0]
+    assert "Show beginner hint" not in card
+    assert 'class="hint"' in card and "<strong>Arrays and Hashing</strong>:" in card
+    # Not offered when editing an attempt, since the hint applies only to a new one.
+    assert "Show beginner hint" not in page(client, f"/problems/{pid(app, 'Valid Parentheses')}/context?editing=1")
+
+
 def test_edit_page_shows_the_problem_but_not_practice_next(client, app):
     log(client, PARENS, 3)
     attempt_id = query(app, "SELECT id FROM attempts")[0]["id"]
