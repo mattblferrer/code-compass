@@ -101,9 +101,14 @@ CALENDAR_SHADES = (1, 2, 4, 6)
 SYNC_OVERLAP_HOURS = 24
 
 # Hosted mode (R-54), provisional: how long one step of a sync may run within a request, well
-# under the host's request time limit, and the most accounts that can sign up (R-51).
+# under the host's request time limit.
 SYNC_STEP_SECONDS = 8.0
+
+# Hosted mode's account cap (R-51), provisional: the most accounts that can count toward it
+# before new sign-ups are refused. CODECOMPASS_MAX_ACCOUNTS overrides it when the app starts.
+# An account with no attempts, last seen INACTIVE_ACCOUNT_DAYS or more days ago, does not count.
 MAX_ACCOUNTS = 50
+INACTIVE_ACCOUNT_DAYS = 30
 
 # Hosted mode: the longest a lookup (R-35) waits for its site's turn among every account's requests.
 LOOKUP_WAIT_SECONDS = 10.0

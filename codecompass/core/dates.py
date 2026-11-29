@@ -66,6 +66,12 @@ def undo_cutoff(today):
     return add_days(today, -c.UNDO_DAYS)
 
 
+def inactive_cutoff(today):
+    """The latest day an account can have been last seen and be inactive (R-51): one with no
+    attempts, last seen on this day or before, does not count toward the account cap."""
+    return add_days(today, -c.INACTIVE_ACCOUNT_DAYS)
+
+
 def countdown(today, day, window):
     """Days until an interview on `day`, and how its focus window sits between today and then.
 

@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ALTER COLUMN github_id DROP NOT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id TEXT UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+-- The day the account was last used, for the account cap (R-51). An account made before
+-- this column takes its last session's day (UTC), or else the day it was made (below, after sessions).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TEXT;
 
 DO $$
 BEGIN
@@ -46,6 +49,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user_id);
+
+UPDATE users u SET last_seen = coalesce(
+        (SELECT to_char(to_timestamp(max(s.last_used)) AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+         FROM sessions s WHERE s.user_id = u.id), u.created)
+    WHERE last_seen IS NULL;
 
 -- When each site may next be sent a request, across every account (R-54).
 CREATE TABLE IF NOT EXISTS site_clock (

@@ -186,10 +186,16 @@ def test_the_account_tool_lists_and_deletes_accounts(hosted, monkeypatch):
 
     log(sign_in(hosted, monkeypatch, 101, "ada"))
     sign_in(hosted, monkeypatch, 202, "bo")
+    conn = app_db(hosted)
+    with conn:
+        conn.execute("UPDATE users SET last_seen = '2000-01-01' WHERE login IN ('tester', 'bo')")
+    conn.close()
     runner = hosted.test_cli_runner()
     listed = runner.invoke(args=["accounts"])
-    assert f"of {c.MAX_ACCOUNTS} accounts" in listed.output
-    assert re.search(r"ada\s+created \S+\s+last signed in \S+\s+1 attempts", listed.output)
+    assert f"3 accounts, 1 of {c.MAX_ACCOUNTS} counting toward the cap" in listed.output
+    assert re.search(r"ada\s+created \S+\s+last seen \S+\s+1 attempts\s+\(github\)$", listed.output, re.M)
+    assert re.search(r"bo\s+created \S+\s+last seen 2000-01-01\s+0 attempts\s+\(github\)\s+inactive$",
+                     listed.output, re.M)
     assert "No account has" in runner.invoke(args=["accounts", "delete", "nobody", "--yes"]).output
     assert "Deleted bo's account." in runner.invoke(args=["accounts", "delete", "bo"], input="y\n").output
     assert "bo " not in runner.invoke(args=["accounts"]).output

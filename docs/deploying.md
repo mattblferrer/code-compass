@@ -71,6 +71,7 @@ The last line matters: it puts the shell back in local mode, so the next `flask 
    | `CODECOMPASS_GITHUB_CLIENT_SECRET` | the OAuth app's client secret |
    | `CODECOMPASS_GOOGLE_CLIENT_ID` | the Google client's ID (optional, step 2b) |
    | `CODECOMPASS_GOOGLE_CLIENT_SECRET` | the Google client's secret (optional, step 2b) |
+   | `CODECOMPASS_MAX_ACCOUNTS` | the account cap, a whole number (optional; 50 if not set, 0 closes sign-up) |
 
    Never commit these to the repository.
 3. Under **Settings > Functions**, set the function region to Neon's region.
@@ -81,7 +82,7 @@ Changing the secret key signs everyone out. Changing the database string points 
 
 ## Limits to know
 
-- **Accounts:** at most 50 can sign up (`MAX_ACCOUNTS` in `core/constants.py`); after that, new accounts are refused and existing ones still sign in. Free plans have usage limits, so watch Vercel's and Neon's usage pages as testers join.
+- **Accounts:** at most 50 accounts count toward the cap, unless `CODECOMPASS_MAX_ACCOUNTS` sets another number (step 4; redeploy after changing it). An account with no attempts, last used 30 or more days ago (`INACTIVE_ACCOUNT_DAYS` in `core/constants.py`), does not count, but it is not deleted and can still sign in, after which it counts again, so the number counted can rise above the cap. Once the cap is reached, new accounts are refused and existing ones still sign in. Free plans have usage limits, so watch Vercel's and Neon's usage pages as testers join, and raise the cap only as far as they allow.
 - **Sync:** Codeforces and AtCoder only; LeetCode stays in local mode (R-33). A sync runs in steps of up to 8 seconds while any CodeCompass page of that account is open, and pauses when they are all closed (R-54). Requests to each site are spaced across every account, so syncs wait their turn when several run at once.
 - **Uploads:** Vercel refuses requests over about 4.5 MB. Backups from either mode hold only the problems their records use, and the restore form compresses them with gzip before sending, so they are far under the limit. A backup saved by an older local version holds the whole catalog, about 4 MB, but compressed it is about 1 MB.
 - **First visit after a pause:** Neon pauses an idle database, so the first page after a quiet spell takes a few seconds longer.
@@ -97,7 +98,7 @@ flask --app codecompass accounts delete <name>
 flask --app codecompass accounts reset-password <username>
 ```
 
-The first lists every account with its id, when it was made, when it last signed in, how many attempts it has, and how it signs in (github, google, or password). The second deletes one, after asking, by its GitHub username, Google name, or username. Use it if throwaway accounts fill the 50-account cap. Each way of signing in is its own account, so two can share a name; then add `--method github`, `--method google`, or `--method password` to say which. Google accounts are named by their Google name, so two of them can share one too; then add `--id` with the id from the list.
+The first lists every account with its id, when it was made, the day it was last used, how many attempts it has, and how it signs in (github, google, or password), marks the inactive ones that do not count toward the cap, and says how many do. The second deletes one, after asking, by its GitHub username, Google name, or username. Inactive accounts already leave room for new ones, so use it for accounts that count but should go. Each way of signing in is its own account, so two can share a name; then add `--method github`, `--method google`, or `--method password` to say which. Google accounts are named by their Google name, so two of them can share one too; then add `--id` with the id from the list.
 
 The third is for someone who signs in with a username and forgot the password. The site sends no email, so it cannot send a reset link. The command prints a new random password and signs the account out everywhere. Check that the request really comes from the account's owner (for example, someone who told you the username when they signed up), pass the password on privately, and ask them to change it on their account page. The site itself has no admin page.
 

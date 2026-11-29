@@ -16,7 +16,7 @@ import hmac
 import click
 import secrets
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from urllib.parse import urlparse
 
 from flask.cli import with_appcontext
@@ -27,6 +27,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, limits
 from .core import constants as c
+from .core.dates import inactive_cutoff
 from .core.validation import local_path, validate_new_login, validate_password
 
 bp = Blueprint("auth", __name__)
@@ -145,6 +146,7 @@ def _signed_in():
                 if now - row["last_used"] > TOUCH_SECONDS:
                     with conn:
                         conn.execute("UPDATE sessions SET last_used = ? WHERE token_hash = ?", (now, _hash(token)))
+                        _mark_seen(conn, row["id"])
                 g.user_id = row["id"]
                 g.user = {"login": row["login"], "name": row["name"], "method": _method(row)}
         finally:
@@ -338,8 +340,50 @@ def _sign_up_lock(conn):
     conn.execute("SELECT pg_advisory_xact_lock(726356)")  # One sign-up at a time, so the cap holds.
 
 
-def _full(conn):
-    return conn.execute("SELECT count(*) FROM users").fetchone()[0] >= c.MAX_ACCOUNTS
+def max_accounts():
+    """The account cap (R-51): CODECOMPASS_MAX_ACCOUNTS when the app was started with it, else MAX_ACCOUNTS."""
+    return current_app.config.get("MAX_ACCOUNTS", c.MAX_ACCOUNTS)
+
+
+def _mark_seen(conn, user_id):
+    """Note the day the account was last used, for the account cap (R-51)."""
+    from .views import today
+
+    day = today()
+    conn.execute("UPDATE users SET last_seen = ? WHERE id = ? AND last_seen IS DISTINCT FROM ?", (day, user_id, day))
+
+
+def counted_accounts(conn, today, limit=None):
+    """How many accounts count toward the cap (R-51): every account except those with no
+    attempts that were last seen on inactive_cutoff(today) or before. Counting stops once it
+    reaches `limit`, if given."""
+    from . import pg
+
+    cutoff = inactive_cutoff(today)
+    recent = conn.execute("SELECT count(*) FROM users WHERE coalesce(last_seen, created) > ?",
+                          (cutoff,)).fetchone()[0]
+    if limit is not None and recent >= limit:
+        return recent
+    # An older account counts only if its schema has an attempt in it. Its schema may not
+    # exist yet, if it was never opened.
+    made = {row[0] for row in conn.execute(
+        "SELECT table_schema FROM information_schema.tables WHERE table_name = 'attempts'").fetchall()}
+    schemas = [pg.schema_name(row[0]) for row in conn.execute(
+        "SELECT id FROM users WHERE coalesce(last_seen, created) <= ? ORDER BY id", (cutoff,)).fetchall()]
+    schemas = [schema for schema in schemas if schema in made]
+    used = 0
+    for start in range(0, len(schemas), 200):
+        parts = " UNION ALL ".join(f"(SELECT 1 FROM {schema}.attempts LIMIT 1)"
+                                   for schema in schemas[start:start + 200])
+        used += conn.execute(f"SELECT count(*) FROM ({parts}) AS used").fetchone()[0]
+        if limit is not None and recent + used >= limit:
+            break
+    return recent + used
+
+
+def _full(conn, today):
+    cap = max_accounts()
+    return counted_accounts(conn, today, cap) >= cap
 
 
 def account_for(conn, column, key, login, name, today):
@@ -354,10 +398,10 @@ def account_for(conn, column, key, login, name, today):
         if row:
             conn.execute("UPDATE users SET login = ?, name = ? WHERE id = ?", (login, name, row["id"]))
             return row["id"]
-        if _full(conn):
+        if _full(conn, today):
             return None
-        user_id = conn.execute(f"INSERT INTO users ({column}, login, name, created) VALUES (?, ?, ?, ?)",
-                               (key, login, name, today)).lastrowid
+        user_id = conn.execute(f"INSERT INTO users ({column}, login, name, created, last_seen) VALUES (?, ?, ?, ?, ?)",
+                               (key, login, name, today, today)).lastrowid
     from . import pg
 
     pg.ensure_user_schema(conn, user_id)
@@ -373,10 +417,10 @@ def make_password_account(conn, username, password, today):
         if conn.execute("SELECT 1 FROM users WHERE lower(login) = lower(?) AND password_hash IS NOT NULL",
                         (username,)).fetchone():
             raise UsernameTaken(username)
-        if _full(conn):
+        if _full(conn, today):
             return None
-        user_id = conn.execute("INSERT INTO users (login, password_hash, created) VALUES (?, ?, ?)",
-                               (username, password_hash, today)).lastrowid
+        user_id = conn.execute("INSERT INTO users (login, password_hash, created, last_seen) VALUES (?, ?, ?, ?)",
+                               (username, password_hash, today, today)).lastrowid
     from . import pg
 
     pg.ensure_user_schema(conn, user_id)
@@ -484,6 +528,7 @@ def start_session(conn, user_id):
     with conn:
         conn.execute("INSERT INTO sessions (token_hash, user_id, created, last_used) VALUES (?, ?, ?, ?)",
                      (_hash(token), user_id, now, now))
+        _mark_seen(conn, user_id)
     session.clear()
     session.permanent = True
     session["token"] = token
@@ -506,7 +551,7 @@ def sign_out():
 
 @bp.route("/privacy")
 def privacy():
-    return render_template("privacy.html", max_accounts=c.MAX_ACCOUNTS, session_days=SESSION_DAYS)
+    return render_template("privacy.html", max_accounts=max_accounts(), session_days=SESSION_DAYS)
 
 
 # --- The account page: changing a password, and deleting the account (R-51, R-56) ---
@@ -565,21 +610,20 @@ def delete_account(conn, user_id):
 
 # --- The author's account tool (security review): run from a laptop against the database ---
 
-def _account_rows(conn):
-    rows = []
-    for user in conn.execute("""SELECT u.id, u.login, u.github_id, u.google_id, u.created,
-                                       max(s.last_used) AS last_used
-                                FROM users u LEFT JOIN sessions s ON s.user_id = u.id
-                                GROUP BY u.id, u.login, u.github_id, u.google_id, u.created
-                                ORDER BY u.id""").fetchall():
-        from . import pg
+def _account_rows(conn, today):
+    """Each account as the account tool lists it, with whether it counts toward the cap (R-51)."""
+    from . import pg
 
+    cutoff = inactive_cutoff(today)
+    rows = []
+    for user in conn.execute("""SELECT id, login, github_id, google_id, created, coalesce(last_seen, created) AS seen
+                                FROM users ORDER BY id""").fetchall():
         schema = pg.schema_name(user["id"])
         has = conn.execute("SELECT 1 FROM information_schema.tables WHERE table_schema = ? AND table_name = 'attempts'",
                            (schema,)).fetchone()
         attempts = conn.execute(f"SELECT count(*) FROM {schema}.attempts").fetchone()[0] if has else 0
-        seen = time.strftime("%Y-%m-%d", time.gmtime(user["last_used"])) if user["last_used"] else "-"
-        rows.append((user["id"], user["login"], user["created"], seen, attempts, _method(user)))
+        counts = attempts > 0 or user["seen"] > cutoff
+        rows.append((user["id"], user["login"], user["created"], user["seen"], attempts, _method(user), counts))
     return rows
 
 
@@ -611,7 +655,8 @@ ID_OPTION = click.option("--id", "account_id", type=int,
 @click.pass_context
 @with_appcontext
 def accounts_command(ctx):
-    """Hosted mode: list the accounts (id, name, created, last signed in, attempts, how it signs in)."""
+    """Hosted mode: list the accounts (id, name, created, last seen, attempts, how it signs in, and
+    whether it counts toward the cap)."""
     if not db.hosted(current_app.config):
         raise click.ClickException("Accounts exist only in hosted mode: set CODECOMPASS_MODE=hosted and "
                                    "CODECOMPASS_DATABASE_URL first.")
@@ -619,13 +664,15 @@ def accounts_command(ctx):
         return
     conn = db.open_db(current_app.config)
     try:
-        rows = _account_rows(conn)
+        rows = _account_rows(conn, date.today().isoformat())
     finally:
         conn.close()
-    click.echo(f"{len(rows)} of {c.MAX_ACCOUNTS} accounts")
-    for account_id, login, created, seen, attempts, method in rows:
-        click.echo(f"{account_id:>6}  {login:<40} created {created}  last signed in {seen}  {attempts} attempts  "
-                   f"({method})")
+    counted = sum(1 for row in rows if row[-1])
+    click.echo(f"{len(rows)} accounts, {counted} of {max_accounts()} counting toward the cap "
+               f"(an account with no attempts, last seen {c.INACTIVE_ACCOUNT_DAYS} or more days ago, does not)")
+    for account_id, login, created, seen, attempts, method, counts in rows:
+        click.echo(f"{account_id:>6}  {login:<40} created {created}  last seen {seen}  {attempts} attempts  "
+                   f"({method}){'' if counts else '  inactive'}")
 
 
 @accounts_command.command("delete")

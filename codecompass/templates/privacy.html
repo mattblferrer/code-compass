@@ -16,6 +16,6 @@
     <p>Only to show you your own practice: scores, reviews, and recommendations. Your data is never shown to other accounts, sold, or used for anything else. A sync contacts Codeforces and AtCoder only when you start it, by the public username you link.</p>
     <h2>Removing it</h2>
     <p>Settings can download all your data as a backup file, or delete it. Your <a href="{{ url_for('auth.account') }}">account page</a> deletes the account and everything in it at once. The database host keeps a short history for recovery, so deleted data is fully gone once that window passes.</p>
-    <p class="small-print">This site is a small project for practice and testing, open to at most {{ max_accounts }} accounts.</p>
+    <p class="small-print">This site is a small project for practice and testing, open to at most {{ max_accounts }} active accounts at a time.</p>
   </section>
 {% endblock %}

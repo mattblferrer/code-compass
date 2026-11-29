@@ -256,8 +256,9 @@ Local mode keeps all the tables above in one SQLite file for one user. Hosted mo
 | `login` | Text | The GitHub username or Google name, updated at each sign-in, or the username chosen here, unique among username accounts ignoring case |
 | `name` | Text | The GitHub or Google display name, if any |
 | `created` | Text | The date the account was made |
+| `last_seen` | Text | The date the account was last used: set at each sign-in, and at most hourly while it is in use. An account made before this column takes its last session's date (UTC), or else `created` |
 
-Exactly one of `github_id`, `google_id`, and `password_hash` is set, so each way of signing in is its own account, even for the same person. No email is stored. New accounts of every kind stop at `MAX_ACCOUNTS` (`core/constants.py`).
+Exactly one of `github_id`, `google_id`, and `password_hash` is set, so each way of signing in is its own account, even for the same person. No email is stored. New accounts of every kind stop once the accounts that count reach the cap: `CODECOMPASS_MAX_ACCOUNTS` when set, else `MAX_ACCOUNTS` (`core/constants.py`). An account with no attempts whose `last_seen` is `INACTIVE_ACCOUNT_DAYS` or more days ago does not count (R-51).
 
 ### `sessions` (R-51)
 

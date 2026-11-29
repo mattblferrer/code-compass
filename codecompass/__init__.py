@@ -31,6 +31,13 @@ def create_app(test_config=None):
     app.config["GITHUB_CLIENT_SECRET"] = os.environ.get("CODECOMPASS_GITHUB_CLIENT_SECRET")
     app.config["GOOGLE_CLIENT_ID"] = os.environ.get("CODECOMPASS_GOOGLE_CLIENT_ID")
     app.config["GOOGLE_CLIENT_SECRET"] = os.environ.get("CODECOMPASS_GOOGLE_CLIENT_SECRET")
+    # Hosted mode's account cap (R-51), when set: otherwise MAX_ACCOUNTS in core/constants.py.
+    # It can be raised without changing the code; 0 closes sign-up.
+    max_accounts = os.environ.get("CODECOMPASS_MAX_ACCOUNTS", "").strip()
+    if max_accounts:
+        if not max_accounts.isdigit():
+            raise RuntimeError("CODECOMPASS_MAX_ACCOUNTS must be a whole number, 0 or more.")
+        app.config["MAX_ACCOUNTS"] = int(max_accounts)
     app.config["PATTERNS_PATH"] = str(catalog.DATA_DIR / "patterns.csv")
     # Largest accepted upload, for CSV import (R-19).
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024

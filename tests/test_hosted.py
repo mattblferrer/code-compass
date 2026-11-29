@@ -14,6 +14,7 @@ import pytest
 
 from codecompass import auth
 from codecompass.core import constants as c
+from codecompass.core.dates import add_days
 from conftest import app_db, create_app, local_create_app
 
 pytestmark = pytest.mark.hosted_only
@@ -76,6 +77,15 @@ def _as(app, user_id):
 
 def user_id(app, login):
     return query(app, None, "SELECT id FROM users WHERE login = ?", login)[0]["id"]
+
+
+def counted(app):
+    """How many accounts count toward the cap (R-51) today."""
+    conn = app_db(app)
+    try:
+        return auth.counted_accounts(conn, TODAY)
+    finally:
+        conn.close()
 
 
 def log(client, notes="", problem=PARENS, day=TODAY, outcome=c.SOLVED_ALONE):
@@ -161,14 +171,67 @@ def test_a_session_ends_after_30_days_without_use(hosted, monkeypatch):
 
 def test_new_accounts_stop_at_the_cap_but_existing_ones_sign_in(hosted, monkeypatch):
     sign_in(hosted, monkeypatch, 101, "ada")
-    count = query(hosted, None, "SELECT count(*) AS n FROM users")[0]["n"]
-    monkeypatch.setattr(c, "MAX_ACCOUNTS", count)
+    monkeypatch.setattr(c, "MAX_ACCOUNTS", counted(hosted))
     client = hosted.test_client()
     monkeypatch.setattr(auth, "github_profile", lambda: {"id": 202, "login": "bo", "name": None})
     page = client.get("/signin/github/callback", follow_redirects=True).get_data(as_text=True)
     assert "reached its limit of accounts" in page
     assert query(hosted, None, "SELECT count(*) AS n FROM users WHERE github_id = 202")[0]["n"] == 0
     assert sign_in(hosted, monkeypatch, 101, "ada").get("/").status_code == 200
+
+
+def test_inactive_accounts_without_attempts_do_not_count_toward_the_cap(hosted, monkeypatch):
+    log(sign_in(hosted, monkeypatch, 101, "ada"))  # Has an attempt, so it counts however long ago it was seen.
+    sign_in(hosted, monkeypatch, 202, "bo")
+    sign_in(hosted, monkeypatch, 303, "cy")
+    cutoff = add_days(TODAY, -c.INACTIVE_ACCOUNT_DAYS)
+    conn = app_db(hosted)
+    with conn:
+        # tester is the account the test setup makes, with no attempts.
+        conn.execute("UPDATE users SET last_seen = ? WHERE login IN ('tester', 'ada', 'bo')", (cutoff,))
+        conn.execute("UPDATE users SET last_seen = ? WHERE login = 'cy'", (add_days(cutoff, 1),))
+    conn.close()
+    assert counted(hosted) == 2  # ada and cy; not tester or bo.
+    monkeypatch.setattr(c, "MAX_ACCOUNTS", 3)
+    sign_in(hosted, monkeypatch, 404, "dee")  # Room for one more.
+    monkeypatch.setattr(auth, "github_profile", lambda: {"id": 505, "login": "eve", "name": None})
+    page = hosted.test_client().get("/signin/github/callback", follow_redirects=True).get_data(as_text=True)
+    assert "reached its limit of accounts" in page
+    assert query(hosted, None, "SELECT count(*) AS n FROM users WHERE github_id = 505")[0]["n"] == 0
+    # An inactive account still signs in, and then counts again, even over the cap.
+    sign_in(hosted, monkeypatch, 202, "bo")
+    assert query(hosted, None, "SELECT last_seen FROM users WHERE login = 'bo'")[0]["last_seen"] == TODAY
+    assert counted(hosted) == 4
+
+
+def test_using_the_site_keeps_an_account_active(hosted, monkeypatch):
+    client = sign_in(hosted, monkeypatch, 101, "ada")
+    conn = app_db(hosted)
+    with conn:
+        conn.execute("UPDATE users SET last_seen = ? WHERE login = 'ada'", (add_days(TODAY, -40),))
+        conn.execute("UPDATE sessions SET last_used = ?", (time.time() - 2 * auth.TOUCH_SECONDS,))
+    conn.close()
+    assert client.get("/").status_code == 200
+    assert query(hosted, None, "SELECT last_seen FROM users WHERE login = 'ada'")[0]["last_seen"] == TODAY
+
+
+def test_the_cap_can_be_set_when_the_app_starts(tmp_path, catalog_path, monkeypatch):
+    def start(name):
+        return create_app({"TESTING": True, "DATABASE": str(tmp_path / f"{name}.sqlite"), "CATALOG_PATH": catalog_path,
+                           "RESERVE_PATH": None, "UNMAPPED_PATH": None, "TESTING_USER_ID": None,
+                           "GITHUB_CLIENT_ID": "test-client", "GITHUB_CLIENT_SECRET": "test-secret"})
+
+    monkeypatch.setenv("CODECOMPASS_MAX_ACCOUNTS", "7")
+    assert "at most 7 active accounts" in start("seven").test_client().get("/privacy").get_data(as_text=True)
+    monkeypatch.setenv("CODECOMPASS_MAX_ACCOUNTS", "0")  # Closes sign-up.
+    closed = start("closed")
+    monkeypatch.setattr(auth, "github_profile", lambda: {"id": 202, "login": "bo", "name": None})
+    page = closed.test_client().get("/signin/github/callback", follow_redirects=True).get_data(as_text=True)
+    assert "reached its limit of accounts" in page
+    for bad in ("lots", "-1", "2.5"):
+        monkeypatch.setenv("CODECOMPASS_MAX_ACCOUNTS", bad)
+        with pytest.raises(RuntimeError, match="CODECOMPASS_MAX_ACCOUNTS"):
+            start("bad")
 
 
 def test_a_failed_or_odd_github_reply_signs_no_one_in(hosted, monkeypatch):
@@ -311,7 +374,7 @@ def test_a_username_is_taken_whatever_its_case_but_not_by_other_ways_of_signing_
 
 def test_new_password_accounts_stop_at_the_cap_too(hosted, monkeypatch):
     sign_up(hosted, "ada")
-    monkeypatch.setattr(c, "MAX_ACCOUNTS", query(hosted, None, "SELECT count(*) AS n FROM users")[0]["n"])
+    monkeypatch.setattr(c, "MAX_ACCOUNTS", counted(hosted))
     page = hosted.test_client().post("/signup", data={"username": "bob", "password": PASSWORD,
                                                       "password_again": PASSWORD},
                                      follow_redirects=True).get_data(as_text=True)
