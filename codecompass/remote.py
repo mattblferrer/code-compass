@@ -16,10 +16,12 @@ and a refusal is never retried: the sync or lookup stops and says so.
 """
 import contextvars
 import gzip
+import http.client
 import json
 import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime
 from urllib.parse import quote, urlparse
 
@@ -126,9 +128,15 @@ def _get(url, site, data=None, missing="not_found"):
         if error.code in (401, 403, 429):
             raise RequestFailed("refused", site) from error
         if error.code == 400 and site == "Codeforces":
-            _codeforces_failure(error.read())
+            try:
+                body = error.read()
+            except (OSError, http.client.HTTPException):
+                body = b""
+            _codeforces_failure(body)
         raise RequestFailed("failed", site) from error
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException,
+            zlib.error, EOFError) as error:
+        # Also a reply cut off or damaged on the way: a short read, or a broken gzip body.
         raise RequestFailed("failed", site) from error
 
 

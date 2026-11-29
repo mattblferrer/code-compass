@@ -43,6 +43,10 @@ R-53 asks for a security review before anyone other than the author signs in to 
 | Errors | Error responses | Pass. Hosted mode never runs in debug mode, so errors show a plain page without details. |
 | Page output | Templates | Pass after finding 1. Jinja escapes everything; the two places that build HTML in Python escape their values; JSON in attributes is escaped by `tojson`. |
 
+## Later changes
+
+- **2026-11-29, password tries per username (R-53).** The limit on password tries per username, from any address, let anyone who knew a username keep its owner from signing in, and from changing the password, by sending wrong guesses. The sixth code review found it, and the author first kept it as a trade-off; after the seventh review, the author chose to trust the owner's browsers instead (OWASP's "device cookie" approach). A browser that signs in to a username account with its password gets a cookie, signed with the site's secret key, naming the account and holding a fingerprint (an HMAC under the secret key) of the password's stored hash. For 30 days after its latest sign-in, that browser skips the per-username limit, though not the per-address one. A new password, changed or reset, changes the fingerprint, so every browser's trust ends; a cookie that is forged, too old, or for another password is ignored. The cookie holds no password and nothing that helps guess one, and is Secure, HttpOnly, and SameSite=Lax like the session cookie. Tries of the current password on the account page are now counted per account, apart from sign-in's count, so others' guesses never block a signed-in owner. Tests in `tests/test_hosted.py` cover each case.
+
 ## Accepted risks
 
 - **A very long first sync** (a username with tens of thousands of submissions) holds a site's turns for minutes, and other accounts' syncs wait. Acceptable at 50 accounts; the per-account sync start limit bounds it.

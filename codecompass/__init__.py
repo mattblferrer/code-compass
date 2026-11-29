@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 from flask import Flask
@@ -35,7 +36,7 @@ def create_app(test_config=None):
     # It can be raised without changing the code; 0 closes sign-up.
     max_accounts = os.environ.get("CODECOMPASS_MAX_ACCOUNTS", "").strip()
     if max_accounts:
-        if not max_accounts.isdigit():
+        if not re.fullmatch(r"[0-9]+", max_accounts):
             raise RuntimeError("CODECOMPASS_MAX_ACCOUNTS must be a whole number, 0 or more.")
         app.config["MAX_ACCOUNTS"] = int(max_accounts)
     app.config["PATTERNS_PATH"] = str(catalog.DATA_DIR / "patterns.csv")

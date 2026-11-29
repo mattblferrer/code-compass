@@ -7,7 +7,7 @@ import json
 import threading
 from datetime import datetime, timezone
 
-from . import remote
+from . import queries, remote
 from .db import connect
 from .core import constants as c
 from .core.dates import undo_cutoff
@@ -212,9 +212,9 @@ def _work(job, database, now, local_date):
         job.done = True
 
 
-def _store(conn, site, username, submissions, ratings, now, local_date, stopped=None):
+def _store(conn, site, username, submissions, ratings, now, local_date, stopped=None, hosted=False):
     """Store one site's results. Returns the items added, or None if `stopped` says the data
-    changed, in which case nothing is stored."""
+    changed, or (`hosted`) the account's sync_job is gone, in which case nothing is stored."""
     added = 0
     with conn:
         if stopped is not None:
@@ -223,6 +223,11 @@ def _store(conn, site, username, submissions, ratings, now, local_date, stopped=
             conn.execute("BEGIN IMMEDIATE")
             if stopped():
                 return None
+        if hosted and conn.execute("SELECT 1 FROM sync_job WHERE id = 1 FOR UPDATE").fetchone() is None:
+            # Hosted mode: deleting all data or restoring removed the sync while its request
+            # ran (transfer.clear_account). Locking the row means that either finished first, or
+            # waits until this site is stored and then clears it too.
+            return None
         for item in rules.group_by_day(submissions, local_date):
             existing = conn.execute("SELECT id, accepted FROM sync_items WHERE site = ? AND problem_link = ? AND date = ?",
                                     (site, item["link"], item["date"])).fetchone()
@@ -260,7 +265,8 @@ def _store(conn, site, username, submissions, ratings, now, local_date, stopped=
 def _with_problem(conn, row):
     item = dict(row)
     item["tags"] = json.loads(item["tags"]) if item["tags"] else []
-    problem = conn.execute("SELECT id, title FROM problems WHERE link = ?", (item["problem_link"],)).fetchone()
+    problem = conn.execute(f"SELECT id, title FROM problems WHERE link = ? {queries.PREFER_OWN}",
+                           (item["problem_link"],)).fetchone()
     item["problem_id"] = problem["id"] if problem else None
     if problem:
         item["title"] = problem["title"]
@@ -268,9 +274,11 @@ def _with_problem(conn, row):
 
 
 # Waiting items with their problem when it is in CodeCompass, leaving out any whose
-# problem already has an attempt that day, however it was logged (R-33). One query.
-_PENDING = """
-    FROM sync_items s LEFT JOIN problems p ON p.link = s.problem_link
+# problem already has an attempt that day, however it was logged (R-33). One query, with
+# one problem for each item even where two share its link (queries.PREFER_OWN).
+_PENDING = f"""
+    FROM sync_items s LEFT JOIN problems p
+        ON p.id = (SELECT id FROM problems WHERE link = s.problem_link {queries.PREFER_OWN})
     WHERE s.status = 'pending'
       AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.problem_id = p.id AND a.date = s.date)"""
 
@@ -515,7 +523,10 @@ def _step(conn, data, local_date):
     if done:
         progress.update(step="saving", fraction=1.0)
         added = _store(conn, site, account["username"], state["submissions"], state["ratings"], data["now"],
-                       local_date)
+                       local_date, hosted=True)
+        if added is None:  # The account's data was deleted or replaced while this step ran.
+            _stop(data)
+            return
         progress.update(state="done", added=added, fraction=1.0)
         data["results"].append({"site": site, "label": rules.SITES[site], "username": account["username"],
                                 "added": added, "error": None})

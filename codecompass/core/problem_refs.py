@@ -21,6 +21,15 @@ ID_HINTS = {
     "atcoder": "the task ID, such as abc300_a",
 }
 
+# A whole number in ASCII digits, short enough for a database integer. str.isdigit() also
+# passes digits such as "²" that int() refuses, so every number from a form or link uses this.
+_WHOLE = re.compile(r"[0-9]{1,18}")
+
+
+def is_whole(text):
+    return bool(_WHOLE.fullmatch(text))
+
+
 _CF_ID = re.compile(r"^(\d+)\s*[/_\- ]?\s*([A-Za-z]\d?)$")
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _ATCODER_TASK = re.compile(r"^([a-z0-9_]+)_([a-z0-9]+)$")
@@ -67,12 +76,12 @@ def from_link(text):
     parts = [p for p in url.path.split("/") if p]
 
     if host in ("codeforces.com", "mirror.codeforces.com", "m1.codeforces.com", "m2.codeforces.com", "m3.codeforces.com"):
-        if len(parts) >= 4 and parts[:2] == ["problemset", "problem"] and parts[2].isdigit():
+        if len(parts) >= 4 and parts[:2] == ["problemset", "problem"] and is_whole(parts[2]):
             return "codeforces", codeforces_link(parts[2], parts[3])
-        if len(parts) >= 4 and parts[0] == "contest" and parts[1].isdigit() and parts[2] == "problem":
+        if len(parts) >= 4 and parts[0] == "contest" and is_whole(parts[1]) and parts[2] == "problem":
             return "codeforces", codeforces_link(parts[1], parts[3])
     elif host == "cses.fi":
-        if len(parts) >= 3 and parts[0] == "problemset" and parts[1] in ("task", "view") and parts[2].isdigit():
+        if len(parts) >= 3 and parts[0] == "problemset" and parts[1] in ("task", "view") and is_whole(parts[2]):
             return "cses", cses_link(parts[2])
     elif host == "leetcode.com":
         if len(parts) >= 2 and parts[0] == "problems" and _SLUG.match(parts[1].lower()):
@@ -112,7 +121,7 @@ def from_id(site, text):
         match = _CF_ID.match(text)
         return codeforces_link(match.group(1), match.group(2)) if match else None
     if site == "cses":
-        return cses_link(text) if text.isdigit() else None
+        return cses_link(text) if is_whole(text) else None
     if site == "leetcode":
         slug = text.lower()
         return leetcode_link(slug) if _SLUG.match(slug) else None

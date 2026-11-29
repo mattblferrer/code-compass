@@ -3,7 +3,9 @@
 Tests never call real sites: remote.fetch is replaced by recorded responses in
 tests/data/lookup, trimmed from real ones fetched on 2026-11-10.
 """
+import http.client
 import urllib.error
+import zlib
 from pathlib import Path
 from urllib.parse import quote
 
@@ -142,6 +144,10 @@ def test_refused_and_failed_lookups_leave_manual_entry_working(client, app, site
 
     sites.fail[remote.CODEFORCES_PROBLEMS] = urllib.error.URLError("network is unreachable")
     assert "Could not reach Codeforces. Check your connection" in look_up(client, "1520A")
+    # A reply cut off or damaged on the way: a short read, or a broken gzip body.
+    for broken in (http.client.IncompleteRead(b"{"), EOFError("Compressed file ended early"), zlib.error("bad data")):
+        sites.fail[remote.CODEFORCES_PROBLEMS] = broken
+        assert "Could not reach Codeforces. Check your connection" in look_up(client, "1520A")
 
     response = client.post("/problems/new", data={"title": "Typed by hand", "difficulty": "medium",
                                                   "patterns": ["Greedy"]})

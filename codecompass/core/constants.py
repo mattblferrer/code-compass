@@ -110,6 +110,17 @@ SYNC_STEP_SECONDS = 8.0
 MAX_ACCOUNTS = 50
 INACTIVE_ACCOUNT_DAYS = 30
 
+# Hosted mode's sessions (R-51): a session ends after SESSION_DAYS without use (provisional),
+# and its last use is written down at most every TOUCH_SECONDS.
+SESSION_DAYS = 30
+TOUCH_SECONDS = 3600
+
+# Hosted mode (R-53), provisional: a browser that signed in to a username account with its
+# password is trusted for that account for TRUSTED_BROWSER_DAYS after its latest sign-in, so
+# others' wrong guesses (PASSWORD_TRY_LIMIT) never lock it out. It remembers this many accounts.
+TRUSTED_BROWSER_DAYS = 30
+TRUSTED_BROWSER_ACCOUNTS = 5
+
 # Hosted mode: the longest a lookup (R-35) waits for its site's turn among every account's requests.
 LOOKUP_WAIT_SECONDS = 10.0
 

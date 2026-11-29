@@ -23,6 +23,7 @@ from flask.cli import with_appcontext
 from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session,
                    url_for)
 from markupsafe import Markup
+from itsdangerous import BadData, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, limits
@@ -32,8 +33,6 @@ from .core.validation import local_path, validate_new_login, validate_password
 
 bp = Blueprint("auth", __name__)
 
-SESSION_DAYS = 30  # A session ends after this many days without use (R-51), provisional.
-TOUCH_SECONDS = 3600  # How often a session's last use is written down.
 # Pages anyone may open without signing in.
 PUBLIC = {"auth.sign_in", "auth.github", "auth.github_callback", "auth.google", "auth.google_callback",
           "auth.password_sign_in", "auth.sign_up", "auth.privacy", "static"}
@@ -70,7 +69,7 @@ def init_app(app):
     app.config.setdefault("FORCE_HTTPS", True)
     app.config.setdefault("CSRF_CHECK", True)
     app.config.update(SESSION_COOKIE_SECURE=app.config["FORCE_HTTPS"], SESSION_COOKIE_HTTPONLY=True,
-                      SESSION_COOKIE_SAMESITE="Lax", PERMANENT_SESSION_LIFETIME=timedelta(days=SESSION_DAYS))
+                      SESSION_COOKIE_SAMESITE="Lax", PERMANENT_SESSION_LIFETIME=timedelta(days=c.SESSION_DAYS))
     app.before_request(_https_only)
     app.before_request(_signed_in)
     app.before_request(_check_csrf)
@@ -138,12 +137,12 @@ def _signed_in():
                    FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?""",
                 (_hash(token),)).fetchone()
             now = time.time()
-            if row and now - row["last_used"] > SESSION_DAYS * 86400:
+            if row and now - row["last_used"] > c.SESSION_DAYS * 86400:
                 with conn:
                     conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(token),))
                 row = None
             if row:
-                if now - row["last_used"] > TOUCH_SECONDS:
+                if now - row["last_used"] > c.TOUCH_SECONDS:
                     with conn:
                         conn.execute("UPDATE sessions SET last_used = ? WHERE token_hash = ?", (now, _hash(token)))
                         _mark_seen(conn, row["id"])
@@ -455,8 +454,64 @@ def set_password(conn, user_id, password, keep_session=None):
                      (user_id, _hash(keep_session) if keep_session else ""))
 
 
+# A browser that signed in to a username account with its password keeps a signed cookie
+# naming that account (R-53). Wrong guesses for a username, from anywhere, are limited so
+# spreading them across addresses gets no more tries, but a trusted browser skips that
+# limit, so the guesses never lock the owner out. The cookie holds a fingerprint of the
+# password's stored hash, so a new password (changed or reset) ends the trust everywhere.
+TRUSTED_COOKIE = "trusted"
+
+
+def _trust_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="trusted-browser")
+
+
+def _fingerprint(password_hash):
+    return hmac.new(current_app.secret_key.encode(), password_hash.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _trusted_accounts():
+    """{account id: fingerprint} for the accounts this browser is trusted for; empty if none."""
+    raw = request.cookies.get(TRUSTED_COOKIE)
+    if not raw:
+        return {}
+    try:
+        data = _trust_serializer().loads(raw, max_age=c.TRUSTED_BROWSER_DAYS * 86400)
+    except BadData:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): v for k, v in data.items() if isinstance(v, str)}
+
+
+def _is_trusted(conn, username):
+    """Whether this browser is trusted for the username account `username` (R-53)."""
+    trusted = _trusted_accounts()
+    if not trusted:
+        return False
+    row = conn.execute("SELECT id, password_hash FROM users WHERE lower(login) = lower(?) AND password_hash IS NOT NULL",
+                       (username,)).fetchone()
+    return row is not None and hmac.compare_digest(trusted.get(str(row["id"]), ""), _fingerprint(row["password_hash"]))
+
+
+def _trust(response, conn, user_id):
+    """Trust this browser for the username account `user_id`, from now. Returns `response`."""
+    row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row is None or row["password_hash"] is None:
+        return response
+    trusted = {k: v for k, v in _trusted_accounts().items() if k != str(user_id)}
+    trusted[str(user_id)] = _fingerprint(row["password_hash"])  # Newest last.
+    trusted = dict(list(trusted.items())[-c.TRUSTED_BROWSER_ACCOUNTS:])
+    response.set_cookie(TRUSTED_COOKIE, _trust_serializer().dumps(trusted), max_age=c.TRUSTED_BROWSER_DAYS * 86400,
+                        secure=current_app.config.get("FORCE_HTTPS", False), httponly=True, samesite="Lax")
+    return response
+
+
 def _allow_password_try(conn, username):
-    """Count a password try for this username from any address (R-53)."""
+    """Count a password try for this username from any address, unless this browser is trusted
+    for the account (R-53)."""
+    if _is_trusted(conn, username):
+        return True
     key = f"password:{username.lower()[:c.USERNAME_MAX_LENGTH]}"
     if limits.allow(conn, key, c.PASSWORD_TRY_LIMIT, c.LIMIT_WINDOW_SECONDS):
         return True
@@ -486,7 +541,7 @@ def password_sign_in():
         user_id = check_password(conn, username, password)
         if user_id is not None:
             start_session(conn, user_id)
-            return redirect(next_page)
+            return _trust(redirect(next_page), conn, user_id)
     finally:
         conn.close()
     return _password_page(False, next_page, {"form": "The username or password is wrong."}, username, 400)
@@ -516,7 +571,7 @@ def sign_up():
                     flash(FULL)
                     return redirect(url_for("auth.sign_in"))
                 start_session(conn, user_id)
-                return redirect(next_page)
+                return _trust(redirect(next_page), conn, user_id)
     finally:
         conn.close()
     return _password_page(True, next_page, errors, values["username"], 400)
@@ -551,7 +606,8 @@ def sign_out():
 
 @bp.route("/privacy")
 def privacy():
-    return render_template("privacy.html", max_accounts=max_accounts(), session_days=SESSION_DAYS)
+    return render_template("privacy.html", max_accounts=max_accounts(), session_days=c.SESSION_DAYS,
+                           trusted_days=c.TRUSTED_BROWSER_DAYS)
 
 
 # --- The account page: changing a password, and deleting the account (R-51, R-56) ---
@@ -586,14 +642,17 @@ def change_password():
     values, errors = validate_password(request.form, g.user["login"])
     conn = db.open_db(current_app.config)
     try:
-        if not _allow_password_try(conn, g.user["login"]):
+        # Tries of the current password are counted per account, apart from sign-in's count per
+        # username, so others' wrong guesses at sign-in never block a signed-in owner (R-53).
+        if not limits.allow(conn, f"change-password:{int(g.user_id)}", c.PASSWORD_TRY_LIMIT, c.LIMIT_WINDOW_SECONDS):
+            flash("Too many tries of the current password. Wait a few minutes and try again.")
             return redirect(url_for("auth.account"))
         if check_password(conn, g.user["login"], request.form.get("current_password") or "") != g.user_id:
             errors = {"current_password": "That is not your current password."}
         if not errors:
             set_password(conn, g.user_id, values["password"], keep_session=session.get("token"))
             flash("Your password was changed. Any other browser signed in to this account was signed out.")
-            return redirect(url_for("auth.account"))
+            return _trust(redirect(url_for("auth.account")), conn, g.user_id)
     finally:
         conn.close()
     return _account_page(errors, 400)
@@ -604,6 +663,9 @@ def delete_account(conn, user_id):
     from . import pg
 
     with conn:
+        # Sign-up counts accounts by looking into their schemas (counted_accounts), so a
+        # schema must not disappear while a sign-up is counting.
+        _sign_up_lock(conn)
         pg.drop_user_schema(conn, user_id)
         conn.execute("DELETE FROM public.users WHERE id = ?", (user_id,))
 

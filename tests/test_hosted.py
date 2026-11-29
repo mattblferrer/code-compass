@@ -209,7 +209,7 @@ def test_using_the_site_keeps_an_account_active(hosted, monkeypatch):
     conn = app_db(hosted)
     with conn:
         conn.execute("UPDATE users SET last_seen = ? WHERE login = 'ada'", (add_days(TODAY, -40),))
-        conn.execute("UPDATE sessions SET last_used = ?", (time.time() - 2 * auth.TOUCH_SECONDS,))
+        conn.execute("UPDATE sessions SET last_used = ?", (time.time() - 2 * c.TOUCH_SECONDS,))
     conn.close()
     assert client.get("/").status_code == 200
     assert query(hosted, None, "SELECT last_seen FROM users WHERE login = 'ada'")[0]["last_seen"] == TODAY
@@ -228,10 +228,38 @@ def test_the_cap_can_be_set_when_the_app_starts(tmp_path, catalog_path, monkeypa
     monkeypatch.setattr(auth, "github_profile", lambda: {"id": 202, "login": "bo", "name": None})
     page = closed.test_client().get("/signin/github/callback", follow_redirects=True).get_data(as_text=True)
     assert "reached its limit of accounts" in page
-    for bad in ("lots", "-1", "2.5"):
+    for bad in ("lots", "-1", "2.5", "²"):
         monkeypatch.setenv("CODECOMPASS_MAX_ACCOUNTS", bad)
         with pytest.raises(RuntimeError, match="CODECOMPASS_MAX_ACCOUNTS"):
             start("bad")
+
+
+def test_deleting_an_account_waits_for_a_sign_up_that_is_counting(hosted, monkeypatch):
+    import threading
+
+    sign_in(hosted, monkeypatch, 101, "ada")
+    gone = user_id(hosted, "ada")
+    counting = app_db(hosted)
+    deleting = app_db(hosted)
+    done = threading.Event()
+
+    def delete():
+        auth.delete_account(deleting, gone)
+        done.set()
+
+    try:
+        with counting:
+            auth._sign_up_lock(counting)  # A sign-up is counting accounts by their schemas.
+            worker = threading.Thread(target=delete)
+            worker.start()
+            assert not done.wait(0.5)  # The deletion waits ...
+            assert auth.counted_accounts(counting, TODAY) >= 1
+        assert done.wait(10)  # ... until the sign-up ends.
+        worker.join()
+    finally:
+        counting.close()
+        deleting.close()
+    assert query(hosted, None, "SELECT count(*) AS n FROM users WHERE id = ?", gone)[0]["n"] == 0
 
 
 def test_a_failed_or_odd_github_reply_signs_no_one_in(hosted, monkeypatch):
@@ -394,6 +422,73 @@ def test_password_tries_are_limited_per_username_from_any_address(hosted, monkey
                                       environ_base={"REMOTE_ADDR": "10.0.0.3"}, follow_redirects=True)
     assert "Too many sign-in attempts for this username" in third.get_data(as_text=True)
     assert query(hosted, None, "SELECT count(*) AS n FROM sessions")[0]["n"] == 1  # Only the sign-up's.
+
+
+def guess_wrong(app, username, times):
+    """Wrong passwords for `username`, each from a new browser and address, as an attacker would."""
+    for n in range(times):
+        app.test_client().post("/signin/password", data={"username": username, "password": "guess"},
+                               environ_base={"REMOTE_ADDR": f"10.0.1.{n + 1}"})
+
+
+def test_a_browser_that_signed_in_before_is_not_locked_out_by_others_guesses(hosted, monkeypatch):
+    monkeypatch.setattr(c, "PASSWORD_TRY_LIMIT", 2)
+    owner = sign_up(hosted, "ada")
+    owner.post("/signout")
+    guess_wrong(hosted, "ada", 3)
+    # A new browser is refused, even with the right password ...
+    stranger = hosted.test_client().post("/signin/password", data={"username": "ada", "password": PASSWORD},
+                                         environ_base={"REMOTE_ADDR": "10.0.2.1"}, follow_redirects=True)
+    assert "Too many sign-in attempts for this username" in stranger.get_data(as_text=True)
+    # ... but the owner's own browser still signs in, and its own wrong tries are not limited per username.
+    assert owner.post("/signin/password", data={"username": "ada", "password": "typo"}).status_code == 400
+    assert owner.post("/signin/password", data={"username": "Ada", "password": PASSWORD}).status_code == 302
+    assert owner.get("/").status_code == 200
+
+
+def test_a_new_password_ends_a_browsers_trust(hosted, monkeypatch):
+    monkeypatch.setattr(c, "PASSWORD_TRY_LIMIT", 2)
+    owner = sign_up(hosted, "ada")
+    owner.post("/signout")
+    conn = app_db(hosted)
+    try:
+        auth.set_password(conn, user_id(hosted, "ada"), "a reset long passphrase")  # As the reset command does.
+    finally:
+        conn.close()
+    guess_wrong(hosted, "ada", 3)
+    page = owner.post("/signin/password", data={"username": "ada", "password": "a reset long passphrase"},
+                      follow_redirects=True).get_data(as_text=True)
+    assert "Too many sign-in attempts for this username" in page
+
+
+def test_a_forged_trust_cookie_is_ignored(hosted, monkeypatch):
+    monkeypatch.setattr(c, "PASSWORD_TRY_LIMIT", 2)
+    sign_up(hosted, "ada")
+    guess_wrong(hosted, "ada", 3)
+    forger = hosted.test_client()
+    forger.set_cookie(auth.TRUSTED_COOKIE, "eyJ1IjoxfQ.forged.signature")
+    page = forger.post("/signin/password", data={"username": "ada", "password": PASSWORD},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "Too many sign-in attempts for this username" in page
+
+
+def test_others_guesses_never_block_changing_the_password(hosted, monkeypatch):
+    monkeypatch.setattr(c, "PASSWORD_TRY_LIMIT", 2)
+    owner = sign_up(hosted, "ada")
+    guess_wrong(hosted, "ada", 3)
+    new = "a different long passphrase"
+    changed = owner.post("/account/password", data={"current_password": PASSWORD, "password": new,
+                                                    "password_again": new})
+    assert changed.status_code == 302
+    conn = app_db(hosted)
+    try:
+        assert auth.check_password(conn, "ada", PASSWORD) is None
+        assert auth.check_password(conn, "ada", new) == user_id(hosted, "ada")
+    finally:
+        conn.close()
+    # The owner's browser stays trusted under the new password.
+    owner.post("/signout")
+    assert owner.post("/signin/password", data={"username": "ada", "password": new}).status_code == 302
 
 
 def test_changing_the_password_needs_the_current_one_and_signs_out_other_browsers(hosted):

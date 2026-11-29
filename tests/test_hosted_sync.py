@@ -167,3 +167,56 @@ def test_without_javascript_the_sync_page_offers_to_continue(hosted, sites, monk
     monkeypatch.setattr(c, "SYNC_STEP_SECONDS", 1000.0)
     page = client.post("/sync/step", follow_redirects=True).get_data(as_text=True)
     assert "Codeforces: 5 new submissions to confirm." in page
+
+
+def test_deleting_all_data_while_a_step_waits_on_a_site_stores_nothing(hosted, sites, monkeypatch, no_waiting):
+    from codecompass import transfer
+
+    monkeypatch.setattr(c, "SYNC_STEP_SECONDS", 120.0)  # The whole sync in one step.
+    client = linked(hosted, monkeypatch, 101, "ada")
+    real_step = remote.sync_step
+
+    def clearing(state, known):
+        done = real_step(state, known)
+        if done:
+            # Deleting all data in another tab as a site's last request returns, before its
+            # results are stored (erase.erase_all).
+            conn = _as(hosted, user_id(hosted, "ada"))
+            with conn:
+                transfer.clear_account(conn)
+            conn.close()
+        return done
+
+    monkeypatch.setattr(remote, "sync_step", clearing)
+    client.post("/sync", headers={"X-Sync-Background": "1"})
+    assert sites.requests != []
+    assert items(hosted, "ada") == []
+    conn = _as(hosted, user_id(hosted, "ada"))
+    try:
+        assert conn.execute("SELECT count(*) FROM rating_history").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_a_sync_item_shows_once_when_the_catalog_gains_its_custom_problems_link(hosted, monkeypatch):
+    link = "https://codeforces.com/problemset/problem/9999/A"
+    sign_in(hosted, monkeypatch, 101, "ada")
+    conn = _as(hosted, user_id(hosted, "ada"))
+    try:
+        with conn:
+            own = conn.execute("""INSERT INTO problems (title, link, difficulty, source, is_custom)
+                                  VALUES ('Mine', ?, 'easy', 'custom', 1) RETURNING id""", (link,)).fetchone()[0]
+            conn.execute("""INSERT INTO sync_items (site, username, problem_link, title, date, accepted, status)
+                            VALUES ('codeforces', 'practice_user', ?, 'Mine', '2026-11-01', 1, 'pending')""", (link,))
+            # A later catalog load adds the same link as a shared problem (as catalog.load does).
+            conn.execute("SELECT set_config('codecompass.catalog', 'on', true)")
+            conn.execute("""INSERT INTO public.problems (title, link, difficulty, source, is_custom, owner)
+                            VALUES ('Shared', ?, 'easy', 'Codeforces', 0, NULL)""", (link,))
+        pending = syncing.pending_items(conn)
+        assert [item["problem_id"] for item in pending] == [own]
+        assert syncing.pending_count(conn) == 1
+        from codecompass import queries
+
+        assert queries.problem_by_link(conn, link)["id"] == own
+    finally:
+        conn.close()

@@ -158,11 +158,13 @@ def export_account(conn):
 
 def clear_account(conn):
     """Delete every user row and the account's custom problems, inside the caller's transaction.
-    Shared problems stay. A sync still running stops, so it cannot add to the cleared account."""
+    Shared problems stay. A sync still running stops, so it cannot add to the cleared account:
+    deleting its sync_job first waits for a step that is storing results (sync._store locks
+    that row), so what it stored is cleared too, and a later step finds no job and stores nothing."""
+    conn.execute("DELETE FROM sync_job")
     for table in reversed(USER_TABLES):
         conn.execute(f"DELETE FROM {table}")
     conn.execute("DELETE FROM problems WHERE is_custom = 1")
-    conn.execute("DELETE FROM sync_job")
 
 
 def _new_problem(conn, problem, patterns):

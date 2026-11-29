@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from flask import current_app, url_for
 
 from . import catalog, queries
-from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, short_id
+from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole, short_id
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
 
 OTHER = "other"
@@ -92,7 +92,7 @@ def resolve(conn, form):
     text = (form.get("problem") or "").strip()
     chosen = form.get("problem_id", "")
     picked = None
-    if chosen.isdigit():
+    if is_whole(chosen):
         row = queries.picker_row(conn, int(chosen))
         if row and label(row) == text:
             picked = row["id"]

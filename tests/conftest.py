@@ -123,6 +123,12 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture(autouse=True)
+def default_account_cap(monkeypatch):
+    """A CODECOMPASS_MAX_ACCOUNTS left set in the shell would replace the cap the tests set."""
+    monkeypatch.delenv("CODECOMPASS_MAX_ACCOUNTS", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def drop_test_databases():
     yield
     if TEST_PG and _pg_databases:

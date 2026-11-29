@@ -34,6 +34,9 @@ def test_ids_and_links_become_stored_links(site, text, link):
 @pytest.mark.parametrize("site, text", [
     ("codeforces", "A1520"), ("cses", "12a"), ("leetcode", "two sum"), ("atcoder", "abc300"),
     ("codeforces", ""), ("nowhere", "1"), ("codeforces", "https://example.com/1520/A"),
+    # Digits int() refuses, though str.isdigit() passes them.
+    ("cses", "²"), ("codeforces", "https://codeforces.com/problemset/problem/²/A"),
+    ("codeforces", "https://codeforces.com/contest/²/problem/A"), ("cses", "https://cses.fi/problemset/task/²"),
 ])
 def test_bad_ids_are_rejected(site, text):
     assert from_id(site, text) is None
@@ -43,6 +46,15 @@ def test_short_ids():
     assert short_id(CF) == "Codeforces 1520A"
     assert short_id("https://cses.fi/problemset/task/1068") == "CSES 1068"
     assert from_link("https://example.com/x") is None
+
+
+def test_odd_digits_in_a_search_or_a_picked_id_are_not_an_error(client):
+    link = "https://codeforces.com/problemset/problem/²/A"
+    assert client.get(f"/problems/search?q={quote(link)}").status_code == 200
+    # A form sent back with errors shows the picked problem again, by its id.
+    page = client.post("/log", data={"problem": "Two Sum (Test list)", "problem_id": "²", "date": "2026-01-05",
+                                     "outcome": "", "time_minutes": "", "time_seconds": "", "notes": ""})
+    assert page.status_code == 400
 
 
 # --- The logging form ---

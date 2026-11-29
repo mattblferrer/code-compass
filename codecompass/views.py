@@ -10,11 +10,10 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, has_reques
                    render_template, request, url_for)
 
 from . import backup, demo, erase, limits, picker, queries, remote
-from .auth import SESSION_DAYS
 from . import sync as syncing
 from .core.sync import (LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome, batch_skip, new_problem_details,
                         outcome_choices, rating_changes, skip_message)
-from .core.problem_refs import ID_HINTS, SITES, from_id, from_link
+from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole
 from .core.exchange import COLUMNS, export_rows, plan_import, references
 from .core import companies as presets
 from .core import filters, ordering, progress
@@ -129,7 +128,7 @@ def attempt_form(template, form, errors, picked=None, **extra):
     snap = Snapshot(conn, today())
     editing = extra.get("attempt") is not None
     chosen = str(form.get("problem_id", ""))
-    context = snap.problem_context(int(chosen), editing=editing) if chosen.isdigit() else None
+    context = snap.problem_context(int(chosen), editing=editing) if is_whole(chosen) else None
     practice = [] if editing else [
         {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations()
     ]
@@ -835,7 +834,7 @@ def help_page():
         "help.html",
         outcomes=[(o, OUTCOME_LABELS[o], OUTCOME_DEFINITIONS[o], c.FIRST_INTERVAL_DAYS[o]) for o in c.OUTCOMES],
         min_attempts=c.MIN_ATTEMPTS, fade_days=c.FADE_HALF_LIFE_DAYS, stale_days=c.STALE_REVIEW_DAYS,
-        not_now_days=c.NOT_NOW_DAYS, leetcode_notice=LEETCODE_NOTICE, session_days=SESSION_DAYS,
+        not_now_days=c.NOT_NOW_DAYS, leetcode_notice=LEETCODE_NOTICE, session_days=c.SESSION_DAYS,
         patterns=queries.patterns(get_db()), presets=company_presets(get_db()),
         preset_max=c.COMPANY_PRESET_MAX, preset_min_share=c.COMPANY_PRESET_MIN_SHARE,
         preset_min_problems=c.COMPANY_MIN_PROBLEMS,
@@ -1413,7 +1412,7 @@ def batch_sync_items():
     """
     conn = get_db()
     action = request.form.get("action", "")
-    ids = {int(i) for i in request.form.getlist("item") if i.isdigit()}
+    ids = {int(i) for i in request.form.getlist("item") if is_whole(i)}
     shown = {item["id"]: item for item in syncing.pending_items(conn)}
     picked = sorted((shown[i] for i in ids if i in shown), key=lambda it: (it["date"], it["id"]))
     if not picked:

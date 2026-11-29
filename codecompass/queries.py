@@ -51,8 +51,13 @@ def get_problem(conn, problem_id):
     return conn.execute("SELECT * FROM problems WHERE id = ?", (problem_id,)).fetchone()
 
 
+# In hosted mode an account's custom problem and a catalog problem added later can share a
+# link (local mode merges them). The account's own problem, which its attempts use, is the one meant.
+PREFER_OWN = "ORDER BY is_custom DESC, id LIMIT 1"
+
+
 def problem_by_link(conn, link):
-    return conn.execute("SELECT * FROM problems WHERE link = ?", (link,)).fetchone()
+    return conn.execute(f"SELECT * FROM problems WHERE link = ? {PREFER_OWN}", (link,)).fetchone()
 
 
 def problem_patterns(conn, problem_id):

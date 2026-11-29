@@ -175,6 +175,11 @@ def test_edit_and_delete_attempt(client, app):
     assert client.get(f"/attempts/{attempt_id}/edit").status_code == 404
 
 
+def test_odd_digits_in_the_timer_are_ignored(client, app):
+    # str.isdigit() passes "²", which int() refuses; the form must not fail on it.
+    assert post_attempt(client, time_seconds="²").status_code == 302
+
+
 def test_timer_seconds_kept_exactly(client, app):
     post_attempt(client, time_minutes="2.0833", time_seconds="125")
     assert attempts(app)[0]["time_seconds"] == 125
