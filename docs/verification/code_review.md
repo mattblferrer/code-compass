@@ -5,7 +5,7 @@ This page records the reviews of the changes the AI wrote, for the plan item "re
 ## First review
 
 - **Date:** 2026-11-11
-- **Changes reviewed:** every commit after `b364cc5`, from `9b088e4` (catalog sources) to `e2ba680` (code review fixes)
+- **Changes reviewed:** every commit after `293eff8`, from `a582379` (catalog sources) to `c948bfb` (code review fixes)
 - **Method:** an automated code review of that range, which reported 10 findings, followed by the four checks below, made by searching the code and reading each match
 - **Tests:** 334 passing after the fixes
 
@@ -16,29 +16,29 @@ This page records the reviews of the changes the AI wrote, for the plan item "re
 | Dates and time zones | Searched for every clock read (`date.today`, `datetime.now`, `time.time`, `fromtimestamp`, SQL `'now'`) and every date in the JavaScript | Pass. `core/` never reads the clock; it imports only `date` and `timedelta` and takes "today" as an argument. The current date and time are read only in `views.py` (`today`, `now_seconds`, `local_date`) and in the `demo` command. Synced submission times become local dates in `views.local_date`; the last sync time is stored in UTC and shown in local time. The .ics export uses all-day dates, so it has no time zone. The rating chart reads and writes its dates in UTC on both sides, so it cannot shift a day. |
 | Outgoing requests (R-03) | Searched for `urllib`, `urlopen`, `http.client`, `requests`, and `socket`, and for `fetch(` in the JavaScript | Pass after one fix. Only `codecompass/remote.py` makes requests, called only by the lookup (`/problems/new?lookup=1`) and by a sync (`POST /sync`). The JavaScript fetches only this app's own routes. Every URL in `remote.py` is in the source table in `docs/rules.md`. **Fixed:** urllib followed redirects to any host, so a redirect could reach a source not on the list; redirects are now followed only within the same host (`remote.SameHostRedirects`, with a test). |
 | CDN links (R-24) | Searched templates and CSS for external `src`, `href` on `script`, `link`, `img`, and `iframe`, `url(`, and `@import`, and listed `codecompass/static` | Pass. Every script and stylesheet is served from `codecompass/static` (one stylesheet, five scripts), fonts are system fonts, and the only external URLs are links to problems and site profiles, which the user opens. |
-| One shared validator (R-05, R-20) | Listed every write to `attempts` and `problems` and every caller of the validators | Pass after one fix. The logging form, attempt edits, CSV import, and sync confirmation all use `validate_attempt`, and custom problems from the form, CSV import, and sync all use `validate_problem`. The only other writes are the catalog load, the demo data, and Undo, which restores a row that was validated when it was saved. **Fixed in `e2ba680`:** CSV import did not apply the hint rule (R-27) that the form applies. |
+| One shared validator (R-05, R-20) | Listed every write to `attempts` and `problems` and every caller of the validators | Pass after one fix. The logging form, attempt edits, CSV import, and sync confirmation all use `validate_attempt`, and custom problems from the form, CSV import, and sync all use `validate_problem`. The only other writes are the catalog load, the demo data, and Undo, which restores a row that was validated when it was saved. **Fixed in `c948bfb`:** CSV import did not apply the hint rule (R-27) that the form applies. |
 
 ## Second review
 
 - **Date:** 2026-11-11
-- **Changes reviewed:** the 23 commits after `37d2166`, from `badcb49` (measured checks) to `8ee674e` (filters folded on phones): 66 files and about 6,200 changed lines. They added the redesign and branding, sync of the whole history with progress, batch actions and auto-classify, the 180-day review rule, delete all data (R-39), the History calendar (R-40), the reviews setting (R-41), filters, sorting, and settings autosave.
+- **Changes reviewed:** the 23 commits after `f81bb3e`, from `73ac2af` (measured checks) to `deae70e` (filters folded on phones): 66 files and about 6,200 changed lines. They added the redesign and branding, sync of the whole history with progress, batch actions and auto-classify, the 180-day review rule, delete all data (R-39), the History calendar (R-40), the reviews setting (R-41), filters, sorting, and settings autosave.
 - **Method:** an automated code review of that range, which reported 10 findings; the AI checked each against the code before reporting it, and the author chose how to handle each. The four checks below were then repeated by searching the code and reading each match.
-- **Tests:** 411 passing after the fixes, in `14fd0d6` (bugs and R-41) and `b8df954` (speed and structure)
+- **Tests:** 411 passing after the fixes, in `63fccfd` (bugs and R-41) and `bf2b1f1` (speed and structure)
 
 ### Findings
 
 | # | Finding | Decision | Fix |
 | --- | --- | --- | --- |
-| 1 | The log form's in-browser checks did not match `validate_attempt`: they blocked an empty date, which the server takes as today, and minutes such as "5." that the server reads, against the one-validator rule (R-05). | Fix | The checks follow the server's rules exactly (`14fd0d6`). |
-| 2 | Adding `reviews_on` to an older settings table took three separate steps, so an interruption could lose saved settings or stop the app starting. | Fix | One transaction, and a half-done rebuild is finished on the next start (`14fd0d6`). |
-| 3 | A background sync that hit an unexpected error dropped the results of sites that had finished, and a new sync dropped a finished sync's unseen results. | Fix | Both are kept and shown (`14fd0d6`). |
-| 4 | With the page cap removed, Codeforces paging had no guard, so an API that ignored the page offset would loop forever. | Fix | A page with nothing new stops the sync with an error (`14fd0d6`). |
-| 5 | The sync page ran several queries per waiting item, about 10,000 after a long first sync, and the dashboard loaded every item to count them. | Fix | One query for the list, two for hints and patterns, one count: 147 ms to 49 ms and 138 ms to 70 ms on 1,600 items (`b8df954`). |
-| 6 | With a sibling suggestion active, a batch rebuilt the whole review picture for every item. | Fix | Read once, and again only when a save changes what is due: 300 items, 1,371 ms to 865 ms (`b8df954`). |
-| 7 | History read every attempt three times per visit. | Fix | One read (`b8df954`). |
-| 8 | Batch rules and the interview countdown lived in `views.py`, against "logic lives in `core/`". | Fix | Plain functions with tests in `core/sync.py` and `core/dates.py` (`b8df954`). |
-| 9 | With reviews off, History still marked reviews and offered "Reviews only", against R-41. | Author chose to hide them | Hidden while reviews are off (`14fd0d6`). |
-| 10 | The Undo cutoff was written out in five places, and month names in two. | Fix | `undo_cutoff()` and one list (`b8df954`). |
+| 1 | The log form's in-browser checks did not match `validate_attempt`: they blocked an empty date, which the server takes as today, and minutes such as "5." that the server reads, against the one-validator rule (R-05). | Fix | The checks follow the server's rules exactly (`63fccfd`). |
+| 2 | Adding `reviews_on` to an older settings table took three separate steps, so an interruption could lose saved settings or stop the app starting. | Fix | One transaction, and a half-done rebuild is finished on the next start (`63fccfd`). |
+| 3 | A background sync that hit an unexpected error dropped the results of sites that had finished, and a new sync dropped a finished sync's unseen results. | Fix | Both are kept and shown (`63fccfd`). |
+| 4 | With the page cap removed, Codeforces paging had no guard, so an API that ignored the page offset would loop forever. | Fix | A page with nothing new stops the sync with an error (`63fccfd`). |
+| 5 | The sync page ran several queries per waiting item, about 10,000 after a long first sync, and the dashboard loaded every item to count them. | Fix | One query for the list, two for hints and patterns, one count: 147 ms to 49 ms and 138 ms to 70 ms on 1,600 items (`bf2b1f1`). |
+| 6 | With a sibling suggestion active, a batch rebuilt the whole review picture for every item. | Fix | Read once, and again only when a save changes what is due: 300 items, 1,371 ms to 865 ms (`bf2b1f1`). |
+| 7 | History read every attempt three times per visit. | Fix | One read (`bf2b1f1`). |
+| 8 | Batch rules and the interview countdown lived in `views.py`, against "logic lives in `core/`". | Fix | Plain functions with tests in `core/sync.py` and `core/dates.py` (`bf2b1f1`). |
+| 9 | With reviews off, History still marked reviews and offered "Reviews only", against R-41. | Author chose to hide them | Hidden while reviews are off (`63fccfd`). |
+| 10 | The Undo cutoff was written out in five places, and month names in two. | Fix | `undo_cutoff()` and one list (`bf2b1f1`). |
 
 ### Checks
 
@@ -52,7 +52,7 @@ This page records the reviews of the changes the AI wrote, for the plan item "re
 ## Third review
 
 - **Date:** 2026-11-12
-- **Changes reviewed:** the 13 commits after `8ee674e`, from `14fd0d6` (the second review's fixes) to `0f48aa8` (header and plan chips): the second review's fixes, the R-16 and R-29 tests, and the review queue, weekly goal, prep plan, problem notes, backup and restore, keyboard shortcuts, Progress page, and time per pattern (R-42 to R-49).
+- **Changes reviewed:** the 13 commits after `deae70e`, from `63fccfd` (the second review's fixes) to `6931b2d` (header and plan chips): the second review's fixes, the R-16 and R-29 tests, and the review queue, weekly goal, prep plan, problem notes, backup and restore, keyboard shortcuts, Progress page, and time per pattern (R-42 to R-49).
 - **Method:** an automated code review of that range, which reported 10 findings; the AI checked each against the code, found an eleventh of its own while doing so, and the author chose to fix all of them. The four checks below were repeated by searching the code.
 - **Tests:** 467 passing after the fixes
 
@@ -88,9 +88,9 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 ## Fourth review
 
 - **Date:** 2026-11-22
-- **Changes reviewed:** the 10 commits after `ac5a645`, from `45f01af` (hosted mode) to `1c795ec` (phone layouts): hosted mode on Vercel and Neon (R-50 to R-56) and the security review's fixes, the landing page and getting-started panel (R-57), the help guide (R-58), pattern guides (R-59), the shorter header, and two rounds of fixes from a UI review: 89 files and about 6,000 changed lines, data files included.
+- **Changes reviewed:** the 10 commits after `e0b8507`, from `1abe70f` (hosted mode) to `a4646d2` (phone layouts): hosted mode on Vercel and Neon (R-50 to R-56) and the security review's fixes, the landing page and getting-started panel (R-57), the help guide (R-58), pattern guides (R-59), the shorter header, and two rounds of fixes from a UI review: 89 files and about 6,000 changed lines, data files included.
 - **Method:** an automated code review of that range, which reported 10 findings; the AI checked each against the code, and the author chose to fix all of them, picking the approach for findings 6 and 8. The four checks below were repeated by searching the code. The hosted-mode tests ran against a local PostgreSQL server.
-- **Tests:** 496 passing in local mode and 529 in hosted mode after the fixes, in `ef46226`. The new tests for findings 3, 4, and 6 were checked to fail without their fixes.
+- **Tests:** 496 passing in local mode and 529 in hosted mode after the fixes, in `6ff82d4`. The new tests for findings 3, 4, and 6 were checked to fail without their fixes.
 
 ### Findings
 
@@ -119,9 +119,9 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 ## Fifth review
 
 - **Date:** 2026-11-23
-- **Changes reviewed:** the 9 commits after v0.3.0, from `94e66ac` (tests on GitHub Actions) to `19c9afb` (smaller, gzipped backups): CI in both modes, Python 3.14 for Vercel, stopping a local sync when the data changes, the accessibility pass, mastered patterns last, Practice next following the prep plan near an interview (R-15, R-44), the streak rule (R-30), and backups that keep only the problems they use (R-46): 33 files and about 700 changed lines, data files included.
+- **Changes reviewed:** the 9 commits after v0.3.0, from `6a00884` (tests on GitHub Actions) to `8dd346d` (smaller, gzipped backups): CI in both modes, Python 3.14 for Vercel, stopping a local sync when the data changes, the accessibility pass, mastered patterns last, Practice next following the prep plan near an interview (R-15, R-44), the streak rule (R-30), and backups that keep only the problems they use (R-46): 33 files and about 700 changed lines, data files included.
 - **Method:** an automated code review of that range, which reported 5 findings; the AI checked each against the code, and the author chose to fix all of them, picking the approach for finding 2. The four checks below were repeated by searching the code. The hosted-mode tests ran against a local PostgreSQL server.
-- **Tests:** 550 passing in local mode and 578 in hosted mode after the fixes, in `09f78e2`. The new tests for all five findings were checked to fail without their fixes.
+- **Tests:** 550 passing in local mode and 578 in hosted mode after the fixes, in `6527b98`. The new tests for all five findings were checked to fail without their fixes.
 
 ### Findings
 
@@ -145,7 +145,7 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 ## Sixth review
 
 - **Date:** 2026-11-27
-- **Changes reviewed:** the 5 commits after the fifth review's record (`dfc528e`), from `ecb7ef1` (company presets in the docs) to `87bc26e` (hiding unsolved problems' details): company pattern presets (R-60), Google and username-and-password sign-in (R-51), decoding Vercel's still-encoded paths (R-50), and hiding details until solved (R-61): 49 files and about 5,700 changed lines, of which 2,530 are the generated `companies.csv`.
+- **Changes reviewed:** the 5 commits after the fifth review's record (`2ff00d1`), from `0a66f2e` (company presets in the docs) to `a443506` (hiding unsolved problems' details): company pattern presets (R-60), Google and username-and-password sign-in (R-51), decoding Vercel's still-encoded paths (R-50), and hiding details until solved (R-61): 49 files and about 5,700 changed lines, of which 2,530 are the generated `companies.csv`.
 - **Method:** the AI read the whole diff by hand and checked each finding against the code; the shipped presets were loaded to confirm that every company with shares has a preset and every alias resolves, and the shared PostgreSQL schema was run three times on an empty database to confirm that rerunning it adds no second index or constraint. The author chose to fix all four findings and to keep the per-username limit on password tries, which lets anyone lock a username account out for a while but keeps guesses spread across addresses from getting around the limit. The four checks below were repeated by searching the code.
 - **Tests:** 605 passing in local mode and 651 in hosted mode after the fixes. The new tests for all four findings were checked to fail without their fixes.
 
@@ -170,7 +170,7 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 ## Seventh review
 
 - **Date:** 2026-11-29
-- **Changes reviewed:** the whole codebase (`codecompass/`, `api/`, `scripts/`, `tests/`) as of `9f8d7ea`, reading most closely the one commit since the sixth review's record (`e908514`): the account cap set at start and not counting inactive accounts (R-51).
+- **Changes reviewed:** the whole codebase (`codecompass/`, `api/`, `scripts/`, `tests/`) as of `916260e`, reading most closely the one commit since the sixth review's record (`e245d34`): the account cap set at start and not counting inactive accounts (R-51).
 - **Method:** a review agent read the code and reported nine findings, which the AI checked against the code before asking the author. The author chose to fix all nine. For finding 6, the fix the AI first offered (always letting a correct password through) would have made the limit useless; the AI caught this before writing it, and the author chose to trust the owner's browsers instead. Each new test was run against the code without its fix, to check that it fails for the reason it names; two did not at first (AI mistakes 75 and 76). The four checks below were repeated by searching the code.
 - **Tests:** 611 passing in local mode and 667 in hosted mode after the fixes.
 
@@ -200,7 +200,7 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 ## Eighth review
 
 - **Date:** 2026-12-01, with the fixes on 2026-12-02
-- **Changes reviewed:** the whole codebase (`codecompass/`, `api/`, `scripts/`) as of `15945e7` (v0.7.0), which includes the one commit since the seventh review's record (`fb4f0b9`): the beginner hint beside "Open problem" on the log page (R-27). A security review of the Google and username-and-password sign-in ran alongside it (`security_review.md`, "Review of the new sign-in methods").
+- **Changes reviewed:** the whole codebase (`codecompass/`, `api/`, `scripts/`) as of `788da9e` (v0.7.0), which includes the one commit since the seventh review's record (`1794a00`): the beginner hint beside "Open problem" on the log page (R-27). A security review of the Google and username-and-password sign-in ran alongside it (`security_review.md`, "Review of the new sign-in methods").
 - **Method:** a review agent read the code and reported ten findings, which the AI summarized for the author. The author chose to fix all ten, and the two from the security review. Each new test was run against the code without its fix, and each failed there. The four checks below were repeated by searching the changed lines.
 - **Tests:** 615 passing in local mode and 676 in hosted mode after the fixes.
 
@@ -234,37 +234,37 @@ Mistakes in work the AI produced, in the order they were found. "Found by" says 
 
 | # | Date | Area | Mistake | Found by | Fix |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 2026-11-10 | Catalog (R-01) | Titles were taken from the wrong field, giving "Fruits into Basket" for "Fruit Into Baskets" and 6 casing errors. | R-01 full check | Titles come from the source list (`a51334a`). |
-| 2 | 2026-11-10 | Reserve (R-37) | Tags drawn automatically from AtCoder editorials picked up noisy keywords, such as game words and "construct". | AI's sample check | Keyword list corrected in the drafting script, which is not in the repo, before the reserve was committed (`71baf31`). |
-| 3 | 2026-11-10 | Reserve (R-37) | A half-applied edit left code evidence as a string, so it was read one character at a time. | AI's sample check | Fixed in the drafting script before the corrections were committed (`357eb8a`). |
-| 4 | 2026-11-10 | Undo (R-07) | The Undo button in the message did nothing: messages had `pointer-events: none`, which also broke the existing "not now" Undo. The AI first added a second toast instead of finding the cause. | Browser check | `.flash { pointer-events: auto }`, duplicate toast removed (`7279ae4`). |
-| 5 | 2026-11-10 | CSV (R-19) | An export and re-import lost 4 rows whose `review_of` named a problem created further down the file. | Round-trip test | Import collects new problems first (`9b9fe3d`). |
-| 6 | 2026-11-10 | CSV (R-20) | Import ignored the `rating` column for new custom problems. | AI's check | Fixed (`9b9fe3d`). |
-| 7 | 2026-11-10 | Editing | Python edit scripts wrote a literal newline into `lineterminator="\n"` and a byte-order mark into `views.py`. | Tests | Rewritten with the Edit tool before commit (`9b9fe3d`). |
-| 8 | 2026-11-10 | Lookup (R-35) | An explicit `selected` on the default site option broke two picker tests. | Tests | Removed; the tests were not edited (`367145f`). |
-| 9 | 2026-11-11 | Sync (R-33) | The AI wrote a recorded "no such user" response for LeetCode before checking what LeetCode returns. A real check showed LeetCode and AtCoder return empty data for an unknown user. | AI's check | Invented response removed; the docs say unknown users cannot be detected there (`b6a3002`). |
-| 10 | 2026-11-11 | Sync (R-33) | Failed days before a later solve were listed as separate items to confirm. | Author | Folded into the solve; R-33 updated (`b6a3002`). |
-| 11 | 2026-11-11 | Ratings (R-34) | The rating chart spaced contests evenly, which misstates time. | Author | Time scale with zoom (`b6a3002`). |
-| 12 | 2026-11-11 | Picker (R-38) | A leftover "Other" site made logging a problem picked by title fail. | Code review | `e2ba680` |
-| 13 | 2026-11-11 | CSV (R-20) | A row whose link matched nothing fell back to a title match, so it could land on another site's problem with the same title. | Code review | `e2ba680` |
-| 14 | 2026-11-11 | CSV (R-20, R-27) | Import skipped the hint rule, against the rule that the form and CSV share validation. | Code review | `e2ba680` |
-| 15 | 2026-11-11 | Sync (R-33) | AtCoder tasks shared by two contests got a second link and would become duplicate custom problems. The same bug had already been fixed for the reserve but was repeated in sync. | Code review | One link rule for all AtCoder links (`e2ba680`). |
-| 16 | 2026-11-10 | Undo (R-07) | Restore did not check the 1-day window, and failed with an error page if the problem had been removed. | Code review | `e2ba680` |
-| 17 | 2026-11-10 | Recommendations (R-32) | Target slots could show a very hard problem with the setting off. This followed the documented rule at the time; the author changed the rule. | Code review | Rule and docs changed (`e2ba680`). |
-| 18 | 2026-11-10 to 11 | Performance | After the reserve was added, saving an attempt and CSV import and export loaded all 13,000+ problems. | Code review | Load only what is needed (`e2ba680`). |
-| 19 | 2026-11-11 | Outgoing requests (R-03) | Redirects to another host were followed. | First review | Same-host redirects only (`37d2166`). |
-| 20 | 2026-11-11 | Design (R-33, R-34) | The sync popover overflowed its card, and the chart's drag code overwrote its own animation handle and failed when pointer capture was refused. | Browser check | Fixed before commit (`209cc25`). |
-| 21 | 2026-11-11 | Branding | New class names `.mark` and `.days` were already in use, which shrank the logo and broke the countdown layout. | Browser check | Renamed before commit (`6b61179`). |
-| 22 | 2026-11-11 | Layout | Several pages overflowed a phone's width: the calendar's hidden screen-reader text, the rating chart's caption, and a settings fieldset. | Browser check | Fixed before commit (`be4fd4a`, `f209a7d`). |
-| 23 | 2026-11-11 | Sync progress (R-33) | The new progress list picked up the linked-accounts list's layout, putting site rows side by side. | Browser check | Fixed before commit (`9cb9752`). |
-| 24 | 2026-11-11 | Logging (R-05) | The log form's in-browser checks blocked saves the server accepts. | Second review | `14fd0d6` |
-| 25 | 2026-11-11 | Settings (R-41) | The settings table rebuild was not one transaction. | Second review | `14fd0d6` |
-| 26 | 2026-11-11 | Sync (R-33) | A crashed background sync dropped finished sites' results, and removing the page cap left Codeforces paging without a guard. | Second review | `14fd0d6` |
-| 27 | 2026-11-11 | Performance | The sync page, dashboard, batches, and History did far more database work than needed after a long first sync. | Second review | `b8df954` |
-| 28 | 2026-11-11 | Code rules | Batch rules and the countdown were put in `views.py`, and the Undo cutoff was copied five times. | Second review | `b8df954` |
-| 29 | 2026-11-11 | Reviews (R-41) | History still showed reviews while they were turned off. | Second review | `14fd0d6` |
-| 30 | 2026-11-11 | Sync (R-33) | The first two versions of the paging guard compared times, then submission IDs, and stopped good syncs, since both can arrive slightly out of order. | Tests | The guard stops only when a page has nothing new (`14fd0d6`). |
-| 31 | 2026-11-11 | Editing | An edit script named a set `seen`, hiding the progress counter of the same name (38 tests failed), and another wrote a literal newline inside a string in `db.py`. | Tests, AI's check | Fixed before commit (`14fd0d6`). |
+| 1 | 2026-11-10 | Catalog (R-01) | Titles were taken from the wrong field, giving "Fruits into Basket" for "Fruit Into Baskets" and 6 casing errors. | R-01 full check | Titles come from the source list (`3d7955e`). |
+| 2 | 2026-11-10 | Reserve (R-37) | Tags drawn automatically from AtCoder editorials picked up noisy keywords, such as game words and "construct". | AI's sample check | Keyword list corrected in the drafting script, which is not in the repo, before the reserve was committed (`27bc2c6`). |
+| 3 | 2026-11-10 | Reserve (R-37) | A half-applied edit left code evidence as a string, so it was read one character at a time. | AI's sample check | Fixed in the drafting script before the corrections were committed (`0ba14b5`). |
+| 4 | 2026-11-10 | Undo (R-07) | The Undo button in the message did nothing: messages had `pointer-events: none`, which also broke the existing "not now" Undo. The AI first added a second toast instead of finding the cause. | Browser check | `.flash { pointer-events: auto }`, duplicate toast removed (`1bcd072`). |
+| 5 | 2026-11-10 | CSV (R-19) | An export and re-import lost 4 rows whose `review_of` named a problem created further down the file. | Round-trip test | Import collects new problems first (`9d88229`). |
+| 6 | 2026-11-10 | CSV (R-20) | Import ignored the `rating` column for new custom problems. | AI's check | Fixed (`9d88229`). |
+| 7 | 2026-11-10 | Editing | Python edit scripts wrote a literal newline into `lineterminator="\n"` and a byte-order mark into `views.py`. | Tests | Rewritten with the Edit tool before commit (`9d88229`). |
+| 8 | 2026-11-10 | Lookup (R-35) | An explicit `selected` on the default site option broke two picker tests. | Tests | Removed; the tests were not edited (`6fb83cd`). |
+| 9 | 2026-11-11 | Sync (R-33) | The AI wrote a recorded "no such user" response for LeetCode before checking what LeetCode returns. A real check showed LeetCode and AtCoder return empty data for an unknown user. | AI's check | Invented response removed; the docs say unknown users cannot be detected there (`0a40143`). |
+| 10 | 2026-11-11 | Sync (R-33) | Failed days before a later solve were listed as separate items to confirm. | Author | Folded into the solve; R-33 updated (`0a40143`). |
+| 11 | 2026-11-11 | Ratings (R-34) | The rating chart spaced contests evenly, which misstates time. | Author | Time scale with zoom (`0a40143`). |
+| 12 | 2026-11-11 | Picker (R-38) | A leftover "Other" site made logging a problem picked by title fail. | Code review | `c948bfb` |
+| 13 | 2026-11-11 | CSV (R-20) | A row whose link matched nothing fell back to a title match, so it could land on another site's problem with the same title. | Code review | `c948bfb` |
+| 14 | 2026-11-11 | CSV (R-20, R-27) | Import skipped the hint rule, against the rule that the form and CSV share validation. | Code review | `c948bfb` |
+| 15 | 2026-11-11 | Sync (R-33) | AtCoder tasks shared by two contests got a second link and would become duplicate custom problems. The same bug had already been fixed for the reserve but was repeated in sync. | Code review | One link rule for all AtCoder links (`c948bfb`). |
+| 16 | 2026-11-10 | Undo (R-07) | Restore did not check the 1-day window, and failed with an error page if the problem had been removed. | Code review | `c948bfb` |
+| 17 | 2026-11-10 | Recommendations (R-32) | Target slots could show a very hard problem with the setting off. This followed the documented rule at the time; the author changed the rule. | Code review | Rule and docs changed (`c948bfb`). |
+| 18 | 2026-11-10 to 11 | Performance | After the reserve was added, saving an attempt and CSV import and export loaded all 13,000+ problems. | Code review | Load only what is needed (`c948bfb`). |
+| 19 | 2026-11-11 | Outgoing requests (R-03) | Redirects to another host were followed. | First review | Same-host redirects only (`f81bb3e`). |
+| 20 | 2026-11-11 | Design (R-33, R-34) | The sync popover overflowed its card, and the chart's drag code overwrote its own animation handle and failed when pointer capture was refused. | Browser check | Fixed before commit (`8ab6836`). |
+| 21 | 2026-11-11 | Branding | New class names `.mark` and `.days` were already in use, which shrank the logo and broke the countdown layout. | Browser check | Renamed before commit (`9f95819`). |
+| 22 | 2026-11-11 | Layout | Several pages overflowed a phone's width: the calendar's hidden screen-reader text, the rating chart's caption, and a settings fieldset. | Browser check | Fixed before commit (`b2a636f`, `af59d13`). |
+| 23 | 2026-11-11 | Sync progress (R-33) | The new progress list picked up the linked-accounts list's layout, putting site rows side by side. | Browser check | Fixed before commit (`e43a2b2`). |
+| 24 | 2026-11-11 | Logging (R-05) | The log form's in-browser checks blocked saves the server accepts. | Second review | `63fccfd` |
+| 25 | 2026-11-11 | Settings (R-41) | The settings table rebuild was not one transaction. | Second review | `63fccfd` |
+| 26 | 2026-11-11 | Sync (R-33) | A crashed background sync dropped finished sites' results, and removing the page cap left Codeforces paging without a guard. | Second review | `63fccfd` |
+| 27 | 2026-11-11 | Performance | The sync page, dashboard, batches, and History did far more database work than needed after a long first sync. | Second review | `bf2b1f1` |
+| 28 | 2026-11-11 | Code rules | Batch rules and the countdown were put in `views.py`, and the Undo cutoff was copied five times. | Second review | `bf2b1f1` |
+| 29 | 2026-11-11 | Reviews (R-41) | History still showed reviews while they were turned off. | Second review | `63fccfd` |
+| 30 | 2026-11-11 | Sync (R-33) | The first two versions of the paging guard compared times, then submission IDs, and stopped good syncs, since both can arrive slightly out of order. | Tests | The guard stops only when a page has nothing new (`63fccfd`). |
+| 31 | 2026-11-11 | Editing | An edit script named a set `seen`, hiding the progress counter of the same name (38 tests failed), and another wrote a literal newline inside a string in `db.py`. | Tests, AI's check | Fixed before commit (`63fccfd`). |
 | 32 | 2026-11-12 | Sync (R-33) | A batch's review picture was not refreshed after a save on a suggested sibling, an edge the second review's speed fix introduced. | Third review | Refreshed then too. |
 | 33 | 2026-11-12 | Notes (R-45) | Notes and links were deleted with a problem the catalog dropped or a batch Undo removed, and the last edits could be lost on leaving the page. | Third review | Kept with the problem; edits sent on leaving. |
 | 34 | 2026-11-12 | Backup (R-46) | Restore did not reload the current catalog. | Third review | Loaded at once. |
@@ -276,23 +276,23 @@ Mistakes in work the AI produced, in the order they were found. "Found by" says 
 | 40 | 2026-11-12 | Hosted mode (R-52) | Restoring into an account could take ids PostgreSQL had not handed out yet, blocking other accounts from adding problems. | Security review | Only ids already handed out are kept. |
 | 41 | 2026-11-12 | Sign-in (R-51) | The return-to page after sign-in accepted `/\example.com`, another site. | Security review | Backslashes and control characters refused. |
 | 42 | 2026-11-12 | Hosted mode (R-53) | Form tokens were compared as text, so a non-ASCII token caused a server error. | Security review | Compared as bytes. |
-| 43 | 2026-11-12 | Sign-in (R-51) | Signing in always went to the dashboard, because the session was cleared before the page asked for was read. | Fourth review | `ef46226` |
-| 44 | 2026-11-12 | Demo (R-25) | Loading the demo into a hosted account deleted the account's custom problems and pattern goals. | Fourth review | `ef46226` |
-| 45 | 2026-11-12 | Hosted mode (R-39, R-54) | A running sync ended Undo within a second and kept writing into an account that had just been cleared. | Fourth review | `ef46226` |
-| 46 | 2026-11-12 | Hosted mode (R-50) | Two instances starting together could both load the catalog, and one failed. | Fourth review | `ef46226` |
-| 47 | 2026-11-12 | Backup (R-46, R-55) | A hosted backup dropped a custom problem's link once the catalog had the same link. | Fourth review | `ef46226` |
-| 48 | 2026-11-12 | Lookup (R-35, R-54) | Hosted lookups were not spaced across accounts, as the rule for sync requires. | Fourth review | `ef46226` |
-| 49 | 2026-11-12 | Backup (R-46, R-53) | The form-token check read a restore's upload under the smaller limit for other uploads. | Fourth review | `ef46226` |
-| 50 | 2026-11-12 | Code rules | Hosted-only libraries went into the file local installs use, and an account's first day used the server's clock, both against CLAUDE.md. | Fourth review | `ef46226` |
-| 51 | 2026-11-12 | Hosted mode | A table name in `pg.py` was misspelled. | Fourth review | `ef46226` |
-| 52 | 2026-11-22 | Pattern guides (R-59) | The feature was committed after only the local tests, since no PostgreSQL server was running; the hosted run then failed a help-page test, whose check that hosted mode never names LeetCode also caught the LeetCode Explore guides. | Hosted test run | The check covers the page outside the guides (`f7aca34`). |
-| 53 | 2026-11-22 | Layout (R-59) | At phone width, a guide's site name split across lines and "Trick" sat alone on a line. | Browser check | Each detail kept whole (`f7aca34`). |
-| 54 | 2026-11-22 | Layout | The first UI review pass looked at History only on a wide screen, so its list's sideways scroll on phones was found a pass later than the same problem on Reviews and pattern pages. | AI's second browser pass | `1c795ec` |
-| 55 | 2026-11-22 | Prep plan (R-44) | A plan page used only its own interview's patterns, though interviews on the same date share one plan. | Fifth review | `09f78e2` |
-| 56 | 2026-11-22 | Prep plan (R-15, R-44) | The plan was rebuilt from each new today, so its rotation and mixed review day never reached Practice next. The tests built the plan from one day only. | Fifth review | Counted back from the interview (`09f78e2`). |
-| 57 | 2026-11-22 | Sync (R-33) | Stopping a sync when the data changed covered the background sync but not the one run within the request without the page's script. | Fifth review | `09f78e2` |
-| 58 | 2026-11-22 | Sync (R-33) | A stopped sync still blocked a new one until its requests returned. | Fifth review | `09f78e2` |
-| 59 | 2026-11-22 | Prep plan (R-44) | Another interview's advanced patterns could enter a plan. | Fifth review | `09f78e2` |
+| 43 | 2026-11-12 | Sign-in (R-51) | Signing in always went to the dashboard, because the session was cleared before the page asked for was read. | Fourth review | `6ff82d4` |
+| 44 | 2026-11-12 | Demo (R-25) | Loading the demo into a hosted account deleted the account's custom problems and pattern goals. | Fourth review | `6ff82d4` |
+| 45 | 2026-11-12 | Hosted mode (R-39, R-54) | A running sync ended Undo within a second and kept writing into an account that had just been cleared. | Fourth review | `6ff82d4` |
+| 46 | 2026-11-12 | Hosted mode (R-50) | Two instances starting together could both load the catalog, and one failed. | Fourth review | `6ff82d4` |
+| 47 | 2026-11-12 | Backup (R-46, R-55) | A hosted backup dropped a custom problem's link once the catalog had the same link. | Fourth review | `6ff82d4` |
+| 48 | 2026-11-12 | Lookup (R-35, R-54) | Hosted lookups were not spaced across accounts, as the rule for sync requires. | Fourth review | `6ff82d4` |
+| 49 | 2026-11-12 | Backup (R-46, R-53) | The form-token check read a restore's upload under the smaller limit for other uploads. | Fourth review | `6ff82d4` |
+| 50 | 2026-11-12 | Code rules | Hosted-only libraries went into the file local installs use, and an account's first day used the server's clock, both against CLAUDE.md. | Fourth review | `6ff82d4` |
+| 51 | 2026-11-12 | Hosted mode | A table name in `pg.py` was misspelled. | Fourth review | `6ff82d4` |
+| 52 | 2026-11-22 | Pattern guides (R-59) | The feature was committed after only the local tests, since no PostgreSQL server was running; the hosted run then failed a help-page test, whose check that hosted mode never names LeetCode also caught the LeetCode Explore guides. | Hosted test run | The check covers the page outside the guides (`e4accb6`). |
+| 53 | 2026-11-22 | Layout (R-59) | At phone width, a guide's site name split across lines and "Trick" sat alone on a line. | Browser check | Each detail kept whole (`e4accb6`). |
+| 54 | 2026-11-22 | Layout | The first UI review pass looked at History only on a wide screen, so its list's sideways scroll on phones was found a pass later than the same problem on Reviews and pattern pages. | AI's second browser pass | `a4646d2` |
+| 55 | 2026-11-22 | Prep plan (R-44) | A plan page used only its own interview's patterns, though interviews on the same date share one plan. | Fifth review | `6527b98` |
+| 56 | 2026-11-22 | Prep plan (R-15, R-44) | The plan was rebuilt from each new today, so its rotation and mixed review day never reached Practice next. The tests built the plan from one day only. | Fifth review | Counted back from the interview (`6527b98`). |
+| 57 | 2026-11-22 | Sync (R-33) | Stopping a sync when the data changed covered the background sync but not the one run within the request without the page's script. | Fifth review | `6527b98` |
+| 58 | 2026-11-22 | Sync (R-33) | A stopped sync still blocked a new one until its requests returned. | Fifth review | `6527b98` |
+| 59 | 2026-11-22 | Prep plan (R-44) | Another interview's advanced patterns could enter a plan. | Fifth review | `6527b98` |
 | 60 | 2026-11-23 | Testing | Before the release, the AI reported the suite as passing in both modes after one run with `CODECOMPASS_TEST_PG` set, which runs hosted mode only. | AI's check of the test counts | Local mode run separately, and passed, before the fixes were committed. |
 | 61 | 2026-11-25 | Accounts (R-51) | The account tool told accounts apart only by name and way of signing in, though Google names are not unique. | Sixth review | Ids listed, and `--id` added. |
 | 62 | 2026-11-27 | Hide details (R-61) | The log form placed the setting on the dashboard. | Sixth review | Names and links settings. |
@@ -305,8 +305,8 @@ Mistakes in work the AI produced, in the order they were found. "Found by" says 
 | 69 | 2026-11-29 | Accounts (R-51) | Counting accounts for the cap could fail when an account was deleted at the same moment. | Seventh review | Finding 1. |
 | 70 | 2026-11-29 | Validation | The cap's environment variable was checked with `str.isdigit()`, repeating item 37. | Seventh review | Finding 7. |
 | 71 | 2026-11-29 | Testing | The cap tests set the cap in a way the new environment variable overrides. | Seventh review | Finding 8. |
-| 72 | 2026-11-07 to 12 | Validation, lookup, hosted sync | Three bugs from earlier commits: `str.isdigit()` left in 8 places after item 37 (`5123525`, `60e55f4`), lookup errors from damaged replies (`367145f`), and a running hosted sync step storing into a cleared account after item 45 (`45f01af`). Two of them are fixes made in one place and not carried to similar code, as in items 15 and 57. | Seventh review | Findings 2 to 4. |
-| 73 | 2026-11-11 to 12 | Hosted mode (R-33, R-52) | Matching sync items to problems by link (`b8df954`) assumed one problem per link, which hosted mode's shared and owned rows broke (`45f01af`). | Seventh review | Finding 5. |
+| 72 | 2026-11-07 to 12 | Validation, lookup, hosted sync | Three bugs from earlier commits: `str.isdigit()` left in 8 places after item 37 (`4f0aee9`, `4f102b4`), lookup errors from damaged replies (`6fb83cd`), and a running hosted sync step storing into a cleared account after item 45 (`1abe70f`). Two of them are fixes made in one place and not carried to similar code, as in items 15 and 57. | Seventh review | Findings 2 to 4. |
+| 73 | 2026-11-11 to 12 | Hosted mode (R-33, R-52) | Matching sync items to problems by link (`bf2b1f1`) assumed one problem per link, which hosted mode's shared and owned rows broke (`1abe70f`). | Seventh review | Finding 5. |
 | 74 | 2026-11-29 | Review | For finding 6, the AI offered the author "a correct password always passes", which would let anyone over the limit keep guessing until a guess was right. The author chose it. | AI's check before writing it | The AI explained the flaw, and the author chose trusted browsers. |
 | 75 | 2026-11-29 | Testing | The first test for finding 4 cleared the account during a site's first request, so the sync stopped before storing and the test passed without the fix. | AI's run of the test without the fix | It clears the account as a site's last request returns. |
 | 76 | 2026-11-29 | Testing | The test for finding 5 failed without the fix only because a database trigger refused its setup, and the AI reported it as failing correctly; with the fix, the hosted run then failed the same way. | Hosted test run | The setup marks itself as a catalog load, as `catalog.load` does; without the fix it now fails on the duplicate. |

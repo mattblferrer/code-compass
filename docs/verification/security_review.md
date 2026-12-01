@@ -3,7 +3,7 @@
 R-53 asks for a security review before anyone other than the author signs in to the hosted site. This is that review.
 
 - **Date:** 2026-11-12
-- **Scope:** hosted mode as committed in `45f01af` (R-50 to R-56): sign-in and sessions (`auth.py`), the per-account split in PostgreSQL (`pg.py`, `schema_pg_shared.sql`, `schema_pg_user.sql`), backups between modes (`transfer.py`, `backup.py`), the stepped sync (`sync.py`, `remote.py`), limits (`limits.py`), the templates and scripts, and the Vercel and Neon setup (`api/index.py`, `vercel.json`, `docs/deploying.md`). Local mode was checked wherever it shares code with these.
+- **Scope:** hosted mode as committed in `1abe70f` (R-50 to R-56): sign-in and sessions (`auth.py`), the per-account split in PostgreSQL (`pg.py`, `schema_pg_shared.sql`, `schema_pg_user.sql`), backups between modes (`transfer.py`, `backup.py`), the stepped sync (`sync.py`, `remote.py`), limits (`limits.py`), the templates and scripts, and the Vercel and Neon setup (`api/index.py`, `vercel.json`, `docs/deploying.md`). Local mode was checked wherever it shares code with these.
 - **Method:** the AI read the code for each area below, looking at what an outsider, a signed-in account, or a crafted file could reach. Each suspected problem was confirmed before it was counted: on the real libraries (`hmac.compare_digest`, a PostgreSQL 17 identity column, Werkzeug's redirect), or by following the code from input to page. The author chose which findings to fix. The content policy was then checked in Chrome on the dashboard, Progress, History, Settings, Log, and a pattern page, with no violations in the console.
 - **Not covered:** the live deployment (Vercel's and Neon's own settings, GitHub's sign-in pages), which needs checking once deployed; load and denial of service beyond the limits below; and third-party library code.
 - **Tests:** 475 passing in local mode (33 hosted-only skipped) and 498 in hosted mode (10 local-only skipped). `tests/test_security.py` covers each finding.
@@ -50,7 +50,7 @@ R-53 asks for a security review before anyone other than the author signs in to 
 ## Review of the new sign-in methods
 
 - **Date:** 2026-12-01, with the fixes on 2026-12-02
-- **Scope:** Google sign-in and username-and-password accounts (R-51), added in `947231a` after the review above, with the changes since: the trusted browsers (R-53), the account cap set at start, and the account tool. That is `auth.py`, `limits.py`, the users table in `schema_pg_shared.sql`, the sign-in, sign-up, and account templates, the privacy notice, and their tests. The live site's settings are still not covered.
+- **Scope:** Google sign-in and username-and-password accounts (R-51), added in `c26a920` after the review above, with the changes since: the trusted browsers (R-53), the account cap set at start, and the account tool. That is `auth.py`, `limits.py`, the users table in `schema_pg_shared.sql`, the sign-in, sign-up, and account templates, the privacy notice, and their tests. The live site's settings are still not covered.
 - **Method:** the AI read the code for each area below, from what an outsider, a signed-in account, or a reply from Google could reach. Authlib's checks were read in the installed version (1.9.5) and tried with made-up ID tokens. The author chose to fix both findings. The code review that ran alongside is the eighth in `code_review.md`.
 - **Tests:** `tests/test_hosted.py` covers both findings, and each new test failed without its fix.
 
