@@ -402,8 +402,11 @@ def not_now(problem_id):
     # The category carries what Undo needs to reverse this.
     flash("Hidden from recommendations for 7 days.", f"undo:{not_now_id}:{suggestion_id}")
     if request.form.get("next") == "reviews" and review_of:
-        # From the review queue: choose the next sibling now, and stay on the queue (R-42).
-        Snapshot(conn, today()).sibling_for(review_of)
+        # From the review queue: choose the next sibling now, and stay on the queue (R-42). A review
+        # logged in another tab since the queue opened is no longer due, so it gets none.
+        snap = Snapshot(conn, today())
+        if review_of in snap.due_now:
+            snap.sibling_for(review_of)
         return redirect(url_for("main.review_queue") + f"#review-{review_of}")
     return redirect(url_for("main.dashboard"))
 
@@ -510,8 +513,6 @@ def delete_attempt(attempt_id):
     return redirect(url_for("main.problem", problem_id=attempt["problem_id"]))
 
 
-HISTORY_LIMIT = 200
-
 
 @bp.route("/history")
 def history():
@@ -549,7 +550,7 @@ def history():
     if not reviews_on:
         chosen.pop("reviews", None)
     matched = [r for r in rows if filters.history_match(r, chosen)]
-    attempts = matched[:HISTORY_LIMIT]
+    attempts = matched[:c.HISTORY_LIMIT]
     days, week = [], None
     for a in attempts:
         if not days or days[-1]["date"] != a["date"]:

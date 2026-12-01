@@ -197,6 +197,37 @@ The security review of hosted mode (R-53) is in [security_review.md](security_re
 | CDN links (R-24) | Searched the changed templates for outside addresses | Pass. None; the privacy notice gained only text. |
 | One shared validator (R-05) | Listed the callers of `validate_attempt` and the whole-number checks | Pass. The form and CSV still share `validate_attempt`, which now uses `is_whole` like every other whole-number check. |
 
+## Eighth review
+
+- **Date:** 2026-12-01, with the fixes on 2026-12-02
+- **Changes reviewed:** the whole codebase (`codecompass/`, `api/`, `scripts/`) as of `15945e7` (v0.7.0), which includes the one commit since the seventh review's record (`fb4f0b9`): the beginner hint beside "Open problem" on the log page (R-27). A security review of the Google and username-and-password sign-in ran alongside it (`security_review.md`, "Review of the new sign-in methods").
+- **Method:** a review agent read the code and reported ten findings, which the AI summarized for the author. The author chose to fix all ten, and the two from the security review. Each new test was run against the code without its fix, and each failed there. The four checks below were repeated by searching the changed lines.
+- **Tests:** 615 passing in local mode and 676 in hosted mode after the fixes.
+
+### Findings
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | In hosted mode, changing a linked username while that site synced saved the old username's submissions and ratings under the new one, and marked the new one as synced, so its earlier history was never read. | A site whose username changed starts again for the new one. |
+| 2 | In hosted mode, once the catalog gained the link of an account's custom problem, Practice next and sibling choice could offer the catalog's copy of a problem the user had already solved (R-13, R-14, R-28). The seventh review's finding 5 covered lookups by link, not these. | A problem with the link of an attempted one counts as attempted. |
+| 3 | In the same case, CSV import could match a row to the catalog's copy, so importing an export again added every attempt a second time (R-19). | Import leaves out a shared problem whose link the account's own problem has. |
+| 4 | The app asks Codeforces for gzip, but an error reply was read without unpacking it, so an unknown username or the API's request limit showed as "Could not reach Codeforces" (R-33). Whether Codeforces compresses its error replies was not checked; the fix holds either way. | Error replies are unpacked when compressed. |
+| 5 | In hosted mode, a sync step from a second tab arriving after the sync had ended wrote the whole job back, which could show the results twice or replace a sync started meanwhile (R-54). | A step writes the job back only when it changed it, and otherwise only lets go of its lease. |
+| 6 | In hosted mode, an AtCoder lookup whose difficulty request had to wait past the lookup's time threw away the title it had already read (R-35). | The wait is treated like a failed difficulty request: the title is kept and the user picks the level. |
+| 7 | In hosted mode, a form posted after the session ended showed the raw text `{"error":"signed_out"}` (R-51). | It goes to sign in, and back to the page the form came from. Script requests still get the short reply; the script that swaps parts of a page goes to sign in too. The test that expected the raw reply was changed to match. |
+| 8 | The guide link checker stopped with an error on some broken links (a dropped connection, a malformed reply or address), before printing its list. | Those count as broken links. There is no test, since no test may run the script (CLAUDE.md). |
+| 9 | `LEASE_MARGIN`, `HISTORY_LIMIT`, and `SEARCH_LIMIT` were tunable values outside `core/constants.py`, against CLAUDE.md. | Moved there. |
+| 10 | "Not now" from a review queue opened before the review was logged chose a sibling for a review no longer due, and an unknown id caused a server error (R-42). | A sibling is chosen only for a review due now. |
+
+### Checks
+
+| Check | How | Result |
+| --- | --- | --- |
+| Dates and time zones | Searched the changed lines for clock reads | Pass. None added; `core/` still never reads the clock. |
+| Outgoing requests (R-03) | Searched the changed lines for request code and addresses | Pass. None added. The Google change only checks more of a token already received, and the link checker change only widens which errors it reports. |
+| CDN links (R-24) | Searched the changed script and templates for outside addresses | Pass. None. |
+| One shared validator (R-05) | Listed the callers of `validate_attempt` | Pass. Unchanged; CSV import still uses it after the matching fix. |
+
 ## AI mistakes
 
 Mistakes in work the AI produced, in the order they were found. "Found by" says whether a test, the AI's own check, the author, or the code review caught it.
@@ -280,5 +311,12 @@ Mistakes in work the AI produced, in the order they were found. "Found by" says 
 | 75 | 2026-11-29 | Testing | The first test for finding 4 cleared the account during a site's first request, so the sync stopped before storing and the test passed without the fix. | AI's run of the test without the fix | It clears the account as a site's last request returns. |
 | 76 | 2026-11-29 | Testing | The test for finding 5 failed without the fix only because a database trigger refused its setup, and the AI reported it as failing correctly; with the fix, the hosted run then failed the same way. | Hosted test run | The setup marks itself as a catalog load, as `catalog.load` does; without the fix it now fails on the duplicate. |
 | 77 | 2026-11-29 | Testing | A test for finding 6 took a redirect as a successful sign-in, but a refused sign-in redirects too. | The test failing | Checks the stored password instead. |
+| 78 | 2026-11-29 | Hosted mode (R-13, R-19, R-28) | The seventh review's fix for problems sharing a link covered lookups by link but not recommendations, sibling choice, or CSV import, repeating item 73. | Eighth review | Findings 2 and 3. |
+| 79 | 2026-11-12 to 29 | Hosted sync, lookup, sign-in (R-33, R-35, R-42, R-51, R-54) | Bugs from earlier commits: a username changed mid-sync, a late step writing the job back, compressed Codeforces errors, an AtCoder lookup waiting too long, the raw reply to a signed-out form, and "not now" on a stale review queue. | Eighth review | Findings 1, 4 to 7, and 10. |
+| 80 | 2026-11-29 | Code rules | Three tunable values were still outside `core/constants.py` after the seventh review moved two others for the same rule. | Eighth review | Finding 9. |
+| 81 | 2026-11-12 to 25 | Sign-in (R-51) | Google's ID token was accepted without naming this site as its audience, and names from GitHub and Google were stored with control characters. | Security review of the new sign-in methods | Both fixed. |
+| 82 | 2026-12-02 | Hosted sync (R-54) | The first version of finding 5's fix read the job again at the end of a step, and returned nothing when the account's data had been deleted during the step, so the sync request failed with a server error. | Hosted test run | Falls back to the job it ran. |
+| 83 | 2026-12-02 | Editing | An edit script rewrote `picker.py` with different line endings, and another wrote the control characters for a new test into the file itself instead of their escapes, so the test file did not load. | AI's check, and the test run | Line endings restored, and the escapes written out. |
+| 84 | 2026-12-02 | Testing | The new test for names with control characters assumed the hosted test database held only its two accounts, repeating item 65. | Hosted test run | It checks only its own accounts. |
 
 Most mistakes were caught by a test, a browser check, or a code review before the feature was used. Items 10 and 11 were design choices the author corrected, and item 15 shows a fix made in one place and not carried to similar code. In the second review, items 26 and 28 repeat that pattern: limits and rules that existed in one place (AtCoder's paging guard, `core/` for rules) were not carried to new code, and items 20 to 23 show that most layout mistakes were caught only by looking at the page. In the third review, items 32 and 35 are mistakes introduced by the second review's own fixes, which argues for reviewing each fix with the same care as new work. Item 38 is the most serious so far: test code reached real data, which a guard now prevents. Items 39 to 42 came from the security review of hosted mode, in `security_review.md`; three of them concern files or input from someone else, which the single-user design had never had to expect. In the fourth review, nine of the ten findings are in hosted mode, which the security review had checked against attackers but not for ordinary use across accounts, instances, and serverless steps: items 45, 46, and 48 each follow from many requests sharing one database and one address, which local mode never meets. Item 52 shows a change that touched hosted mode committed after only the local tests. In the fifth review, item 57 repeats the pattern of item 15: a fix made for one way into the code (the background sync) was not carried to the other, and item 56 shows a rule tested only on the day it was first seen, which a check of the same plan from a later day would have caught. In the seventh review, item 72 repeats the same pattern twice more (items 37 and 45 were each fixed in one place only), and items 75 and 76 show that a test checked only with its fix can pass, or fail, for the wrong reason: running each new test without its fix caught one, and the hosted run caught the other.

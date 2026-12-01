@@ -63,6 +63,11 @@ wall_clock = time.time
 pacer = contextvars.ContextVar("pacer", default=None)
 
 
+class Waiting(Exception):
+    """A request that must wait for its site's turn past the time allowed. Hosted mode's shared
+    pacer raises it (sync.Later), and the sync goes on at its next step."""
+
+
 class RequestFailed(Exception):
     """A lookup or sync that could not finish.
 
@@ -130,7 +135,9 @@ def _get(url, site, data=None, missing="not_found"):
         if error.code == 400 and site == "Codeforces":
             try:
                 body = error.read()
-            except (OSError, http.client.HTTPException):
+                if error.headers and error.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+            except (OSError, EOFError, zlib.error, http.client.HTTPException):
                 body = b""
             _codeforces_failure(body)
         raise RequestFailed("failed", site) from error
@@ -181,7 +188,7 @@ def lookup(site, link, pattern_order):
         page = _get(ATCODER_TASK.format(contest=contest, task=task), "AtCoder").decode("utf-8", "replace")
         try:
             models = _json(_get(ATCODER_ESTIMATES, "AtCoder Problems"), "AtCoder Problems")
-        except RequestFailed:
+        except (RequestFailed, Waiting):
             models = {}  # The title still helps; the user picks the level.
         details = atcoder_details(page, models, contest, task)
         if details is None:

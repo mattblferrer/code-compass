@@ -16,6 +16,7 @@ import hmac
 import click
 import secrets
 import time
+import unicodedata
 from datetime import date, timedelta
 from urllib.parse import urlparse
 
@@ -44,7 +45,7 @@ PROVIDERS = {"github": "GitHub", "google": "Google"}
 METHOD_NAMES = {"github": "GitHub username", "google": "Google name", "password": "username"}
 FULL = "CodeCompass is full for now: it has reached its limit of accounts. Existing accounts can still sign in."
 # Google's ID tokens name either issuer.
-GOOGLE_CLAIMS = {"iss": {"values": ["https://accounts.google.com", "accounts.google.com"]}}
+GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"]
 
 _oauth = None
 
@@ -156,9 +157,20 @@ def _signed_in():
         g.user_id = current_app.config["TESTING_USER_ID"]  # Tests of other features run signed in.
         g.user = {"login": "tester", "name": None, "method": "github"}
     if g.user_id is None and request.endpoint not in PUBLIC:
-        if request.method == "GET" and not _wants_json():
+        if _wants_json():
+            return jsonify({"error": "signed_out"}), 401
+        if request.method == "GET":
             return redirect(url_for("auth.sign_in", next=request.full_path.rstrip("?")))
-        return jsonify({"error": "signed_out"}), 401
+        # A form posted after the session ended: sign in, then back to the page it came from.
+        return redirect(url_for("auth.sign_in", next=_referring_page()), code=303)
+
+
+def _referring_page():
+    """The path of the page on this site that sent the request, or None."""
+    page = urlparse(request.referrer or "")
+    if page.netloc != request.host or not page.path:
+        return None
+    return page.path + (f"?{page.query}" if page.query else "")
 
 
 def _wants_json():
@@ -282,7 +294,14 @@ def google_profile():
     """The claims in the signed-in Google account's ID token, after Google sends the visitor
     back. Authlib checks the token against Google's published keys, and its issuer, audience,
     expiry, and the nonce sent with the visitor. Replaced in tests, which never contact Google."""
-    return _oauth.google.authorize_access_token(claims_options=GOOGLE_CLAIMS).get("userinfo")
+    return _oauth.google.authorize_access_token(claims_options=google_claims()).get("userinfo")
+
+
+def google_claims():
+    """What an ID token must say to sign anyone in: issued by Google, for this site's client (security
+    review). Authlib checks the audience only when told to, so it is named here."""
+    return {"iss": {"essential": True, "values": GOOGLE_ISSUERS},
+            "aud": {"essential": True, "values": [current_app.config.get("GOOGLE_CLIENT_ID")]}}
 
 
 @bp.route("/signin/github/callback")
@@ -297,7 +316,8 @@ def github_callback():
     if not isinstance(profile, dict) or not isinstance(profile.get("id"), int) or not profile.get("login"):
         flash("GitHub did not say who you are. Try again.")
         return redirect(url_for("auth.sign_in"))
-    return _sign_in_as("github_id", profile["id"], profile["login"], profile.get("name"))
+    name = profile.get("name") if isinstance(profile.get("name"), str) else None
+    return _sign_in_as("github_id", profile["id"], profile["login"], printable(name or "").strip() or None)
 
 
 @bp.route("/signin/google/callback")
@@ -313,8 +333,14 @@ def google_callback():
         flash("Google did not say who you are. Try again.")
         return redirect(url_for("auth.sign_in"))
     name = profile.get("name") if isinstance(profile.get("name"), str) else None
-    name = (name or "").strip()[:100] or None
+    name = printable(name or "").strip()[:100] or None
     return _sign_in_as("google_id", profile["sub"], name or "Google account", name)
+
+
+def printable(text):
+    """`text` without control or format characters (security review), so a name chosen on another
+    site cannot move the cursor or rewrite lines when the account tool prints it."""
+    return "".join(ch for ch in text if unicodedata.category(ch) not in ("Cc", "Cf"))
 
 
 def _sign_in_as(column, key, login, name):

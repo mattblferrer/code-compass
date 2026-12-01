@@ -350,10 +350,24 @@ def problems_matching(conn, links, titles):
     for column, values in (("link", links), ("lower(title)", titles)):
         for chunk in _chunks(set(values)):
             for r in conn.execute(
-                f"SELECT {PROBLEM_FIELDS} FROM problems WHERE {column} IN ({', '.join('?' * len(chunk))})", chunk
+                f"""SELECT {PROBLEM_FIELDS}, is_custom FROM problems
+                    WHERE {column} IN ({', '.join('?' * len(chunk))})""", chunk
             ):
                 rows[r["id"]] = r
-    return _with_patterns(conn, rows.values())
+    # In hosted mode a custom problem and a catalog problem added later can share a link (local
+    # mode merges them). The account's own problem, which its attempts use, is the one meant,
+    # so the shared one is left out, whichever of the two the file's link or title found.
+    shared_links = {r["link"] for r in rows.values() if not r["is_custom"] and r["link"]}
+    for chunk in _chunks(shared_links):
+        for r in conn.execute(
+            f"""SELECT {PROBLEM_FIELDS}, is_custom FROM problems
+                WHERE is_custom = 1 AND link IN ({', '.join('?' * len(chunk))})""", chunk
+        ):
+            rows[r["id"]] = r
+    own = {r["link"] for r in rows.values() if r["is_custom"] and r["link"]}
+    kept = [{k: r[k] for k in r.keys() if k != "is_custom"} for r in rows.values()
+            if r["is_custom"] or r["link"] not in own]
+    return _with_patterns(conn, kept)
 
 
 def apply_import(conn, plan):

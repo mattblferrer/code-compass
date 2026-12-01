@@ -101,6 +101,22 @@ def test_atcoder_lookup_still_helps_without_estimates(client, sites):
     assert "choose the level and patterns," in page
 
 
+def test_atcoder_lookup_keeps_the_title_when_the_estimates_must_wait(sites):
+    """Code review 8, finding 6: in hosted mode the estimates request can wait past the lookup's
+    time (remote.Waiting); the title already read is kept."""
+    def pace(host, spacing):
+        if host == "kenkoooo.com":
+            raise remote.Waiting(host)
+
+    token = remote.pacer.set(pace)
+    try:
+        details = remote.lookup("atcoder", "https://atcoder.jp/contests/abc300/tasks/abc300_a", [])
+    finally:
+        remote.pacer.reset(token)
+    assert details["title"] == "N-choice question"
+    assert remote.ATCODER_ESTIMATES not in sites.fetched
+
+
 def test_saving_after_a_lookup_keeps_the_rating(client, app, sites):
     look_up(client, "1520A")
     response = client.post("/problems/new", data={

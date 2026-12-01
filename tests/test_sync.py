@@ -6,6 +6,7 @@ in tests/data/sync. They keep the shapes of real responses fetched on
 runs at a fixed time, 2026-11-01 12:00 UTC. Submissions fall at midday UTC, so
 their local dates are the same in any time zone within 11 hours of UTC.
 """
+import gzip
 import io
 import json
 import urllib.error
@@ -640,6 +641,19 @@ def test_unknown_codeforces_user(client, app, sites):
     page = sync(client)
     assert "Codeforces: no user named no_such_user was found." in page
     assert rows(app, "SELECT last_synced FROM linked_accounts") == [{"last_synced": None}]
+
+
+def test_codeforces_errors_are_read_when_gzipped(client, app, sites):
+    """Code review 8, finding 4: the app asks for gzip, so an error reply may come compressed."""
+    body = gzip.compress((DATA / "codeforces_no_user.json").read_bytes())
+    sites.fail["/api/user.status"] = urllib.error.HTTPError("u", 400, "Bad Request", {"Content-Encoding": "gzip"},
+                                                            io.BytesIO(body))
+    link(client, codeforces="no_such_user")
+    assert "Codeforces: no user named no_such_user was found." in sync(client)
+    limit = gzip.compress(b'{"status": "FAILED", "comment": "Call limit exceeded"}')
+    sites.fail["/api/user.status"] = urllib.error.HTTPError("u", 400, "Bad Request", {"Content-Encoding": "gzip"},
+                                                            io.BytesIO(limit))
+    assert "Codeforces refused the request" in sync(client)
 
 
 def test_refused_sync_stops_and_changes_nothing(client, app, sites):

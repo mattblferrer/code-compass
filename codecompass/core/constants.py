@@ -103,6 +103,8 @@ SYNC_OVERLAP_HOURS = 24
 # Hosted mode (R-54), provisional: how long one step of a sync may run within a request, well
 # under the host's request time limit.
 SYNC_STEP_SECONDS = 8.0
+# Seconds past a step's end before a step that stopped answering is given up, so another can run.
+SYNC_LEASE_MARGIN_SECONDS = 30.0
 
 # Hosted mode's account cap (R-51), provisional: the most accounts that can count toward it
 # before new sign-ups are refused. CODECOMPASS_MAX_ACCOUNTS overrides it when the app starts.
@@ -123,6 +125,10 @@ TRUSTED_BROWSER_ACCOUNTS = 5
 
 # Hosted mode: the longest a lookup (R-35) waits for its site's turn among every account's requests.
 LOOKUP_WAIT_SECONDS = 10.0
+
+# The most attempts the History page lists at once, and the most matches the problem search shows.
+HISTORY_LIMIT = 200
+SEARCH_LIMIT = 12
 
 # Hosted mode's limits (R-53), provisional: sign-ins per address, and backup or CSV uploads
 # and sync starts per account, in each window of LIMIT_WINDOW_SECONDS.

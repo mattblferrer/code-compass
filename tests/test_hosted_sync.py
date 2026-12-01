@@ -220,3 +220,48 @@ def test_a_sync_item_shows_once_when_the_catalog_gains_its_custom_problems_link(
         assert queries.problem_by_link(conn, link)["id"] == own
     finally:
         conn.close()
+
+
+def test_a_username_changed_while_its_site_syncs_starts_that_site_again(hosted, sites, monkeypatch, no_waiting):
+    """Code review 8, finding 1: what was read for the old username is not stored under the new one."""
+    monkeypatch.setattr(c, "SYNC_STEP_SECONDS", 1.0)  # Room for about one request a step.
+    client = sign_in(hosted, monkeypatch, 101, "ada")
+    client.post("/settings/accounts", data={"username:codeforces": "old_name"})
+    assert not client.post("/sync", headers={"X-Sync-Background": "1"}).get_json()["done"]
+    assert any("handle=old_name" in url for url, _ in sites.requests)
+    client.post("/settings/accounts", data={"username:codeforces": "new_name"})
+    changed = len(sites.requests)
+    run_to_end(client, no_waiting)
+    later = [url for url, _ in sites.requests[changed:] if "codeforces.com/api/user." in url]
+    assert later and all("handle=new_name" in url for url in later)
+    assert any("user.status?handle=new_name&from=1&" in url for url in later)  # Read from the start.
+    conn = _as(hosted, user_id(hosted, "ada"))
+    try:
+        assert {r["username"] for r in conn.execute("SELECT username FROM sync_items")} == {"new_name"}
+    finally:
+        conn.close()
+
+
+def test_a_late_step_does_not_undo_results_shown_or_a_new_sync(hosted, sites, monkeypatch, no_waiting):
+    """Code review 8, finding 5: a step request that arrives after the sync ended leaves the job as it is."""
+    client = linked(hosted, monkeypatch, 101, "ada")
+    client.post("/sync", headers={"X-Sync-Background": "1"})  # Runs to the end in one step.
+    shown = []
+    real_pacer = syncing.shared_pacer
+
+    def meanwhile(conn, deadline):
+        # Another tab opens the sync page after the late step has read the job.
+        other = _as(hosted, user_id(hosted, "ada"))
+        shown.append(syncing.stored_job(other).take_results())
+        other.close()
+        return real_pacer(conn, deadline)
+
+    monkeypatch.setattr(syncing, "shared_pacer", meanwhile)
+    conn = _as(hosted, user_id(hosted, "ada"))
+    try:
+        late = syncing.advance(conn, lambda seconds: "2026-11-01", 5.0)  # A step from another tab, arriving late.
+        assert shown and shown[0]  # The results were shown once...
+        assert late.take_results() is None and syncing.stored_job(conn).take_results() is None  # ...and only once.
+        assert conn.execute("SELECT lease FROM sync_job").fetchone()[0] == 0
+    finally:
+        conn.close()

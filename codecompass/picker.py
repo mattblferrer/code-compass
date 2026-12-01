@@ -8,11 +8,11 @@ from urllib.parse import urlencode
 from flask import current_app, url_for
 
 from . import catalog, queries
+from .core import constants as c
 from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole, short_id
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
 
 OTHER = "other"
-SEARCH_LIMIT = 12
 
 MESSAGES = {
     # These two start with the R-05 message, so it still names the field to fix.
@@ -143,12 +143,12 @@ def search(conn, text):
         if row:
             rows = [queries.picker_row(conn, row["id"])]
     if not rows:
-        rows = queries.search_problems(conn, text, SEARCH_LIMIT)
+        rows = queries.search_problems(conn, text, c.SEARCH_LIMIT)
         # Then problems whose note mentions it (R-45), after every title match.
-        if len(rows) < SEARCH_LIMIT:
+        if len(rows) < c.SEARCH_LIMIT:
             seen = {r["id"] for r in rows}
-            rows += [r for r in queries.search_notes(conn, text, SEARCH_LIMIT) if r["id"] not in seen]
-            rows = rows[:SEARCH_LIMIT]
+            rows += [r for r in queries.search_notes(conn, text, c.SEARCH_LIMIT) if r["id"] not in seen]
+            rows = rows[:c.SEARCH_LIMIT]
     return [as_result(r) for r in rows]
 
 

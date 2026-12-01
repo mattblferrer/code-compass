@@ -374,10 +374,7 @@ def rating_history(conn):
 # account by the shared site_clock table; a request whose turn falls after the step ends
 # waits for the next step.
 
-LEASE_MARGIN = 30.0  # Seconds past its end before a step that stopped answering is given up.
-
-
-class Later(Exception):
+class Later(remote.Waiting):
     """The site's next turn falls after this step ends, so the sync goes on at the next step."""
 
 
@@ -467,25 +464,41 @@ def advance(conn, local_date, budget):
     deadline = began + budget
     with conn:
         row = conn.execute("UPDATE sync_job SET lease = ? WHERE id = 1 AND lease < ? RETURNING data",
-                           (deadline + LEASE_MARGIN, began)).fetchone()
+                           (deadline + c.SYNC_LEASE_MARGIN_SECONDS, began)).fetchone()
     if row is None:
         return stored_job(conn)
+    lease = deadline + c.SYNC_LEASE_MARGIN_SECONDS
     data = json.loads(row["data"])
+    changed = False  # Whether `data` holds anything not yet saved.
     token = remote.pacer.set(shared_pacer(conn, deadline))
     try:
         while not data["done"] and remote.wall_clock() < deadline:
+            changed = True
             _step(conn, data, local_date)
-            _save(conn, data, lease=deadline + LEASE_MARGIN)
+            _save(conn, data, lease=lease)
+            changed = False
     except Later:
         site = data["order"][data["index"]]
         data["sites"][site]["turn"] = True  # Shown as waiting for the site's turn.
+        changed = True
     except Exception:  # Never leave the pages waiting on a sync that stopped.
         conn.rollback()
         _stop(data)
+        changed = True
     finally:
         remote.pacer.reset(token)
-        _save(conn, data, lease=0)
-    return StoredJob(conn, data)
+        if changed:
+            _save(conn, data, lease=0)
+        else:
+            # Everything is saved: only let go of the lease. Writing the job back here could undo
+            # what happened since it was saved: results shown (take_results), or a new sync
+            # started (start_steps), once this one was done.
+            with conn:
+                conn.execute("UPDATE sync_job SET lease = 0 WHERE id = 1 AND lease = ?", (lease,))
+    if changed:
+        return StoredJob(conn, data)
+    # Read again, for what changed since; the job is gone if the account's data was just deleted.
+    return stored_job(conn) or StoredJob(conn, data)
 
 
 def _step(conn, data, local_date):
@@ -498,6 +511,11 @@ def _step(conn, data, local_date):
         data["results"].append({"site": site, "label": rules.SITES[site], "username": "", "added": 0, "error": None})
         _next(data)
         return
+    if data["state"] is not None and data["state"]["username"] != account["username"]:
+        # The username was changed while this site synced: what was read belongs to the old one,
+        # so the site starts again for the new one.
+        data["state"] = None
+        progress.update(read=0, oldest=None, newest=None, fraction=None)
     if data["state"] is None:
         since = rules.sync_since(_seconds(account["last_synced"]), data["now"])
         data["state"] = remote.sync_state(site, account["username"], since)

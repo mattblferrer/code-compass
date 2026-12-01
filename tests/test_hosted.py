@@ -101,7 +101,10 @@ def test_every_page_needs_signing_in_except_sign_in_and_privacy(hosted):
                  "/profile", "/account", "/settings/backup", "/problems/1"):
         response = client.get(path)
         assert response.status_code == 302 and response.location.startswith("/signin"), path
-    assert client.post("/log", data={"problem": PARENS}).status_code == 401
+    # A form posted while signed out goes to sign in, and back to the page it came from after.
+    response = client.post("/log", data={"problem": PARENS}, headers={"Referer": "http://localhost/log?problem=5"})
+    assert response.status_code == 303 and response.location == "/signin?next=/log?problem%3D5"
+    assert client.post("/log", data={"problem": PARENS}, headers={"Accept": "application/json"}).status_code == 401
     assert client.get("/signin").status_code == 200
     assert "What is kept" in client.get("/privacy").get_data(as_text=True)
 
@@ -291,6 +294,39 @@ def test_signing_in_with_google_asks_only_for_the_id_and_name(hosted):
     assert "nonce=" in response.location and "email" not in response.location
     with client.session_transaction() as session:
         assert session["next"] == "/history"
+
+
+def test_a_google_id_token_must_be_for_this_site(hosted):
+    """Security review, 2026-12-01: Authlib checks an ID token's audience only when told to."""
+    import time as clock
+
+    from authlib.oidc.core import CodeIDToken
+
+    now = int(clock.time())
+
+    def accepted(aud, azp=None):
+        claims = {"iss": "https://accounts.google.com", "sub": "1", "aud": aud, "exp": now + 300, "iat": now,
+                  "nonce": "n", **({"azp": azp} if azp else {})}
+        with hosted.app_context():
+            options = auth.google_claims()
+        try:
+            CodeIDToken(claims, {}, options, {"nonce": "n", "client_id": "test-google"}).validate()
+            return True
+        except Exception:
+            return False
+
+    assert accepted("test-google")
+    assert not accepted("another-site", azp="test-google")
+    assert not accepted("another-site")
+
+
+def test_names_from_github_and_google_keep_no_control_characters(hosted, monkeypatch):
+    """Security review, 2026-12-01: the account tool prints names, so they cannot carry terminal codes."""
+    sign_in_with_google(hosted, monkeypatch, "g-1", "Ada\x1b[2J\u202eLovelace\n")
+    monkeypatch.setattr(auth, "github_profile", lambda: {"id": 7, "login": "bo", "name": "Bo\x07 B"})
+    hosted.test_client().get("/signin/github/callback")
+    names = {r["login"]: r["name"] for r in query(hosted, None, "SELECT login, name FROM users")}
+    assert names["Ada[2JLovelace"] == "Ada[2JLovelace" and names["bo"] == "Bo B"
 
 
 def test_a_google_account_is_its_own_account(hosted, monkeypatch):
@@ -846,6 +882,44 @@ def test_a_custom_problem_the_catalog_gained_is_merged_in_backups(hosted, monkey
     rows = query(hosted, me, "SELECT p.link, p.is_custom, a.notes FROM attempts a JOIN problems p ON p.id = a.problem_id")
     assert rows == [{"link": "https://example.com/later", "is_custom": 0, "notes": "on my copy"}]
     assert query(hosted, me, "SELECT note FROM problem_notes") == [{"note": "my note\n\ncatalog note"}]
+
+
+def test_a_custom_problem_the_catalog_gained_is_not_offered_again_or_imported_twice(hosted, monkeypatch):
+    """Code review 8, findings 2 and 3: when the shared catalog gains the link of an account's custom
+    problem, the two rows are one problem. The catalog's copy is never recommended as new once the
+    custom one is attempted, and importing an export again adds nothing (R-13, R-14, R-19)."""
+    from codecompass.state import Snapshot
+
+    client = sign_in(hosted, monkeypatch, 101, "ada")
+    me = user_id(hosted, "ada")
+    client.post("/problems/new", data={"title": "Mine first", "link": "https://example.com/later", "difficulty": "easy",
+                                       "patterns": "Stack"})
+    mine = query(hosted, me, "SELECT id FROM problems WHERE is_custom = 1")[0]["id"]
+    log(client, problem="Mine first (custom)", day=add_days(TODAY, -3))
+    shared = app_db(hosted)
+    try:
+        with shared:
+            shared.execute("SET LOCAL codecompass.catalog = 'on'")
+            later = shared.execute("INSERT INTO problems (title, link, difficulty, source, is_custom, catalog_position) "
+                                   "VALUES ('Added later', 'https://example.com/later', 'easy', 'Test list', 0, 0) "
+                                   "RETURNING id").fetchone()[0]
+            shared.execute("INSERT INTO problem_patterns (problem_id, pattern_id) "
+                           "SELECT ?, id FROM patterns WHERE name = 'Stack'", (later,))
+    finally:
+        shared.close()
+    conn = _as(hosted, me)
+    try:
+        snap = Snapshot(conn, TODAY)
+        assert later in snap.tried()
+        assert later not in [item["problem"]["id"] for item in snap.recommendations()]
+    finally:
+        conn.close()
+
+    exported = client.get("/attempts.csv").get_data()
+    response = client.post("/import", data={"file": (io.BytesIO(exported), "attempts.csv")},
+                           content_type="multipart/form-data")
+    assert response.status_code == 200
+    assert query(hosted, me, "SELECT problem_id FROM attempts") == [{"problem_id": mine}]
 
 
 def test_a_large_backup_upload_reaches_restore_with_form_tokens_on(tmp_path, catalog_path, monkeypatch):

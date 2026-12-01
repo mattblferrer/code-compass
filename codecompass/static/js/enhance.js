@@ -44,9 +44,15 @@
     })
       .then(function (response) {
         if (!response.ok) throw new Error("Request failed");
+        if (new URL(response.url).pathname === "/signin") {
+          // Signed out since the page opened: go to sign in, which comes back here after.
+          window.location.href = response.url;
+          return null;
+        }
         return response.text();
       })
       .then(function (html) {
+        if (html === null) return;
         var page = new DOMParser().parseFromString(html, "text/html");
         targets.split(",").forEach(function (selector) {
           selector = selector.trim();

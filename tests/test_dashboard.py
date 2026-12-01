@@ -548,6 +548,22 @@ def test_review_queue_swaps_a_sibling_and_stays(client, app):
     assert "No other sibling left; review it itself" in page(client, "/reviews")
 
 
+def test_not_now_from_a_stale_review_queue_chooses_no_sibling(client, app):
+    """Code review 8, finding 10: a review logged in another tab since the queue opened is no
+    longer due, so "not now" on its sibling saves no new suggestion, and an unknown id is no error."""
+    log(client, PARENS, 30)
+    page(client)  # The dashboard suggests Daily Temperatures.
+    temps, parens = pid(app, "Daily Temperatures"), pid(app, "Valid Parentheses")
+    log(client, PARENS, 0)  # Logged in another tab: the review is done.
+    before = query(app, "SELECT id FROM sibling_suggestions")
+    response = client.post(f"/problems/{temps}/not-now", data={"review_of": parens, "next": "reviews"})
+    assert response.status_code == 302
+    assert query(app, "SELECT id FROM sibling_suggestions") == before
+    two_sum = pid(app, "Two Sum")
+    response = client.post(f"/problems/{two_sum}/not-now", data={"review_of": 999999, "next": "reviews"})
+    assert response.status_code == 302
+
+
 def test_review_queue_with_reviews_off(client):
     log(client, PARENS, 30)
     save_reviews(client, on=False)

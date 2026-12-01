@@ -104,6 +104,7 @@ class Snapshot:
         self.due_now = served_reviews({pid: day for pid, day in self.due.items() if day <= today},
                                       self.last_attempt, today) if self.reviews_on else {}
         self.attempted = {a["problem_id"] for a in self.attempts}
+        self._tried = None
         self.not_now = {r["problem_id"] for r in conn.execute(
             "SELECT problem_id FROM not_now WHERE date > ?", (add_days(today, -c.NOT_NOW_DAYS),)
         )}
@@ -117,6 +118,15 @@ class Snapshot:
             loaded.update(self._known)  # Keep the dicts already handed out.
             self._all_problems = loaded
         return self._all_problems
+
+    def tried(self):
+        """Ids of attempted problems, and of every other problem with an attempted one's link. In
+        hosted mode an account's custom problem and a catalog problem added later can share a link
+        (local mode merges them); both are the same problem, so neither is offered as new."""
+        if self._tried is None:
+            links = {self._known[pid]["link"] for pid in self.attempted} - {None, ""}
+            self._tried = self.attempted | {pid for pid, p in self.problems.items() if p["link"] in links}
+        return self._tried
 
     def problem(self, problem_id):
         """One problem, without loading them all."""
@@ -312,7 +322,7 @@ class Snapshot:
             return [
                 {
                     "id": p["id"], "position": p[position_key], "difficulty": p["difficulty"],
-                    "patterns": p["patterns"], "attempted": p["id"] in self.attempted,
+                    "patterns": p["patterns"], "attempted": p["id"] in self.tried(),
                     "reserved": p["id"] in reserved, "dismissed": p["id"] in dismissed,
                     "not_now": p["id"] in self.not_now,
                 }
@@ -435,7 +445,7 @@ class Snapshot:
                 "scores": self.scores,
                 "unscored_attempts": counts,
                 "due": due,
-                "excluded": self.attempted | self.not_now | self.reserved(),
+                "excluded": self.tried() | self.not_now | self.reserved(),
                 "targets": self.targets,
                 "mastered": self.mastered,
                 "level": self.level(),

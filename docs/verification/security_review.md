@@ -47,11 +47,40 @@ R-53 asks for a security review before anyone other than the author signs in to 
 
 - **2026-11-29, password tries per username (R-53).** The limit on password tries per username, from any address, let anyone who knew a username keep its owner from signing in, and from changing the password, by sending wrong guesses. The sixth code review found it, and the author first kept it as a trade-off; after the seventh review, the author chose to trust the owner's browsers instead (OWASP's "device cookie" approach). A browser that signs in to a username account with its password gets a cookie, signed with the site's secret key, naming the account and holding a fingerprint (an HMAC under the secret key) of the password's stored hash. For 30 days after its latest sign-in, that browser skips the per-username limit, though not the per-address one. A new password, changed or reset, changes the fingerprint, so every browser's trust ends; a cookie that is forged, too old, or for another password is ignored. The cookie holds no password and nothing that helps guess one, and is Secure, HttpOnly, and SameSite=Lax like the session cookie. Tries of the current password on the account page are now counted per account, apart from sign-in's count, so others' guesses never block a signed-in owner. Tests in `tests/test_hosted.py` cover each case.
 
+## Review of the new sign-in methods
+
+- **Date:** 2026-12-01, with the fixes on 2026-12-02
+- **Scope:** Google sign-in and username-and-password accounts (R-51), added in `947231a` after the review above, with the changes since: the trusted browsers (R-53), the account cap set at start, and the account tool. That is `auth.py`, `limits.py`, the users table in `schema_pg_shared.sql`, the sign-in, sign-up, and account templates, the privacy notice, and their tests. The live site's settings are still not covered.
+- **Method:** the AI read the code for each area below, from what an outsider, a signed-in account, or a reply from Google could reach. Authlib's checks were read in the installed version (1.9.5) and tried with made-up ID tokens. The author chose to fix both findings. The code review that ran alongside is the eighth in `code_review.md`.
+- **Tests:** `tests/test_hosted.py` covers both findings, and each new test failed without its fix.
+
+### Findings
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| 1 | Low | Authlib checks an ID token's audience only when told to. It required the token to name this site as its authorized party only when the audience named another, so a token for another site that also named this one would pass. The token comes straight from Google's token endpoint over HTTPS, in exchange for a code and this site's secret, so it cannot be swapped in practice. | The token must name this site's client ID as its audience, and its issuer must be Google (`auth.google_claims`). |
+| 2 | Low | Names from Google, and display names from GitHub, were stored with control and format characters, and the account tool printed them to the author's terminal, where codes such as `ESC [2J` act. Pages were safe: Jinja escapes them. | Control and format characters are dropped when a name is stored (`auth.printable`). |
+
+### Checks that passed
+
+| Area | What was checked | Result |
+| --- | --- | --- |
+| Google sign-in | Authlib's flow and the claims it checks | Pass after finding 1. Authlib checks the state value and the nonce, the token's signature against Google's published keys, its issuer, expiry, and issue time. Only `openid profile` is asked for, so no email is stored. A reply without a usable ID is refused. |
+| Password storage | `make_password_account`, `set_password` | Pass. Werkzeug's salted scrypt hash, never the password; at most 256 characters, so hashing stays cheap. |
+| Telling usernames apart | `check_password`, the sign-in messages | Pass. A wrong password and an unknown username get the same message and take as long, since an unknown username is checked against a stand-in hash. |
+| Usernames | `validate_new_login`, the users table | Pass. ASCII letters, digits, dots, dashes, and underscores only, so Python and PostgreSQL agree on case. A unique index on the lower-case username, and the sign-up lock, keep two accounts from taking one name at once. |
+| Password guessing | `limits.py`, the trusted-browser cookie | Pass. Sign-ins are limited per address, and password tries per username from any address; a trusted browser skips only the second. The cookie is signed with the secret key and holds a fingerprint of the stored hash, so it cannot be forged and a new password ends it. Tries of the current password on the account page are limited per account. |
+| Sessions | `start_session`, `set_password`, the reset command | Pass. Signing in clears the old session and its form token; a password change ends every other session, and a reset ends them all. A reset password has 16 random characters. |
+| Forged form posts | Sign-in, sign-up, password change, account deletion | Pass. Each is a POST with the session's form token; the GitHub and Google buttons are posts too, so another site cannot start a sign-in. |
+| Return page | `_safe_next` | Pass. Only a path on this site, after sign-in, sign-up, or the new return after a session ends mid-form. |
+| Page output | The sign-in, password, and account templates | Pass. Names and usernames are escaped by Jinja. |
+
 ## Accepted risks
 
 - **A very long first sync** (a username with tens of thousands of submissions) holds a site's turns for minutes, and other accounts' syncs wait. Acceptable at 50 accounts; the per-account sync start limit bounds it.
 - **Usage limits.** Anyone signed in can make requests until Vercel's or Neon's free-plan limits are reached; there is no per-account request limit beyond those above. Vercel's own firewall can be turned on if that happens.
 - **CSV export** writes titles as stored; a spreadsheet may treat a title starting with `=` as a formula. Titles come from the user or from the problem sites, not from other accounts.
-- **Signing out** ends only that browser's session; there is no "sign out everywhere". Deleting the account ends them all.
+- **Signing out** ends only that browser's session; there is no "sign out everywhere". Deleting the account ends them all; changing the password ends every other one.
+- **Making an account says whether a username is taken.** That is needed to pick one; making accounts is limited per address, as signing in is.
 
 These are the author's to revisit if the site grows past testing.

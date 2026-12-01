@@ -12,6 +12,7 @@ separately, to be opened by hand.
 """
 import argparse
 import csv
+import http.client
 import sys
 import time
 import urllib.error
@@ -33,9 +34,10 @@ def status(url, timeout):
         except urllib.error.HTTPError as error:
             if method == "GET" or error.code not in (405, 403, 404):
                 return error.code
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException, ValueError) as error:
+            # A dropped connection, a malformed reply, or a malformed address: listed as broken.
             if method == "GET":
-                return str(getattr(error, "reason", error))
+                return str(getattr(error, "reason", error)) or type(error).__name__
     return None
 
 
