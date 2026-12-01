@@ -1,15 +1,16 @@
-# Measured checks (R-08, R-18, R-21, R-23, R-24, R-37)
+# Measured and live checks (R-08, R-18, R-21, R-23, R-24, R-37, and the live checks)
 
-This page records the checks that need a measurement, a device, or testers rather than unit tests. Parts marked **Done** were run on 2026-11-11; parts marked **To do** need the author, testers, a browser, or a phone, and have a script and sheet below.
+This page records the checks that need a measurement, a device, testers, or a live site rather than unit tests. Parts marked **Done** with a date were run on that date. Parts marked **Done (live demo)** were checked by the author in a live demonstration to an audience, reported on 2026-12-01; their step-by-step notes are kept by the author, not copied here. Each part keeps its script, so it can be run again.
 
 | Requirement | Status | Result |
 | --- | --- | --- |
 | R-21 load time | **Done**, rerun 2026-11-12 | Pass: dashboard in 0.16 s or less over 10 runs with 500 attempts (limit 2 s) |
 | R-37 start time | **Done** (2026-11-12) | Pass: start in 0.25 s with the catalog and reserve on a new database, 0.01 s after (limit 2 s) |
-| R-24 offline | **Done** (automated), **to do** (network off) | Pass with outside connections blocked; the demo run with Wi-Fi off is still to do |
-| R-23 browsers and phone | **Done** (Chrome desktop, 375 px), **to do** (Firefox, phone) | Chrome passes at desktop width and at 375 px after two layout fixes |
-| R-08 logging time | **Recorded** (author, 2026-11-22) | Recorded by the author; the times are not copied into this page |
-| R-18 weakest patterns | **Recorded** (author, 2026-11-22) | Recorded by the author; the answers are not copied into this page |
+| R-24 offline | **Done** (automated), **Done (live demo)** (network off) | Pass with outside connections blocked, and in the demo run with the network off |
+| R-23 browsers and phone | **Done** (Chrome desktop, 375 px), **Done (live demo)** (Firefox, phone) | Pass in Chrome at desktop width and at 375 px after two layout fixes, and in Firefox and on a phone |
+| R-08 logging time | **Done** (author, 2026-11-22) | Recorded by the author; the times are not copied into this page |
+| R-18 weakest patterns | **Done** (author, 2026-11-22) | Recorded by the author; the answers are not copied into this page |
+| Live checks (R-31, R-33, R-35, R-39, R-46, R-47, R-57, R-58, R-60) | **Done (live demo)** | Pass; see [Live checks](#live-checks) |
 
 ## R-21: load time with 500 attempts (Done)
 
@@ -47,7 +48,7 @@ To rerun: `.venv\Scripts\python scripts\r21_load_time.py` (add `--keep copy.sqli
 
 **Done (browser).** In Chrome, every request made while opening the dashboard, log, history, pattern, profile, and settings pages went to 127.0.0.1. The only other requests came from a browser extension, not the app. The code review (`docs/verification/code_review.md`) found no CDN or other outside links in the pages.
 
-**To do: network off.**
+**Done (live demo): network off.** The author ran the reference flow below with the network off in the live demo, and every step worked; opening a problem's link on its site failed, as expected.
 
 1. Start the demo: `set CODECOMPASS_DEMO=1`, then `flask --app codecompass run`.
 2. Turn off Wi-Fi and unplug any cable.
@@ -56,11 +57,11 @@ To rerun: `.venv\Scripts\python scripts\r21_load_time.py` (add `--keep copy.sqli
 
 | Step | Worked? | Notes |
 | --- | --- | --- |
-| Dashboard | | |
-| Log a recommended problem | | |
-| Log a review sibling | | |
-| Not now | | |
-| Pattern page and history | | |
+| Dashboard | yes | Live demo |
+| Log a recommended problem | yes | Live demo |
+| Log a review sibling | yes | Live demo |
+| Not now | yes | Live demo |
+| Pattern page and history | yes | Live demo |
 
 ## R-23: browsers and phone width
 
@@ -71,7 +72,7 @@ To rerun: `.venv\Scripts\python scripts\r21_load_time.py` (add `--keep copy.sqli
 
 After the fixes no page scrolls sideways at 375 px. Wide tables (history, contest history) scroll inside their own box, so every column can still be reached.
 
-**To do: Firefox and a phone.** Firefox is not installed on the laptop.
+**Done (live demo): Firefox and a phone.** The author ran the main flows in Firefox and on a phone in the live demo, with no content cut off. The phone's model and browser were not recorded here.
 
 1. Firefox: install it, open the app, and run the main flows: log an attempt, read the dashboard, and open a recommendation.
 2. Phone on the same Wi-Fi: start the app with `flask --app codecompass run --host 0.0.0.0`, allow it through the Windows firewall for private networks only, find the laptop's address with `ipconfig`, and open `http://<that address>:5000` on the phone. Run the same flows. Afterwards, start the app normally again, since `--host 0.0.0.0` lets other devices on the network reach it.
@@ -80,10 +81,10 @@ After the fixes no page scrolls sideways at 375 px. Wide tables (history, contes
 | --- | --- | --- | --- | --- |
 | Chrome, desktop | yes | yes | yes | no |
 | Chrome, 375 px frame | yes | yes | yes | no |
-| Firefox, desktop | | | | |
-| Phone over Wi-Fi (model, browser) | | | | |
+| Firefox, desktop | yes | yes | yes | no |
+| Phone (live demo; model and browser not recorded) | yes | yes | yes | no |
 
-## R-08: logging time (Recorded)
+## R-08: logging time (Done)
 
 **Goal:** the median time to log 5 attempts is 30 seconds or less across at least 3 first-time users.
 
@@ -107,7 +108,7 @@ After the fixes no page scrolls sideways at 375 px. Wide tables (history, contes
 
 **Result:** the median of all 15 times or more; pass if 30 seconds or less.
 
-## R-18: weakest patterns and next problem (Recorded)
+## R-18: weakest patterns and next problem (Done)
 
 **Goal:** at least 80% of task attempts are correct across 3 to 5 testers, each within 2 minutes.
 
@@ -127,3 +128,17 @@ After the fixes no page scrolls sideways at 375 px. Wide tables (history, contes
 | 3 | | | | | |
 
 **Result:** count each tester's task as correct only if all three answers are right within 2 minutes; pass if at least 80% are correct.
+
+## Live checks
+
+**Done (live demo).** These requirements ask for a demonstration in a browser, a live run against a real site, or a manual import, beyond their unit and integration tests. The author checked each in the live demo to an audience, reported on 2026-12-01.
+
+| Requirement | Check | Result |
+| --- | --- | --- |
+| R-31 | Import the .ics file into Google Calendar and one other calendar app | Pass |
+| R-33 | One live sync each on Codeforces, AtCoder, and LeetCode | Pass |
+| R-35 | One live lookup each on Codeforces and AtCoder | Pass |
+| R-39 | The delete-all confirmation dialog in a browser | Pass |
+| R-46 | A restore from a backup in a browser | Pass |
+| R-47 | Each keyboard shortcut on the log form and on another page | Pass |
+| R-57, R-58, R-60 | The sign-in page, help page, and interview form at 375 px | Pass |
