@@ -47,6 +47,13 @@
             <small data-setting="advanced_on">{{ setting_help("advanced_on") }}</small>
           </span>
         </label>
+        <label class="choice" id="setting-quant_on">
+          <input type="checkbox" name="quant_on" value="1" {% if current.quant_on == '1' %}checked{% endif %}>
+          <span>
+            Quant patterns
+            <small data-setting="quant_on">{{ setting_help("quant_on") }}</small>
+          </span>
+        </label>
         <label class="choice" id="setting-reviews_on">
           <input type="checkbox" name="reviews_on" value="1" {% if current.reviews_on == '1' %}checked{% endif %}>
           <span>
@@ -136,6 +143,12 @@
               <table class="goals">
                 <thead><tr><th scope="col">Advanced pattern</th><th scope="col">Goal</th></tr></thead>
                 <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'advanced')) }}</tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table class="goals">
+                <thead><tr><th scope="col">Quant pattern</th><th scope="col">Goal</th></tr></thead>
+                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'quant')) }}</tbody>
               </table>
             </div>
           </div>

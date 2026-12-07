@@ -12,6 +12,9 @@ SITES = {
     "cses": "CSES",
     "atcoder": "AtCoder",
     "hackerrank": "HackerRank",
+    "projecteuler": "Project Euler",
+    "openquant": "OpenQuant",
+    "coldwell": "Nigel Coldwell",
 }
 
 # What the ID field expects for each site, shown next to it.
@@ -21,6 +24,9 @@ ID_HINTS = {
     "cses": "the task number, such as 1068",
     "atcoder": "the task ID, such as abc300_a",
     "hackerrank": "the name in the link, such as sock-merchant",
+    "projecteuler": "the problem number, such as 1",
+    "openquant": "the name in the link, such as even-before-odd",
+    "coldwell": "the puzzle number, such as 88, or the page name, such as eightyeight",
 }
 
 # A whole number in ASCII digits, short enough for a database integer. str.isdigit() also
@@ -51,6 +57,42 @@ def leetcode_link(slug):
 
 def hackerrank_link(slug):
     return f"https://www.hackerrank.com/challenges/{slug}/problem"
+
+
+def projecteuler_link(number):
+    return f"https://projecteuler.net/problem={int(number)}"
+
+
+def openquant_link(slug):
+    return f"https://openquant.co/questions/{slug}"
+
+
+def coldwell_link(page):
+    return f"https://puzzles.nigelcoldwell.co.uk/{page}.htm"
+
+
+# Nigel Coldwell's puzzle pages are named by the puzzle's number in words, such as
+# "eightyeight", sometimes with a name after it, such as "eightynineWarmCoffee". Hint pages
+# end in "hint" and are not puzzles.
+_ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+_COLDWELL_PAGE = re.compile(r"^([a-z]+?)([A-Z][A-Za-z]*)?$")
+
+
+def _number_words(number):
+    if number < 20:
+        return _ONES[number]
+    return _TENS[number // 10] + _ONES[number % 10]
+
+
+_WORD_NUMBERS = {_number_words(n): n for n in range(1, 100)}
+
+
+def coldwell_number(page):
+    """The puzzle number a Coldwell page name starts with, or None."""
+    match = _COLDWELL_PAGE.match(page)
+    return _WORD_NUMBERS.get(match.group(1)) if match else None
 
 
 # Contests whose tasks can also appear in another contest under their own ID, such as
@@ -99,6 +141,20 @@ def from_link(text):
         # Practice problems only: /challenges/<slug>, with or without /problem or a query.
         if len(parts) >= 2 and parts[0] == "challenges" and _SLUG.match(parts[1].lower()):
             return "hackerrank", hackerrank_link(parts[1].lower())
+    elif host == "projecteuler.net":
+        # /problem=<number>; the statement-only /minimal=<number> is the same problem.
+        if len(parts) == 1 and "=" in parts[0]:
+            key, _, number = parts[0].partition("=")
+            if key in ("problem", "minimal") and is_whole(number) and int(number) > 0:
+                return "projecteuler", projecteuler_link(number)
+    elif host == "openquant.co":
+        if len(parts) >= 2 and parts[0] == "questions" and _SLUG.match(parts[1].lower()):
+            return "openquant", openquant_link(parts[1].lower())
+    elif host == "puzzles.nigelcoldwell.co.uk":
+        if len(parts) == 1 and parts[0].endswith(".htm"):
+            page = parts[0][:-4]
+            if coldwell_number(page) and not page.lower().endswith("hint"):
+                return "coldwell", coldwell_link(page)
     return None
 
 
@@ -115,6 +171,10 @@ def short_id(link):
         return f"AtCoder {parts[-1]}"
     if site == "hackerrank":
         return f"HackerRank {parts[-2]}"
+    if site == "projecteuler":
+        return f"Project Euler {stored.rsplit('=', 1)[1]}"
+    if site == "coldwell":
+        return f"Nigel Coldwell {coldwell_number(parts[-1][:-4])}"
     return f"{SITES[site]} {parts[-1]}"
 
 
@@ -143,4 +203,14 @@ def from_id(site, text):
     if site == "hackerrank":
         slug = text.lower()
         return hackerrank_link(slug) if _SLUG.match(slug) else None
+    if site == "projecteuler":
+        return projecteuler_link(text) if is_whole(text) and int(text) > 0 else None
+    if site == "openquant":
+        slug = text.lower()
+        return openquant_link(slug) if _SLUG.match(slug) else None
+    if site == "coldwell":
+        if is_whole(text) and 0 < int(text) < 100:
+            return coldwell_link(_number_words(int(text)))
+        page = text[:-4] if text.endswith(".htm") else text
+        return coldwell_link(page) if coldwell_number(page) and not page.lower().endswith("hint") else None
     return None

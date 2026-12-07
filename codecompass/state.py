@@ -17,6 +17,10 @@ from .core.streak import review_streak
 
 from .queries import DEFAULT_SETTINGS, current_settings  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
 
+# The two kinds of problem, each with its own current level and recommendation list (R-62).
+CODING = "coding"
+QUANT = "quant"
+
 
 def _load_problems(conn, where="", args=()):
     """Problems with their pattern names, all of them or those matching `where` (on problems.id)."""
@@ -54,10 +58,12 @@ class Snapshot:
         self.targets = {name for name, pref in prefs.items() if pref == "target"}
         self.mastered = {name for name, pref in prefs.items() if pref == "mastered"}
         self.advanced_on = self.settings["advanced_on"] == "1"
+        self.quant_on = self.settings["quant_on"] == "1"
         self.very_hard_on = self.settings["very_hard_on"] == "1"
         # With reviews off (R-41), schedules are still kept, but no review is served or shown.
         self.reviews_on = self.settings["reviews_on"] == "1"
         self.advanced = {p["name"] for p in self.patterns if p["category"] == "advanced"}
+        self.quant = {p["name"] for p in self.patterns if p["category"] == "quant"}
         self.hidden_sites = self.settings["hidden"]
         # Patterns, difficulty, and review links of unsolved problems stay hidden (R-61).
         self.hide_details = self.settings["hide_details"] == "1"
@@ -139,10 +145,27 @@ class Snapshot:
     # --- Patterns ---
 
     def active(self, name, focus=None):
-        """Whether a pattern is in use: not advanced, advanced patterns on, a goal, or one of the
-        patterns of the interview in focus, or of `focus` in its place."""
+        """Whether a pattern is in use: a core pattern; an advanced or quant one with its setting
+        on (R-32, R-62); a goal; or one of the patterns of the interview in focus, or of `focus`
+        in its place."""
         focus = self.focus_patterns if focus is None else focus
-        return name not in self.advanced or self.advanced_on or name in self.targets or name in focus
+        if name in self.advanced:
+            switched_on = self.advanced_on
+        elif name in self.quant:
+            switched_on = self.quant_on
+        else:
+            return True
+        return switched_on or name in self.targets or name in focus
+
+    def kind(self, problem):
+        """QUANT for a problem with any quant pattern, otherwise CODING (R-62)."""
+        return QUANT if any(name in self.quant for name in problem["patterns"]) else CODING
+
+    def shows_quant(self):
+        """Whether the quant list is shown: quant patterns on, a quant pattern active as a goal
+        or for an interview, or a quant review due (R-62)."""
+        return (self.quant_on or any(self.active(name) for name in self.quant)
+                or any(self.kind(self.problem(pid)) == QUANT for pid in self.due_now))
 
     def plan_patterns(self, date):
         """The patterns of the prep plan shared by the interviews on `date`, weakest first (R-44).
@@ -248,10 +271,11 @@ class Snapshot:
         records = streak_days(self.schedules, self.today) if self.reviews_on else []
         return activity(records, [a["date"] for a in self.attempts], self.today, days)
 
-    def level(self):
+    def level(self, kind=CODING):
+        """The current level for coding or for quant problems, each from its own attempts (R-13, R-62)."""
         history = [
             {"difficulty": self._known[a["problem_id"]]["difficulty"], "outcome": a["outcome"]}
-            for a in self.attempts
+            for a in self.attempts if self.kind(self._known[a["problem_id"]]) == kind
         ]
         return current_level(history, self.settings["starting_difficulty"], self.very_hard_on)
 
@@ -315,7 +339,7 @@ class Snapshot:
         original = self.problems[due_problem_id]
         dismissed = {s["sibling_problem_id"] for s in self._current(due_problem_id) if s["status"] == "dismissed"}
         reserved = self.reserved()
-        inactive = {name for name in self.advanced if not self.active(name)}
+        inactive = {name for name in self.advanced | self.quant if not self.active(name)}
         sharing = {pid for name in original["patterns"] for pid in self._problems_with(name)}
 
         def candidates(position_key):
@@ -420,38 +444,53 @@ class Snapshot:
             return 10**8 + problem["reserve_position"]
         return 10**9 + problem["id"]
 
-    def recommendations(self):
+    def _interview_for(self, kind):
+        """The interview in focus with only its patterns of this kind, so that each list
+        follows the interview only for its own patterns (R-15, R-62)."""
+        if not self.interview:
+            return None
+        mine = (lambda name: name in self.quant) if kind == QUANT else (lambda name: name not in self.quant)
+        return {**self.interview, "patterns": [n for n in self.interview["patterns"] if mine(n)],
+                "plan": [n for n in self.interview.get("plan") or () if mine(n)]}
+
+    def recommendations(self, kind=CODING):
+        """The coding list, or with QUANT the quant list (R-13, R-62). Each list takes only its
+        own kind of problem, pattern, and due review, at its own current level."""
         def pool(position_key):
             return [
                 {"id": p["id"], "position": p[position_key], "difficulty": p["difficulty"], "patterns": p["patterns"]}
                 for p in self.problems.values()
                 if p[position_key] is not None and not p["is_custom"] and not self.hidden(p["id"])
+                and self.kind(p) == kind
             ]
 
         catalog, reserve = pool("catalog_position"), pool("reserve_position")
         due = [
             {"problem": pid, "patterns": self.problems[pid]["patterns"], "due": day,
              "position": self.order_position(self.problems[pid])}
-            for pid, day in self.due_now.items()
+            for pid, day in self.due_now.items() if self.kind(self.problems[pid]) == kind
         ]
-        counts = {n: self.counts[n] for n in self.counts if n not in self.scores}
+        names = [p["name"] for p in self.patterns if (p["name"] in self.quant) == (kind == QUANT)]
+        counts = {n: self.counts[n] for n in names if n not in self.scores}
+        scores = {n: s for n, s in self.scores.items() if n in names}
+        interview = self._interview_for(kind)
 
         def build():
             return recommend({
-                "patterns": [p["name"] for p in self.patterns],
-                "advanced": self.advanced,
+                "patterns": names,
+                "advanced": self.quant if kind == QUANT else self.advanced,
                 "catalog": catalog,
                 "reserve": reserve,
-                "scores": self.scores,
+                "scores": scores,
                 "unscored_attempts": counts,
                 "due": due,
                 "excluded": self.tried() | self.not_now | self.reserved(),
-                "targets": self.targets,
-                "mastered": self.mastered,
-                "level": self.level(),
-                "advanced_on": self.advanced_on,
+                "targets": self.targets & set(names),
+                "mastered": self.mastered & set(names),
+                "level": self.level(kind),
+                "advanced_on": self.quant_on if kind == QUANT else self.advanced_on,
                 "very_hard_on": self.very_hard_on,
-                "interview": self.interview,
+                "interview": interview,
             })
 
         # Siblings for the shown reviews are chosen first, so they are reserved

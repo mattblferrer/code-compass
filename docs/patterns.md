@@ -1,6 +1,6 @@
 # CodeCompass Pattern List
 
-The fixed pattern list for R-01. The descriptions are the text of the beginner hint in R-27, so they say when a pattern applies without giving a solution. Family groups related patterns on the dashboard's pattern map. Tier shows how much ground a pattern covers, not how hard it is, and sets how quickly its score rises: 40% per attempt for narrow, 30% for normal, and 20% for broad. Core patterns are always active. Advanced patterns are off until the user turns them on or marks one as a target (R-32).
+The fixed pattern list for R-01. The descriptions are the text of the beginner hint in R-27, so they say when a pattern applies without giving a solution. Family groups related patterns on the dashboard's pattern map. Tier shows how much ground a pattern covers, not how hard it is, and sets how quickly its score rises: 40% per attempt for narrow, 30% for normal, and 20% for broad. Core patterns are always active. Advanced patterns are off until the user turns them on or marks one as a target (R-32). Quant patterns work the same way under their own setting (R-62).
 
 The last two columns show where each pattern comes from. "Interview lists" names the matching NeetCode or LeetCode topic. "Codeforces tags" names the tags to map from when building the catalog or looking up a problem (R-33, R-35). A dash means there is no direct match.
 
@@ -67,6 +67,32 @@ The last two columns show where each pattern comes from. "Interview lists" names
 | 52 | Interactive Problems | Normal | Implementation and design | Ask the judge questions and narrow down the answer within a query limit. | - | interactive |
 | 53 | Expression Parsing | Normal | Implementation and design | Evaluate or process nested expressions according to their structure. | - | expression parsing |
 | 54 | JavaScript | Normal | Implementation and design | Use closures, promises, and prototypes to build small utilities in JavaScript. | NeetCode: JavaScript | - |
+
+## Quant patterns
+
+Probability, statistics, and puzzle patterns for quant interviews (R-62). They are off until the user turns them on or marks one as a target, and their problems have their own list and current level. "Source topics" names the topic each source files such questions under; it is a starting point for a question's patterns, as a site's topic is for coding problems.
+
+| # | Pattern | Tier | Family | Description | Source topics |
+| --- | --- | --- | --- | --- | --- |
+| 55 | Counting and Symmetry | Normal | Probability | Count equally likely outcomes, or use symmetry to see that several cases must have the same chance. | OpenQuant: Probability, Discrete Math |
+| 56 | Conditional Probability and Bayes | Normal | Probability | Update a chance after learning something, by keeping only the outcomes that fit what you know. | OpenQuant: Probability |
+| 57 | Expected Value and Linearity | Broad | Probability | Split a total into simple pieces and add their expected values, even when the pieces depend on each other. | OpenQuant: Probability |
+| 58 | Recursion on States | Normal | Probability | Write the answer from the current state in terms of the answers one step later. | OpenQuant: Probability |
+| 59 | Random Walks and Stopping | Narrow | Probability | Follow a running total that moves up or down at random until it reaches a boundary. | OpenQuant: Probability |
+| 60 | Geometric Probability | Narrow | Probability | Turn the chance into a ratio of lengths, areas, or volumes. | OpenQuant: Probability |
+| 61 | Distributions and Order Statistics | Normal | Probability | Recognize a standard distribution, or reason about the smallest, largest, or k-th of several random values. | OpenQuant: Probability, Statistics |
+| 62 | Estimation and Inference | Normal | Statistics | Estimate an unknown quantity from data, and say how sure you can be. | OpenQuant: Statistics, Machine Learning |
+| 63 | Correlation and Regression | Narrow | Statistics | Relate two random quantities through how they vary together, or fit one as a line in the other. | OpenQuant: Statistics, Machine Learning |
+| 64 | Betting and Fair Prices | Normal | Decisions and games | Price a bet at its expected value, then decide whether to take it at the odds offered. | OpenQuant: Probability, Finance |
+| 65 | Kelly and Bankroll | Narrow | Decisions and games | Choose what share of your money to stake when the same favorable bet repeats. | OpenQuant: Finance |
+| 66 | Optimal Stopping | Narrow | Decisions and games | Decide when to stop and keep what you have by comparing it with the expected value of going on. | OpenQuant: Probability |
+| 67 | Game Strategy | Normal | Decisions and games | Find the best move by assuming the other player also plays their best, often working back from the end. | OpenQuant: Brainteaser |
+| 68 | Logic and Brainteasers | Broad | Puzzles and math | Reason step by step from what each person knows, or from what each test rules out. | OpenQuant: Brainteaser; Nigel Coldwell |
+| 69 | Invariants and Parity | Narrow | Puzzles and math | Find a quantity that never changes, or changes in a fixed way, to show what can or cannot happen. | OpenQuant: Brainteaser, Discrete Math |
+| 70 | Fermi Estimation | Narrow | Puzzles and math | Estimate a large unknown number by breaking it into factors you can guess. | Nigel Coldwell |
+| 71 | Series and Calculus | Narrow | Puzzles and math | Sum an endless series, or integrate, to total up a continuous or never-ending process. | OpenQuant: Discrete Math, Probability |
+| 72 | Linear Algebra | Narrow | Puzzles and math | Describe a linear system with matrices, eigenvalues, or projections. | OpenQuant: Statistics, Machine Learning |
+| 73 | Options and No-Arbitrage | Narrow | Finance | Price a payoff by building a portfolio that copies it, so no risk-free profit is possible. | OpenQuant: Finance |
 
 ## Codeforces tags that need care
 

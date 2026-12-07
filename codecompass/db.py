@@ -75,6 +75,13 @@ WIDENED_CHECKS = [
     ("settings", "weekly_goal"),
     ("settings", "hide_details"),
     ("hidden_sites", "hackerrank"),
+    ("hidden_sites", "projecteuler"),
+    ("settings", "quant_on"),
+]
+
+# The same for tables other tables refer to, whose rebuild must leave those references alone.
+WIDENED_PARENT_CHECKS = [
+    ("patterns", "quant"),
 ]
 
 
@@ -89,6 +96,8 @@ def init_db(path):
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
     for table, value in WIDENED_CHECKS:
         _widen(conn, schema, table, value)
+    for table, value in WIDENED_PARENT_CHECKS:
+        _widen_parent(conn, schema, table, value)
     conn.close()
 
 
@@ -121,6 +130,31 @@ def _widen(conn, schema, table, value):
     except Exception:
         conn.rollback()
         raise
+
+
+def _widen_parent(conn, schema, table, value):
+    """Rebuild a table that others refer to with its current CHECK constraint, keeping its
+    rows and ids, as SQLite's own steps for changing a table do: with foreign keys off, copy
+    it to a new table, drop the old one, and give the new one its name. Renaming the old
+    table first, as `_widen` does, would point the other tables' references at the copy."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
+    if sql is None or f"'{value}'" in sql["sql"]:
+        return
+    columns = ", ".join(r["name"] for r in conn.execute(f"PRAGMA table_info({table})"))
+    create = _create_statement(schema, table).replace(
+        f"CREATE TABLE IF NOT EXISTS {table} (", f"CREATE TABLE {table}_widening (", 1)
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.executescript(";\n".join([
+            "BEGIN", f"DROP TABLE IF EXISTS {table}_widening", create,
+            f"INSERT INTO {table}_widening ({columns}) SELECT {columns} FROM {table}",
+            f"DROP TABLE {table}", f"ALTER TABLE {table}_widening RENAME TO {table}",
+        ]) + ";\nCOMMIT;")
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def init_app(app):

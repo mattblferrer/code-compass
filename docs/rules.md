@@ -186,6 +186,8 @@ Problem 120 is suggested. If the user dismisses it, problem 80 is suggested next
 
 R-13 sets the order of the slots. These rules decide what fills each one.
 
+With quant patterns in use (R-62), there are two lists, and every rule in this section applies to each on its own: the coding list uses only problems with no quant pattern, the patterns that are not quant patterns, and their due reviews, and the quant list uses only quant problems, quant patterns, and their due reviews. Each list has its own current level, worked out from attempts on its own kind of problem. An interview in focus guides each list only through its own kind of pattern, so an interview with only coding patterns leaves the quant list as it would be without one.
+
 ### Sharing slots across patterns
 
 New-problem slots go to one problem per pattern, in ranked order. A pattern that has already supplied a new problem to the list is skipped until every other ranked pattern has supplied one, then the order starts again. This applies across the target, unscored, weakest-pattern, and interview groups. Due reviews do not count. A group with a single pattern loops back to it, so one target pattern can fill both target slots.
@@ -213,7 +215,7 @@ A problem can be offered as new only if it meets all of these:
 - The user has never attempted it. A problem attempted with help returns through its own review schedule.
 - It is not within a 7-day "not now" period (R-29).
 - It is not reserved as a sibling (R-28).
-- It has no inactive advanced pattern (R-32).
+- It has no inactive advanced or quant pattern (R-32, R-62).
 - It is not already on the list.
 - It meets the very hard setting (see Difficulty levels).
 - Its site is shown by the site filter (R-36). A target slot has no exception to either.
@@ -317,6 +319,14 @@ AtCoder has no tags, so every AtCoder entry's patterns come from a source that n
 
 The Interview Preparation Kit is read from its 14 topic pages on hackerrank.com (`/interview/interview-preparation-kit/<topic>/challenges`), which HackerRank's `robots.txt` allows. Its list data under `/rest/` is disallowed, so it is not used. Every problem in the kit is taken (69 on 2026-12-07). The kit's topic is only a starting point for a problem's patterns. Levels keep HackerRank's labels, as for other sites (see Difficulty levels), and the one problem labeled Advanced, Reverse Shuffle Merge, is hard. Links are stored in the form in `docs/data_model.md`, without the kit's query string.
 
+### Quant questions (R-62)
+
+OpenQuant's questions are read from its question list and question pages on openquant.co, which its `robots.txt` allows; no terms of use were found. Every question is taken except the five Data Wrangling questions (SQL and pandas) and the two Algorithmic Programming questions, which are coding problems: 183 on 2026-12-07. The site's topic for a question is only a starting point for its patterns, which were checked against the worked solution on its page. Catalog order follows OpenQuant's upvotes, most first.
+
+Nigel Coldwell's quant puzzles are read from the list on puzzles.nigelcoldwell.co.uk, which its `robots.txt` allows. The site lets its questions be reproduced but not its answers; only titles are kept. Every puzzle on the list is taken (89 on 2026-12-07), but not an earlier puzzle 89 that the page keeps only as a comment in its source. A puzzle has no page of its own, so its link is its answer page, which shows the question first and the answer below a prompt. Patterns come from the question alone. Catalog order follows the puzzle number.
+
+Other free sources were checked on 2026-12-07 and left out: NeetQuant, Elo Street, Priors, and QuantBrainteasers, whose terms forbid bulk copying, scraping, or collecting their content automatically; Brainstellar and QuantMemo, which block AI crawlers; Jane Street's monthly puzzles, which take hours rather than an interview's minutes and have no difficulty; and QuantBattle, which has no link to each question. Paid question banks are not used.
+
 ### Reserve (R-37)
 
 Besides the reviewed catalog, the app keeps an unreviewed reserve of Codeforces and AtCoder problems. The Codeforces part is built automatically from the same `problemset.problems` response with `flask --app codecompass build-reserve`. It lets the user log any of these problems without typing their details, and it supplies new problems and siblings when the catalog runs out for a pattern.
@@ -334,9 +344,9 @@ Besides the reviewed catalog, the app keeps an unreviewed reserve of Codeforces 
 
 Entries are drafted by AI from the source's title, link, difficulty or rating, and tags, then reviewed by the author (R-01). No problem statement is copied. A Codeforces problem's patterns start from its tags as mapped in `docs/patterns.md`, and the reviewer decides any that come from broad tags.
 
-Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, Codeforces against the editorials in the open-r1/codeforces dataset, and HackerRank against the accepted solutions in the TechnoBlogger14o3/HackerRank-Interview-Preparation-Kit-Solutions repository (Poisonous Plants, which it lacks, against anishLearnsToCode/hackerrank-data-structures). Each changed entry's note in `review/catalog_review.csv` names its source.
+Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, Codeforces against the editorials in the open-r1/codeforces dataset, and HackerRank against the accepted solutions in the TechnoBlogger14o3/HackerRank-Interview-Preparation-Kit-Solutions repository (Poisonous Plants, which it lacks, against anishLearnsToCode/hackerrank-data-structures). Each changed entry's note in `review/catalog_review.csv` names its source. OpenQuant questions were tagged from their statements and checked against the worked solution on each question's page, and Nigel Coldwell's puzzles from their questions alone.
 
-The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank entries, added on 2026-12-07, have an empty `reviewed` date until the author reviews them.
+The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank, OpenQuant, and Nigel Coldwell entries, added on 2026-12-07, have an empty `reviewed` date until the author reviews them.
 
 When there is reasonable doubt that a Codeforces tag fits the problem, such as a pattern that comes from a tag pair or from a tag Codeforces applies loosely (`divide and conquer` matched its editorial in about half of the problems checked), the tag is checked against the problem's editorial if one is available, and otherwise against readily available accepted solutions (for example, the open-r1/codeforces-submissions dataset). The pattern is kept, changed, or removed to match. If neither is available, the tags stay and the entry is marked as unverified in the review file.
 
@@ -381,9 +391,28 @@ CSES has no problem rating, so these use the number of users who solved the prob
 
 The shares come from the page on 2026-11-10 (400 problems). A solver count is not a rating, so `rating` is left blank for CSES problems. The level is set once, when the catalog is built, and is not updated as counts grow.
 
+### Quant sources
+
+Both quant sources rate their questions on a scale of 1 to 10. Levels follow these tables, chosen by the author on 2026-12-07. As with Typical 90's stars, the site's value is not stored as a rating.
+
+| OpenQuant difficulty | Level | Questions on 2026-12-07 |
+| --- | --- | --- |
+| 1 to 3 | Easy | 110 |
+| 4 to 6 | Medium | 65 |
+| 7 to 8 | Hard | 6 |
+| 9 to 10 | Very hard | 2 |
+
+| Coldwell hardness | Level | Puzzles on 2026-12-07 |
+| --- | --- | --- |
+| 1 to 2 | Easy | 25 |
+| 3 to 4 | Medium | 38 |
+| 5 to 6 | Hard | 14 |
+| 7 to 10 | Very hard | 12 |
+
 ### What counts
 
 - **Core patterns:** catalog problems in core patterns stop below the very hard level (2099 on Codeforces, 1999 on AtCoder), so very hard problems enter the catalog only through advanced patterns. A CSES problem with only core patterns and under 700 solvers is kept and labeled hard. A catalog problem with both core and advanced patterns follows the advanced limit.
+- **Quant problems:** the limit on core patterns is about coding problems, so a quant problem can be very hard with only quant patterns (R-62).
 - **Other sites:** problems from LeetCode and other sites keep their own labels, so a LeetCode Hard stays hard by default. The catalog reviewer can mark an individual problem as very hard during review, and a user can choose very hard when adding a custom problem.
 - **Sync and lookup:** a Codeforces or AtCoder problem of any rating is mapped by the tables above (R-33, R-35). The user supplies the level when a problem has no rating.
 - **Unrated problems:** Codeforces problems with no rating, and AtCoder problems with no difficulty value or flagged `is_experimental`, are left out of the catalog, except the curated AtCoder sets, whose levels come from star ratings or solver counts (see AtCoder problems). In sync and lookup, the user supplies their level.
@@ -414,7 +443,7 @@ Sources:
 
 ## Site filter (R-36)
 
-In settings, each site with catalog problems (LeetCode, Codeforces, CSES, AtCoder, and HackerRank) has two switches: one for core problems and one for advanced problems. The Codeforces and AtCoder switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem.
+In settings, each site with coding problems in the catalog (LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler) has two switches: one for core problems and one for advanced problems. The Codeforces, AtCoder, and Project Euler switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem. Quant problems (R-62) come from sites not in the filter, so it never hides them; the quant setting turns them on and off as a whole.
 
 While a switch is off, that site's problems of that kind:
 

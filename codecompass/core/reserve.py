@@ -1,14 +1,16 @@
-"""Build the unreviewed Codeforces reserve (R-37) from the Codeforces API's problem set.
+"""Build the unreviewed reserve (R-37) from the Codeforces API's problem set, with AtCoder
+and Project Euler problems tagged ahead of time.
 
-Takes the already-parsed `problemset.problems` result, so nothing here contacts
-the site. See "Codeforces reserve" in docs/rules.md.
+Takes the already-parsed `problemset.problems` result and source files, so nothing here
+contacts a site. See "Reserve" in docs/rules.md.
 """
 from .codeforces_tags import reserve_patterns
-from .levels import atcoder_level, codeforces_level
+from .levels import atcoder_level, codeforces_level, projecteuler_level
 from .problem_refs import codeforces_link
 
 SOURCE = "Codeforces API"
 ATCODER_SOURCE = "AtCoder"
+PROJECT_EULER_SOURCE = "Project Euler"
 UNMAPPED_HEADER = ["title", "link", "difficulty"]
 
 
@@ -48,6 +50,30 @@ def atcoder_rows(source_rows, pattern_order):
 def atcoder_unmapped(source_rows):
     """Unmapped-list rows for AtCoder problems whose editorial gave no pattern."""
     return [{"title": s["title"], "link": s["link"], "difficulty": atcoder_level(int(s["rating"]))}
+            for s in source_rows if not s["patterns"].strip()]
+
+
+def projecteuler_rows(source_rows, pattern_order):
+    """Reserve rows for Project Euler problems from their source file, which has link, title,
+    rating (the site's difficulty percentage), solvers, and patterns ("; "-separated, possibly
+    empty, matched from the statement). Rows with no pattern are left out. They come after
+    every Codeforces and AtCoder problem, most solved first, since Project Euler's solver
+    counts are not comparable with those sites'."""
+    rows = []
+    for s in source_rows:
+        names = [n for n in pattern_order if n in {p.strip() for p in s["patterns"].split(";")}]
+        if not names:
+            continue
+        rating = int(s["rating"])
+        rows.append({"title": s["title"], "link": s["link"], "difficulty": projecteuler_level(rating), "rating": rating,
+                     "source": PROJECT_EULER_SOURCE, "patterns": "; ".join(names),
+                     "_key": (1, -int(s["solvers"] or 0), s["link"])})
+    return rows
+
+
+def projecteuler_unmapped(source_rows):
+    """Unmapped-list rows for Project Euler problems whose statement matched no pattern."""
+    return [{"title": s["title"], "link": s["link"], "difficulty": projecteuler_level(int(s["rating"]))}
             for s in source_rows if not s["patterns"].strip()]
 
 

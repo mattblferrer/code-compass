@@ -26,7 +26,7 @@ from .core.recommend import active_interview
 from .core.reviews import ics, review_attempt_ids, schedules
 from .core.resources import AUDIENCES
 from .core.sites import FILTER_SITES, KINDS, site_label
-from .state import Snapshot
+from .state import QUANT, Snapshot
 from .core import constants as c
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
 from .core.validation import (
@@ -132,6 +132,9 @@ def attempt_form(template, form, errors, picked=None, **extra):
     practice = [] if editing else [
         {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations()
     ]
+    quant_practice = [] if editing or not snap.shows_quant() else [
+        {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations(QUANT)
+    ]
     return render_template(
         template,
         form=form,
@@ -139,6 +142,7 @@ def attempt_form(template, form, errors, picked=None, **extra):
         picked=picked,
         context=context,
         practice=practice,
+        quant_practice=quant_practice,
         # The server's own messages, so checks made as fields are left say exactly what saving would.
         check_messages={
             "date_format": VALIDATION_MESSAGES["date_format"], "date_future": VALIDATION_MESSAGES["date_future"],
@@ -208,6 +212,9 @@ def dashboard():
         due_count=len(snap.due_now),
         streak=snap.streak(),
         recommendations=snap.recommendations(),
+        # The quant list and level, shown only while quant is in use (R-62).
+        quant_recommendations=snap.recommendations(QUANT) if snap.shows_quant() else None,
+        quant_level=snap.level(QUANT) if snap.shows_quant() else None,
         patterns=snap.pattern_rows(),
         interview=snap.interview,
         level=snap.level(),
@@ -775,8 +782,8 @@ def run_lookup(conn, form, lookup, pattern_names):
 
 @bp.route("/settings", methods=["GET", "POST"])
 def settings():
-    """Starting difficulty, advanced and very hard switches, pattern targets and
-    mastered patterns, the site filter, and review problems (R-13, R-32, R-36, R-41).
+    """Starting difficulty, advanced, quant, and very hard switches, pattern targets and
+    mastered patterns, the site filter, and review problems (R-13, R-32, R-36, R-41, R-62).
 
     The page's script saves each change as it is made (X-Autosave), and gets JSON
     back; without the script, Save settings posts the form as before.

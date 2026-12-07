@@ -4,7 +4,7 @@
 
 CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. After each problem, you log how it went: solved alone, solved with hints, solved after viewing the solution, or not solved. From that, it shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
 
-It comes with a catalog of over 2,000 problems from LeetCode, Codeforces, CSES, AtCoder, and HackerRank. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, or LeetCode by username.
+It comes with a catalog of over 2,000 problems from LeetCode, Codeforces, CSES, AtCoder, and HackerRank, and, for quant interviews, probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, or LeetCode by username.
 
 You can run it on your own computer, where it works offline and keeps your data in one file, or as a website where each person signs in to their own account.
 

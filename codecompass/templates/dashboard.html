@@ -26,16 +26,48 @@
         {% else %}
           Not started
         {% endif %}
-        {% if p['target'] or p['mastered'] or p['category'] == 'advanced' %}
+        {% if p['target'] or p['mastered'] or p['category'] != 'core' %}
           <span class="tile-tags">
             {% if p['target'] %}target{% endif %}
             {% if p['mastered'] %}marked mastered{% endif %}
-            {% if p['category'] == 'advanced' %}advanced{% endif %}
+            {% if p['category'] != 'core' %}{{ p['category'] }}{% endif %}
           </span>
         {% endif %}
       </span>
     </a>
   </li>
+{% endmacro %}
+{% macro next_list(items) %}
+    <ol class="next">
+      {% for r in items %}
+        {% set p = r['problem'] %}
+        <li>
+          <div>
+            <a class="title" href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
+            <span class="source">{{ p['link']|site }}</span>
+            {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
+            {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
+            <p class="reason">{{ r['reason'] }}{% if r['due'] %}<span class="due-inline"> · due {{ r['due']|when }}</span>{% endif %}</p>
+            <div class="actions">
+              <a class="button small" href="{{ url_for('main.log_attempt', problem=p['id']) }}">Log attempt</a>
+              {% if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' %}
+                {% if p['link']|web_link %}<a class="button small quiet" href="{{ p['link']|web_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
+              {% endif %}
+              {% if r['kind'] == 'new' or r['is_sibling'] %}
+                <form method="post" action="{{ url_for('main.not_now', problem_id=p['id']) }}" class="inline" data-swap="#today, #next-panel, #quant-panel, #messages">{{ csrf_field() }}
+                  {% if r['is_sibling'] %}<input type="hidden" name="review_of" value="{{ r['original']['id'] }}">{% endif %}
+                  <button type="submit" class="text">Not now</button>
+                </form>
+              {% endif %}
+              {{ hint_block(p, r['hint_eligible'], r['hint'], url_for('main.dashboard'), "#today, #next-panel, #quant-panel, #messages", r['details_hidden']) }}
+            </div>
+          </div>
+          {% if r['due'] %}
+            <p class="due-date"><small>Due</small> {{ r['due']|when }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
 {% endmacro %}
 {% block content %}
   {% set scored = patterns|selectattr('score', 'ne', none)|sort(attribute='score')|list %}
@@ -66,6 +98,7 @@
       <dl class="stats facts">
         {% if reviews_on %}<div><dt>Review streak</dt><dd>{{ streak }} {{ "day" if streak == 1 else "days" }}</dd></div>{% endif %}
         <div><dt>Current level</dt><dd>{{ level|capitalize }}</dd></div>
+        {% if quant_level %}<div><dt>Quant level</dt><dd>{{ quant_level|capitalize }}</dd></div>{% endif %}
         <div><dt>Patterns scored</dt><dd>{{ scored|length }} of {{ patterns|length }}</dd></div>
         {% if week %}
           {# R-43: this week's problems solved against the weekly goal. #}
@@ -147,40 +180,22 @@ flask --app codecompass run</code></pre>
     <section id="next-panel" class="panel lead" aria-labelledby="next-heading">
       <h2 id="next-heading">Practice next</h2>
       {% if recommendations %}
-        <ol class="next">
-          {% for r in recommendations %}
-            {% set p = r['problem'] %}
-            <li>
-              <div>
-                <a class="title" href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
-                <span class="source">{{ p['link']|site }}</span>
-                {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
-                {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
-                <p class="reason">{{ r['reason'] }}{% if r['due'] %}<span class="due-inline"> · due {{ r['due']|when }}</span>{% endif %}</p>
-                <div class="actions">
-                  <a class="button small" href="{{ url_for('main.log_attempt', problem=p['id']) }}">Log attempt</a>
-                  {% if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' %}
-                    {% if p['link']|web_link %}<a class="button small quiet" href="{{ p['link']|web_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
-                  {% endif %}
-                  {% if r['kind'] == 'new' or r['is_sibling'] %}
-                    <form method="post" action="{{ url_for('main.not_now', problem_id=p['id']) }}" class="inline" data-swap="#today, #next-panel, #messages">{{ csrf_field() }}
-                      {% if r['is_sibling'] %}<input type="hidden" name="review_of" value="{{ r['original']['id'] }}">{% endif %}
-                      <button type="submit" class="text">Not now</button>
-                    </form>
-                  {% endif %}
-                  {{ hint_block(p, r['hint_eligible'], r['hint'], url_for('main.dashboard'), "#today, #next-panel, #messages", r['details_hidden']) }}
-                </div>
-              </div>
-              {% if r['due'] %}
-                <p class="due-date"><small>Due</small> {{ r['due']|when }}</p>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ol>
+        {{ next_list(recommendations) }}
       {% else %}
         <p class="empty">Nothing to recommend yet. Problems appear here once the catalog has entries, or after "not now" periods end.</p>
       {% endif %}
     </section>
+    {% if quant_recommendations is not none %}
+      {# R-62: quant problems have their own list and level, shown while quant is in use. #}
+      <section id="quant-panel" class="panel" aria-labelledby="quant-heading">
+        <h2 id="quant-heading">Quant practice <small>level {{ quant_level|capitalize }}</small></h2>
+        {% if quant_recommendations %}
+          {{ next_list(quant_recommendations) }}
+        {% else %}
+          <p class="empty">Nothing to recommend yet. Quant problems appear here once a quant pattern has catalog problems left, or after "not now" periods end.</p>
+        {% endif %}
+      </section>
+    {% endif %}
     </div>
 
     <section class="panel" aria-labelledby="patterns-heading">

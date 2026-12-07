@@ -1,20 +1,21 @@
 """The site filter (R-36): which catalog problems a hidden site removes from recommendations.
 
 A problem's site comes from its link. A problem with at least one advanced
-pattern is an advanced problem, and any other problem is a core problem.
+pattern is an advanced problem, and any other problem is a core problem. Quant
+problems (R-62) come from sites not listed here, so the filter leaves them alone.
 """
 from urllib.parse import urlparse
 
 from .problem_refs import SITES, from_link
 
 # Sites with catalog or reserve problems, in the order the settings page lists them.
-FILTER_SITES = ("leetcode", "codeforces", "cses", "atcoder", "hackerrank")
+FILTER_SITES = ("leetcode", "codeforces", "cses", "atcoder", "hackerrank", "projecteuler")
 KINDS = ("core", "advanced")
 
 
 def site_label(link):
-    """Where a problem is from, for lists: "LeetCode", "Codeforces", "CSES", "AtCoder", or
-    "HackerRank"; another site's address, such as "geeksforgeeks.org"; or "Custom" without a link."""
+    """Where a problem is from, for lists: a known site's name, such as "LeetCode" or
+    "Project Euler"; another site's address, such as "geeksforgeeks.org"; or "Custom" without a link."""
     if not link:
         return "Custom"
     found = from_link(link)

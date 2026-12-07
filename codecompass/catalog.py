@@ -11,7 +11,8 @@ from .core import constants as c
 from .core.catalog_rows import parse_catalog, parse_patterns
 from .core import companies as presets
 from .core import resources as guides
-from .core.reserve import UNMAPPED_HEADER, atcoder_rows, atcoder_unmapped, reserve_rows, unmapped_rows
+from .core.reserve import (UNMAPPED_HEADER, atcoder_rows, atcoder_unmapped, projecteuler_rows, projecteuler_unmapped,
+                           reserve_rows, unmapped_rows)
 from .db import open_db
 
 DATA_DIR = Path(__file__).with_name("data")
@@ -184,18 +185,20 @@ def read_corrections(path):
 
 
 def write_reserve(problemset_path, patterns_path, out_path, unmapped_path=None, corrections_path=None,
-                  atcoder_path=None):
+                  atcoder_path=None, projecteuler_path=None):
     """Write the reserve file, and optionally the unmapped list, from a saved
-    `problemset.problems` response and, if given, the AtCoder reserve source
-    file. Returns (reserve rows, unmapped rows)."""
+    `problemset.problems` response and, if given, the AtCoder and Project Euler reserve
+    source files. Returns (reserve rows, unmapped rows)."""
     data = json.loads(Path(problemset_path).read_text(encoding="utf-8"))
     if data.get("status") != "OK":
         raise click.ClickException("The file is not a successful problemset.problems response.")
     order = [p["name"] for p in parse_patterns(read_rows(patterns_path), Path(patterns_path).name)]
     atcoder = read_rows(atcoder_path) if atcoder_path and Path(atcoder_path).exists() else []
-    rows = reserve_rows(data["result"], order, read_corrections(corrections_path), atcoder_rows(atcoder, order))
+    euler = read_rows(projecteuler_path) if projecteuler_path and Path(projecteuler_path).exists() else []
+    rows = reserve_rows(data["result"], order, read_corrections(corrections_path),
+                        atcoder_rows(atcoder, order) + projecteuler_rows(euler, order))
     _write_csv(out_path, HEADER, rows)
-    unmapped = unmapped_rows(data["result"], order) + atcoder_unmapped(atcoder)
+    unmapped = unmapped_rows(data["result"], order) + atcoder_unmapped(atcoder) + projecteuler_unmapped(euler)
     if unmapped_path:
         _write_csv(unmapped_path, UNMAPPED_HEADER, unmapped)
     return len(rows), len(unmapped)
@@ -220,14 +223,16 @@ def find_unmapped(path, link=None, title=None):
 def build_reserve_command(problemset):
     """Build data/reserve.csv and data/reserve_unmapped.csv from a saved
     Codeforces problemset.problems response, plus data/atcoder_reserve_source.csv
-    (AtCoder problems tagged from their editorials) if it exists.
+    (AtCoder problems tagged from their editorials) and data/projecteuler_reserve_source.csv
+    (Project Euler problems tagged from their statements) if they exist.
 
     Download it yourself first, for example with
     curl -o problemset.json https://codeforces.com/api/problemset.problems
     """
     count, unmapped = write_reserve(problemset, DATA_DIR / "patterns.csv", DATA_DIR / "reserve.csv",
                                     DATA_DIR / "reserve_unmapped.csv", DATA_DIR / "reserve_corrections.csv",
-                                    DATA_DIR / "atcoder_reserve_source.csv")
+                                    DATA_DIR / "atcoder_reserve_source.csv",
+                                    DATA_DIR / "projecteuler_reserve_source.csv")
     click.echo(f"Wrote {count} problems to {DATA_DIR / 'reserve.csv'} and {unmapped} problems the reserve "
                f"cannot hold to {DATA_DIR / 'reserve_unmapped.csv'}.")
 

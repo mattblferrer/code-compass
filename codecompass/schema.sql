@@ -11,7 +11,7 @@ INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '1');
 CREATE TABLE IF NOT EXISTS patterns (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL UNIQUE,
-    category TEXT NOT NULL CHECK (category IN ('core', 'advanced')),
+    category TEXT NOT NULL CHECK (category IN ('core', 'advanced', 'quant')),
     tier TEXT NOT NULL CHECK (tier IN ('narrow', 'normal', 'broad')),
     family TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_by_problem ON attempts (problem_id, date);
 
 CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY CHECK (key IN ('starting_difficulty', 'advanced_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details')),
+    key TEXT PRIMARY KEY CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details')),
     value TEXT NOT NULL
 );
 
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS interview_patterns (
 );
 
 CREATE TABLE IF NOT EXISTS hidden_sites (
-    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder', 'hackerrank')),
+    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder', 'hackerrank', 'projecteuler')),
     category TEXT NOT NULL CHECK (category IN ('core', 'advanced')),
     PRIMARY KEY (site, category)
 );

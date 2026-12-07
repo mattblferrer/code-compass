@@ -55,7 +55,7 @@ def test_patterns_file_matches_docs():
     expected, category = [], None
     for line in (ROOT / "docs" / "patterns.md").read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
-            category = "core" if line.startswith("## Core") else "advanced" if line.startswith("## Advanced") else None
+            category = {"## Core": "core", "## Advanced": "advanced", "## Quant": "quant"}.get(line[:line.find(" ", 3)])
         match = re.match(r"^\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", line)
         if match and category:
             expected.append([match.group(2).strip(), category, match.group(3).strip().lower(),
@@ -67,7 +67,7 @@ def test_patterns_file_matches_docs():
 def test_schema_and_load_are_rerunnable(db_path):
     create_app({"TESTING": True, "DATABASE": db_path})
     conn = app_db(create_app({"TESTING": True, "DATABASE": db_path}))
-    assert conn.execute("SELECT count(*) FROM patterns").fetchone()[0] == 54
+    assert conn.execute("SELECT count(*) FROM patterns").fetchone()[0] == 73
     conn.close()
 
 

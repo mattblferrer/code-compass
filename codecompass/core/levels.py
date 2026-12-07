@@ -19,6 +19,10 @@ def atcoder_level(difficulty):
     return _from_floors(difficulty, c.ATCODER_LEVEL_FLOORS)
 
 
+def projecteuler_level(percent):
+    return _from_floors(percent, c.PROJECT_EULER_LEVEL_FLOORS)
+
+
 def current_level(attempts, starting, very_hard_on=False):
     """The user's current difficulty level.
 

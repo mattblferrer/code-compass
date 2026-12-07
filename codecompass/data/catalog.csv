@@ -2242,3 +2242,275 @@ Flipping bits,https://www.hackerrank.com/challenges/flipping-bits/problem,easy,,
 Time Complexity: Primality,https://www.hackerrank.com/challenges/ctci-big-o/problem,medium,,HackerRank Interview Preparation Kit,Math
 Friend Circle Queries,https://www.hackerrank.com/challenges/friend-circle-queries/problem,medium,,HackerRank Interview Preparation Kit,Union-Find
 Maximum Xor,https://www.hackerrank.com/challenges/maximum-xor/problem,medium,,HackerRank Interview Preparation Kit,Trie; Bit Manipulation
+Even Before Odd,https://openquant.co/questions/even-before-odd,medium,,OpenQuant,Counting and Symmetry
+Race to Ace,https://openquant.co/questions/race-to-ace,medium,,OpenQuant,Expected Value and Linearity; Counting and Symmetry
+Highest Roll EV,https://openquant.co/questions/highest-roll-ev,medium,,OpenQuant,Conditional Probability and Bayes; Expected Value and Linearity
+Dot Placement,https://openquant.co/questions/dot-placement,easy,,OpenQuant,Counting and Symmetry
+Ten Floor Building,https://openquant.co/questions/ten-floor-building,medium,,OpenQuant,Expected Value and Linearity
+Conditional Die Rolls,https://openquant.co/questions/conditional-die-rolls,medium,,OpenQuant,Conditional Probability and Bayes; Expected Value and Linearity
+First Steps,https://openquant.co/questions/first-steps,hard,,OpenQuant,Recursion on States; Random Walks and Stopping
+Dice Game 1,https://openquant.co/questions/dice-game-1,easy,,OpenQuant,Recursion on States
+Ascending Dice Rolls,https://openquant.co/questions/ascending-dice-rolls,easy,,OpenQuant,Counting and Symmetry; Conditional Probability and Bayes
+Multiple of Six,https://openquant.co/questions/multiple-of-six,easy,,OpenQuant,Recursion on States
+Portfolio Manager,https://openquant.co/questions/portfolio-manager,easy,,OpenQuant,Counting and Symmetry
+Digit Sum of 19,https://openquant.co/questions/digit-sum-of-19,hard,,OpenQuant,Counting and Symmetry
+Ten Topping Sundae,https://openquant.co/questions/ten-topping-sundae,easy,,OpenQuant,Counting and Symmetry
+Painted Cube,https://openquant.co/questions/painted-cube,easy,,OpenQuant,Counting and Symmetry
+Spherical Coordinate Variance,https://openquant.co/questions/spherical-coordinate-variance,medium,,OpenQuant,Distributions and Order Statistics; Counting and Symmetry
+King of Hearts,https://openquant.co/questions/king-of-hearts,medium,,OpenQuant,Counting and Symmetry; Conditional Probability and Bayes
+How Many Heads,https://openquant.co/questions/how-many-heads,medium,,OpenQuant,Conditional Probability and Bayes; Expected Value and Linearity
+Three Rings,https://openquant.co/questions/three-rings,medium,,OpenQuant,Geometric Probability; Counting and Symmetry
+3 Die Minimum,https://openquant.co/questions/3-die-minimum,very hard,,OpenQuant,Distributions and Order Statistics
+Fruit Basket,https://openquant.co/questions/fruit-basket,medium,,OpenQuant,Counting and Symmetry; Conditional Probability and Bayes
+Burning Ropes,https://openquant.co/questions/burning-ropes,medium,,OpenQuant,Logic and Brainteasers
+Four of a Kind,https://openquant.co/questions/four-of-a-kind,easy,,OpenQuant,Counting and Symmetry
+Hungry Truck Driver,https://openquant.co/questions/hungry-truck-driver,medium,,OpenQuant,Logic and Brainteasers
+More Heads,https://openquant.co/questions/more-heads,hard,,OpenQuant,Conditional Probability and Bayes; Distributions and Order Statistics
+Drinking Dan,https://openquant.co/questions/drinking-dan,easy,,OpenQuant,Logic and Brainteasers
+Samuel Flips,https://openquant.co/questions/samuel-flips,easy,,OpenQuant,Expected Value and Linearity
+Biased Coin Sequence,https://openquant.co/questions/biased-coin-sequence,medium,,OpenQuant,Recursion on States
+Expected Value of Highest Die,https://openquant.co/questions/expected-value-of-highest-die,easy,,OpenQuant,Distributions and Order Statistics
+Good Grid,https://openquant.co/questions/good-grid,easy,,OpenQuant,Counting and Symmetry
+Three Sticks,https://openquant.co/questions/three-sticks,medium,,OpenQuant,Geometric Probability
+Consecutive Heads,https://openquant.co/questions/consecutive-heads,medium,,OpenQuant,Recursion on States
+30-20 Game,https://openquant.co/questions/30-20-game,medium,,OpenQuant,Betting and Fair Prices
+Pirate Loot,https://openquant.co/questions/pirate-loot,easy,,OpenQuant,Game Strategy
+Grid Fill,https://openquant.co/questions/grid-fill,easy,,OpenQuant,Invariants and Parity
+Even Flips,https://openquant.co/questions/even-flips,medium,,OpenQuant,Recursion on States
+Will It Stand,https://openquant.co/questions/will-it-stand,hard,,OpenQuant,Geometric Probability; Counting and Symmetry
+First to 50,https://openquant.co/questions/first-to-50,easy,,OpenQuant,Game Strategy
+Odd Flips,https://openquant.co/questions/odd-flips,easy,,OpenQuant,Counting and Symmetry
+Complete Sets,https://openquant.co/questions/complete-sets,medium,,OpenQuant,Expected Value and Linearity
+Exactly 6,https://openquant.co/questions/exactly-6,easy,,OpenQuant,Counting and Symmetry
+Last to Discard,https://openquant.co/questions/last-to-discard,medium,,OpenQuant,Game Strategy
+Four Integers,https://openquant.co/questions/four-integers,easy,,OpenQuant,Logic and Brainteasers
+Dice Game 2,https://openquant.co/questions/dice-game-2,medium,,OpenQuant,Recursion on States; Betting and Fair Prices
+Dice Game 3,https://openquant.co/questions/dice-game-3,easy,,OpenQuant,Optimal Stopping; Expected Value and Linearity
+Gone Fishing,https://openquant.co/questions/gone-fishing,easy,,OpenQuant,Distributions and Order Statistics; Counting and Symmetry
+Inconsistent Bakers,https://openquant.co/questions/inconsistent-bakers,easy,,OpenQuant,Distributions and Order Statistics
+Expected Couples,https://openquant.co/questions/expected-couples,easy,,OpenQuant,Expected Value and Linearity
+King Cake,https://openquant.co/questions/king-cake,easy,,OpenQuant,Logic and Brainteasers
+Royal Card Game,https://openquant.co/questions/royal-card-game,easy,,OpenQuant,Counting and Symmetry
+Dice Games EV,https://openquant.co/questions/dice-games-ev,medium,,OpenQuant,Betting and Fair Prices; Counting and Symmetry
+Mystery Bills,https://openquant.co/questions/mystery-bills,medium,,OpenQuant,Betting and Fair Prices; Options and No-Arbitrage
+Straight Shooter,https://openquant.co/questions/straight-shooter,easy,,OpenQuant,Counting and Symmetry
+Number of Runs,https://openquant.co/questions/number-of-runs,medium,,OpenQuant,Expected Value and Linearity
+The Lucky Door,https://openquant.co/questions/the-lucky-door,easy,,OpenQuant,Betting and Fair Prices
+Orb Draws,https://openquant.co/questions/orb-draws,easy,,OpenQuant,Recursion on States
+Lucky Bubble,https://openquant.co/questions/lucky-bubble,easy,,OpenQuant,Counting and Symmetry
+Deconstructed Rubik's Cube,https://openquant.co/questions/deconstructed-rubik's-cube,easy,,OpenQuant,Conditional Probability and Bayes
+Same Birthday,https://openquant.co/questions/same-birthday,easy,,OpenQuant,Counting and Symmetry
+Token Tussle,https://openquant.co/questions/token-tussle,hard,,OpenQuant,Random Walks and Stopping
+Normal Distributions,https://openquant.co/questions/normal-distributions,easy,,OpenQuant,Distributions and Order Statistics
+Sequential Pairs,https://openquant.co/questions/sequential-pairs,easy,,OpenQuant,Conditional Probability and Bayes
+Heaviest Coin,https://openquant.co/questions/heaviest-coin,easy,,OpenQuant,Logic and Brainteasers
+2D Grid Game II,https://openquant.co/questions/2d-grid-game-ii,medium,,OpenQuant,Counting and Symmetry
+Soccer Match,https://openquant.co/questions/soccer-match,easy,,OpenQuant,Estimation and Inference
+Grand Slam Tournament,https://openquant.co/questions/grand-slam-tournament,easy,,OpenQuant,Counting and Symmetry
+Find the Variance,https://openquant.co/questions/find-the-variance,easy,,OpenQuant,Distributions and Order Statistics
+Safe Codes,https://openquant.co/questions/safe-codes,easy,,OpenQuant,Counting and Symmetry
+Scattered Coins,https://openquant.co/questions/scattered-coins,easy,,OpenQuant,Logic and Brainteasers
+Repeated Rolling,https://openquant.co/questions/repeated-rolling,easy,,OpenQuant,Distributions and Order Statistics
+Hourglass Timing,https://openquant.co/questions/hourglass-timing,easy,,OpenQuant,Logic and Brainteasers
+Optionality,https://openquant.co/questions/optionality,easy,,OpenQuant,Options and No-Arbitrage
+Number of Turns,https://openquant.co/questions/number-of-turns,medium,,OpenQuant,Expected Value and Linearity
+Red Rubik's cube,https://openquant.co/questions/red-rubik's-cube,medium,,OpenQuant,Conditional Probability and Bayes
+1000 Stones,https://openquant.co/questions/1000-stones,easy,,OpenQuant,Game Strategy
+Even Prime Sum,https://openquant.co/questions/even-prime-sum,easy,,OpenQuant,Counting and Symmetry
+Growing Lily Pad,https://openquant.co/questions/growing-lily-pad,easy,,OpenQuant,Logic and Brainteasers
+The Dealer's Deck,https://openquant.co/questions/the-dealer's-deck,easy,,OpenQuant,Counting and Symmetry
+Triple Coin,https://openquant.co/questions/triple-coin,easy,,OpenQuant,Conditional Probability and Bayes
+Uniform Quotient,https://openquant.co/questions/uniform-quotient,medium,,OpenQuant,Geometric Probability
+Ant Journey,https://openquant.co/questions/ant-journey,easy,,OpenQuant,Logic and Brainteasers
+Maximize the Product,https://openquant.co/questions/maximize-the-product,medium,,OpenQuant,Expected Value and Linearity; Optimal Stopping
+Find the Money Box,https://openquant.co/questions/find-the-money-box,easy,,OpenQuant,Betting and Fair Prices
+Filet Mignon,https://openquant.co/questions/filet-mignon,easy,,OpenQuant,Logic and Brainteasers
+Arabian Sultan,https://openquant.co/questions/arabian-sultan,easy,,OpenQuant,Logic and Brainteasers
+Disease Incidence,https://openquant.co/questions/disease-incidence,easy,,OpenQuant,Conditional Probability and Bayes
+Society of Women,https://openquant.co/questions/society-of-women,easy,,OpenQuant,Expected Value and Linearity
+100 Switches,https://openquant.co/questions/100-switches,easy,,OpenQuant,Logic and Brainteasers
+100-Yard Dash,https://openquant.co/questions/100-yard-dash,medium,,OpenQuant,Counting and Symmetry
+Semi-Working Gum Machine,https://openquant.co/questions/semi-working-gum-machine,easy,,OpenQuant,Distributions and Order Statistics
+Deuces of Four,https://openquant.co/questions/deuces-of-four,easy,,OpenQuant,Recursion on States
+Forgetting Neighbor,https://openquant.co/questions/forgetting-neighbor,easy,,OpenQuant,Counting and Symmetry
+Rainbow Trains,https://openquant.co/questions/rainbow-trains,easy,,OpenQuant,Counting and Symmetry
+Linear Regression MLE,https://openquant.co/questions/linear-regression-mle,very hard,,OpenQuant,Correlation and Regression; Estimation and Inference
+Stamp Collector,https://openquant.co/questions/stamp-collector,easy,,OpenQuant,Expected Value and Linearity
+Subtree Removal,https://openquant.co/questions/subtree-removal,easy,,OpenQuant,Expected Value and Linearity
+River Crossing,https://openquant.co/questions/river-crossing,easy,,OpenQuant,Logic and Brainteasers
+2D Grid Game,https://openquant.co/questions/2d-grid-game,medium,,OpenQuant,Counting and Symmetry
+Coin Bundle,https://openquant.co/questions/coin-bundle,easy,,OpenQuant,Logic and Brainteasers
+Dinner For Four,https://openquant.co/questions/dinner-for-four,medium,,OpenQuant,Counting and Symmetry
+Median Probability,https://openquant.co/questions/median-probability,easy,,OpenQuant,Distributions and Order Statistics
+Sample Duplication,https://openquant.co/questions/sample-duplication,easy,,OpenQuant,Correlation and Regression
+Assign The Quants,https://openquant.co/questions/assign-the-quants,medium,,OpenQuant,Counting and Symmetry
+Free Sundae,https://openquant.co/questions/free-sundae,medium,,OpenQuant,Counting and Symmetry
+Soccer Practice,https://openquant.co/questions/soccer-practice,hard,,OpenQuant,Recursion on States; Counting and Symmetry
+Chess Club Photo,https://openquant.co/questions/chess-club-photo,medium,,OpenQuant,Counting and Symmetry
+Date Projection,https://openquant.co/questions/date-projection,easy,,OpenQuant,Logic and Brainteasers
+Sly Cat,https://openquant.co/questions/sly-cat,easy,,OpenQuant,Conditional Probability and Bayes
+The Grand Hotel,https://openquant.co/questions/the-grand-hotel,easy,,OpenQuant,Logic and Brainteasers
+Counter Strike,https://openquant.co/questions/counter-strike,medium,,OpenQuant,Logic and Brainteasers
+Random Subsets,https://openquant.co/questions/random-subsets,medium,,OpenQuant,Counting and Symmetry
+Spinner Game,https://openquant.co/questions/spinner-game,easy,,OpenQuant,Recursion on States
+Happy Meal Unveiling,https://openquant.co/questions/happy-meal-unveiling,easy,,OpenQuant,Expected Value and Linearity
+Diverging Roads,https://openquant.co/questions/diverging-roads,easy,,OpenQuant,Logic and Brainteasers
+Sumo Wrestlers,https://openquant.co/questions/sumo-wrestlers,easy,,OpenQuant,Estimation and Inference
+Equal Rations,https://openquant.co/questions/equal-rations,easy,,OpenQuant,Logic and Brainteasers
+Pay the Meter,https://openquant.co/questions/pay-the-meter,easy,,OpenQuant,Recursion on States
+Restaurant Meal,https://openquant.co/questions/restaurant-meal,easy,,OpenQuant,Counting and Symmetry
+Cards Reordering,https://openquant.co/questions/cards-reordering,easy,,OpenQuant,Logic and Brainteasers
+Last Marble Standing,https://openquant.co/questions/last-marble-standing,medium,,OpenQuant,Counting and Symmetry
+Sitting Birds,https://openquant.co/questions/sitting-birds,easy,,OpenQuant,Counting and Symmetry
+Cube Cutting,https://openquant.co/questions/cube-cutting,easy,,OpenQuant,Logic and Brainteasers
+Favorite Color,https://openquant.co/questions/favorite-color,easy,,OpenQuant,Logic and Brainteasers
+Regression Coefficients,https://openquant.co/questions/regression-coefficients,easy,,OpenQuant,Correlation and Regression
+Option Arbitrage,https://openquant.co/questions/option-arbitrage,medium,,OpenQuant,Options and No-Arbitrage
+Tic-Tac-Toe Sum,https://openquant.co/questions/tic-tac-toe-sum,medium,,OpenQuant,Counting and Symmetry; Invariants and Parity
+Football Cards,https://openquant.co/questions/football-cards,medium,,OpenQuant,Expected Value and Linearity
+Egg Drop,https://openquant.co/questions/egg-drop,medium,,OpenQuant,Logic and Brainteasers
+Joint Model Evaluation,https://openquant.co/questions/joint-model-evaluation,easy,,OpenQuant,Correlation and Regression
+Tiger and Sheep,https://openquant.co/questions/tiger-and-sheep,medium,,OpenQuant,Game Strategy
+Picture Day,https://openquant.co/questions/picture-day,medium,,OpenQuant,Counting and Symmetry
+Bolt Variance,https://openquant.co/questions/bolt-variance,easy,,OpenQuant,Estimation and Inference
+Bon Apetit,https://openquant.co/questions/bon-apetit,easy,,OpenQuant,Estimation and Inference
+Last One Standing,https://openquant.co/questions/last-one-standing,medium,,OpenQuant,Logic and Brainteasers
+Message Delivery,https://openquant.co/questions/message-delivery,easy,,OpenQuant,Logic and Brainteasers
+Same Arc,https://openquant.co/questions/same-arc,medium,,OpenQuant,Geometric Probability
+Straddle Strat,https://openquant.co/questions/straddle-strat,easy,,OpenQuant,Options and No-Arbitrage
+Ant on a Simplex,https://openquant.co/questions/ant-on-a-simplex,medium,,OpenQuant,Recursion on States
+Digit Sum of One Million,https://openquant.co/questions/digit-sum-of-one-million,medium,,OpenQuant,Counting and Symmetry
+Illegible Dice,https://openquant.co/questions/illegible-dice,easy,,OpenQuant,Counting and Symmetry
+Move to the North,https://openquant.co/questions/move-to-the-north,medium,,OpenQuant,Logic and Brainteasers
+Place or Take,https://openquant.co/questions/place-or-take,medium,,OpenQuant,Expected Value and Linearity; Optimal Stopping
+Perfect Samples,https://openquant.co/questions/perfect-samples,easy,,OpenQuant,Estimation and Inference
+Quilt Shop,https://openquant.co/questions/quilt-shop,easy,,OpenQuant,Estimation and Inference
+See All Sides,https://openquant.co/questions/see-all-sides,medium,,OpenQuant,Expected Value and Linearity
+Shifting Eigenvalues,https://openquant.co/questions/shifting-eigenvalues,medium,,OpenQuant,Linear Algebra
+The Flippant Juror,https://openquant.co/questions/the-flippant-juror,easy,,OpenQuant,Counting and Symmetry
+Undirected Graph Search,https://openquant.co/questions/undirected-graph-search,medium,,OpenQuant,Expected Value and Linearity
+Color Elimination,https://openquant.co/questions/color-elimination,easy,,OpenQuant,Invariants and Parity
+Door to Offer,https://openquant.co/questions/door-to-offer,easy,,OpenQuant,Logic and Brainteasers
+Number 50,https://openquant.co/questions/number-50,medium,,OpenQuant,Counting and Symmetry
+Uniform Sum Probability,https://openquant.co/questions/uniform-sum-probability,medium,,OpenQuant,Counting and Symmetry
+Variable Swap,https://openquant.co/questions/variable-swap,easy,,OpenQuant,Correlation and Regression
+17 Balls,https://openquant.co/questions/17-balls,easy,,OpenQuant,Logic and Brainteasers
+Chess Tournament,https://openquant.co/questions/chess-tournament,easy,,OpenQuant,Counting and Symmetry
+Collecting Coupons,https://openquant.co/questions/collecting-coupons,easy,,OpenQuant,Expected Value and Linearity
+Flipped in Succession,https://openquant.co/questions/flipped-in-succession,easy,,OpenQuant,Counting and Symmetry
+Little End of the Stick,https://openquant.co/questions/little-end-of-the-stick,easy,,OpenQuant,Geometric Probability
+Dice Coin Paradigm,https://openquant.co/questions/dice-coin-paradigm,medium,,OpenQuant,Conditional Probability and Bayes; Series and Calculus
+Philadelphia Zoo,https://openquant.co/questions/philadelphia-zoo,easy,,OpenQuant,Conditional Probability and Bayes
+Sequential Six,https://openquant.co/questions/sequential-six,easy,,OpenQuant,Recursion on States
+Sharing a Secret,https://openquant.co/questions/sharing-a-secret,medium,,OpenQuant,Counting and Symmetry
+Curing the Compulsive Gambler,https://openquant.co/questions/curing-the-compulsive-gambler,easy,,OpenQuant,Betting and Fair Prices
+Dice Labeling,https://openquant.co/questions/dice-labeling,easy,,OpenQuant,Counting and Symmetry
+8 Clubs,https://openquant.co/questions/8-clubs,easy,,OpenQuant,Distributions and Order Statistics
+Adjacent Evens,https://openquant.co/questions/adjacent-evens,medium,,OpenQuant,Counting and Symmetry
+German Tanks,https://openquant.co/questions/german-tanks,medium,,OpenQuant,Estimation and Inference
+R Squared Range,https://openquant.co/questions/r-squared-range,medium,,OpenQuant,Correlation and Regression
+Remainders,https://openquant.co/questions/remainders,medium,,OpenQuant,Logic and Brainteasers
+Rubik's Cube Stickers,https://openquant.co/questions/rubik's-cube-stickers,easy,,OpenQuant,Counting and Symmetry
+Trailing Zeros,https://openquant.co/questions/trailing-zeros,easy,,OpenQuant,Logic and Brainteasers
+Bank Arbitrage,https://openquant.co/questions/bank-arbitrage,easy,,OpenQuant,Options and No-Arbitrage
+Brownian Motion,https://openquant.co/questions/brownian-motion,medium,,OpenQuant,Random Walks and Stopping
+Defining Correlation,https://openquant.co/questions/defining-correlation,easy,,OpenQuant,Correlation and Regression
+Space Station,https://openquant.co/questions/space-station,easy,,OpenQuant,Series and Calculus
+The Clumsy Chemist,https://openquant.co/questions/the-clumsy-chemist,easy,,OpenQuant,Geometric Probability
+Infinite Maturity,https://openquant.co/questions/infinite-maturity,easy,,OpenQuant,Options and No-Arbitrage
+Dollar Cent Confusion,https://openquant.co/questions/dollar-cent-confusion,medium,,OpenQuant,Logic and Brainteasers
+Forwards and Futures,https://openquant.co/questions/forwards-and-futures,medium,,OpenQuant,Options and No-Arbitrage
+Shadow Length,https://openquant.co/questions/shadow-length,easy,,OpenQuant,Series and Calculus
+Triangle Garden,https://openquant.co/questions/triangle-garden,easy,,OpenQuant,Logic and Brainteasers
+Divisible by 37,https://openquant.co/questions/divisible-by-37,medium,,OpenQuant,Logic and Brainteasers
+Inscribed Circle,https://openquant.co/questions/inscribed-circle,medium,,OpenQuant,Logic and Brainteasers
+Shadow Cube,https://openquant.co/questions/shadow-cube,easy,,OpenQuant,Logic and Brainteasers
+"Twelve coins, 3 weighings on old fashioned balance",https://puzzles.nigelcoldwell.co.uk/one.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+90 coins old fashioned balance,https://puzzles.nigelcoldwell.co.uk/two.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Fly in a cubic room,https://puzzles.nigelcoldwell.co.uk/three.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Mythical city one baby per year,https://puzzles.nigelcoldwell.co.uk/four.htm,medium,,Nigel Coldwell's quant puzzles,Expected Value and Linearity
+Angle between the hands of a clock,https://puzzles.nigelcoldwell.co.uk/five.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+100 light bulbs,https://puzzles.nigelcoldwell.co.uk/six.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Windowless room 3 lights,https://puzzles.nigelcoldwell.co.uk/seven.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Remainders,https://puzzles.nigelcoldwell.co.uk/eight.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Matriarchal town and adulterous husbands,https://puzzles.nigelcoldwell.co.uk/nine.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Game first to call out 50,https://puzzles.nigelcoldwell.co.uk/ten.htm,hard,,Nigel Coldwell's quant puzzles,Game Strategy
+Opening a combination safe,https://puzzles.nigelcoldwell.co.uk/eleven.htm,medium,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+"5 red and blue hats, 3 smart men",https://puzzles.nigelcoldwell.co.uk/twelve.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Circular field, angry dog",https://puzzles.nigelcoldwell.co.uk/thirteen.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Very hard red black cards pays a dollar fines a dollar,https://puzzles.nigelcoldwell.co.uk/fourteen.htm,very hard,,Nigel Coldwell's quant puzzles,Optimal Stopping; Recursion on States
+Prime numbers divisible by 24,https://puzzles.nigelcoldwell.co.uk/fifteen.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Dominoes on a chess board,https://puzzles.nigelcoldwell.co.uk/sixteen.htm,medium,,Nigel Coldwell's quant puzzles,Invariants and Parity
+In homogeneous fuse,https://puzzles.nigelcoldwell.co.uk/seventeen.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Mean of consecutive primes,https://puzzles.nigelcoldwell.co.uk/eighteen.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"100 factorial, how many zeros",https://puzzles.nigelcoldwell.co.uk/nineteen.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"How can this be true, triangles and missing square",https://puzzles.nigelcoldwell.co.uk/twenty.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Brick in a boat on a lake,https://puzzles.nigelcoldwell.co.uk/twentyone.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Die hard water puzzles, 3 and 5 litre cans",https://puzzles.nigelcoldwell.co.uk/twentytwo.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Three envelopes, stick or twist",https://puzzles.nigelcoldwell.co.uk/twentythree.htm,hard,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+"Goats, ducks and horses at the market",https://puzzles.nigelcoldwell.co.uk/twentyfour.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Four people crossing a bridge with a torch,https://puzzles.nigelcoldwell.co.uk/twentyfive.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Gas water electricity, three utilities problem",https://puzzles.nigelcoldwell.co.uk/twentysix.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers; Invariants and Parity
+Squares on a chess board,https://puzzles.nigelcoldwell.co.uk/twentyseven.htm,medium,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+Missing dollar hotel and bellboy,https://puzzles.nigelcoldwell.co.uk/twentyeight.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Two men having a meal, loaves and sharing",https://puzzles.nigelcoldwell.co.uk/twentynine.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Incorrectly wired drinks machine,https://puzzles.nigelcoldwell.co.uk/thirty.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Chessboard largest circle diameter,https://puzzles.nigelcoldwell.co.uk/thirtyone.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Two climbing plants,https://puzzles.nigelcoldwell.co.uk/thirtytwo.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Walk or run, staying dry in the rain",https://puzzles.nigelcoldwell.co.uk/thirtythree.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Guessing the age of the daughters,https://puzzles.nigelcoldwell.co.uk/thirtyfour.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+When the hands of a clock align,https://puzzles.nigelcoldwell.co.uk/thirtyfive.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Divide the deck in to two piles with equal number of face up cards,https://puzzles.nigelcoldwell.co.uk/thirtysix.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Aeroplane round trip in the wind. longer or shorter,https://puzzles.nigelcoldwell.co.uk/thirtyseven.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Deserted probability of seeing a car in a 10 minute period,https://puzzles.nigelcoldwell.co.uk/thirtyeight.htm,medium,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+"Red and blue hats, 100 prisoners in a line",https://puzzles.nigelcoldwell.co.uk/thirtynine.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers; Invariants and Parity
+4 and 7 minute egg timers to measure 9 minutes,https://puzzles.nigelcoldwell.co.uk/forty.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Rope around the earth, add 3 feet",https://puzzles.nigelcoldwell.co.uk/fortyone.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"South 100 miles, East 100 Miles and North 100 Miles, back where you started",https://puzzles.nigelcoldwell.co.uk/fortytwo.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"10 stacks of 10 coins, one fake",https://puzzles.nigelcoldwell.co.uk/fortythree.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Angles on a cube,https://puzzles.nigelcoldwell.co.uk/fortyfour.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Two children one is a boy, probability the other is a boy",https://puzzles.nigelcoldwell.co.uk/fortyfive.htm,medium,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+"Ants on the corners of a triangle, avoid collision",https://puzzles.nigelcoldwell.co.uk/fortysix.htm,easy,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+99% water watermelons drying in the sun,https://puzzles.nigelcoldwell.co.uk/fortyseven.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+#cherylsbirthday,https://puzzles.nigelcoldwell.co.uk/fortyeight.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+A fork in the road,https://puzzles.nigelcoldwell.co.uk/fortynine.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+That mans father is my fathers son,https://puzzles.nigelcoldwell.co.uk/fifty.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Three way duel or truel,https://puzzles.nigelcoldwell.co.uk/fiftyone.htm,very hard,,Nigel Coldwell's quant puzzles,Game Strategy
+"Different colored socks in a draw, removing to form a pair",https://puzzles.nigelcoldwell.co.uk/fiftytwo.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+The fly and the train puzzle,https://puzzles.nigelcoldwell.co.uk/fiftythree.htm,hard,,Nigel Coldwell's quant puzzles,Series and Calculus
+Russian roulette 2 bullets in adjacent chambers,https://puzzles.nigelcoldwell.co.uk/fiftyfour.htm,medium,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+Free theatre tickets for first person with the same birthday,https://puzzles.nigelcoldwell.co.uk/fiftyfive.htm,very hard,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+Fox chicken and grain river crossing riddle,https://puzzles.nigelcoldwell.co.uk/fiftysix.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Tossing a biased coin,https://puzzles.nigelcoldwell.co.uk/fiftyseven.htm,hard,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+"The blind man, red and blue pills",https://puzzles.nigelcoldwell.co.uk/fiftyeight.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Finding the fastest horse,https://puzzles.nigelcoldwell.co.uk/fiftynine.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Determining the floor that an egg breaks using two eggs,https://puzzles.nigelcoldwell.co.uk/sixty.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Find the poisoned bottle of wine using 10 slaves,https://puzzles.nigelcoldwell.co.uk/sixtyone.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+A snail climbs up whilst sliding back,https://puzzles.nigelcoldwell.co.uk/sixtytwo.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Shooting 6 bullets in 60 seconds, how long to fire 3",https://puzzles.nigelcoldwell.co.uk/sixtythree.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"100 people in a circle with a sword, who survives",https://puzzles.nigelcoldwell.co.uk/sixtyfour.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"9 coins one of which is odd, old fashioned balance",https://puzzles.nigelcoldwell.co.uk/sixtyfive.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+False positives and false negatives in disease testing,https://puzzles.nigelcoldwell.co.uk/sixtysix.htm,medium,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+How far is the horizon,https://puzzles.nigelcoldwell.co.uk/sixtyseven.htm,easy,,Nigel Coldwell's quant puzzles,Fermi Estimation
+Maximise probability if picking a red marble from two jars,https://puzzles.nigelcoldwell.co.uk/sixtyeight.htm,medium,,Nigel Coldwell's quant puzzles,Conditional Probability and Bayes
+Combining the dregs of glasses,https://puzzles.nigelcoldwell.co.uk/sixtynine.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Running race if A beats B, and B beats C each by 20m how far does A beat C by",https://puzzles.nigelcoldwell.co.uk/seventy.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+How many ways to cross a 6x6 grid,https://puzzles.nigelcoldwell.co.uk/seventyone.htm,medium,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+"String around a circular rod, 12cm long 4cm circumference, wraps 4 times",https://puzzles.nigelcoldwell.co.uk/seventytwo.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+What is the square root of 12345678987654321?,https://puzzles.nigelcoldwell.co.uk/seventythree.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+100 prisoners and the light switch,https://puzzles.nigelcoldwell.co.uk/seventyfour.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+NSA puzzle about track and field,https://puzzles.nigelcoldwell.co.uk/seventyfive.htm,very hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Area of annulus,https://puzzles.nigelcoldwell.co.uk/seventysix.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Work out the ages to find the location of the father,https://puzzles.nigelcoldwell.co.uk/seventyseven.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Secret santa is not fair,https://puzzles.nigelcoldwell.co.uk/seventyeight.htm,medium,,Nigel Coldwell's quant puzzles,Counting and Symmetry
+Flatland and the randomly distributed airports,https://puzzles.nigelcoldwell.co.uk/seventynine.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+"Four Cards A, D, 3 & 6. Card with a vowel always has an even number on the back",https://puzzles.nigelcoldwell.co.uk/eighty.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Determining the direction of travel from bike tracks,https://puzzles.nigelcoldwell.co.uk/eightyone.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Cutting a three inch cube into 27 one-inch cubes,https://puzzles.nigelcoldwell.co.uk/eightytwo.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Planning a knockout competition with 15 teams,https://puzzles.nigelcoldwell.co.uk/eightythree.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Twiddling Bolts,https://puzzles.nigelcoldwell.co.uk/eightyfour.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Area of a Garden Path,https://puzzles.nigelcoldwell.co.uk/eightyfive.htm,hard,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Frosty the Snowman,https://puzzles.nigelcoldwell.co.uk/eightysix.htm,easy,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Length of the line,https://puzzles.nigelcoldwell.co.uk/eightyseven.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Work-rate puzzles,https://puzzles.nigelcoldwell.co.uk/eightyeight.htm,medium,,Nigel Coldwell's quant puzzles,Logic and Brainteasers
+Cooling coffee,https://puzzles.nigelcoldwell.co.uk/eightynineWarmCoffee.htm,medium,,Nigel Coldwell's quant puzzles,Series and Calculus

@@ -4,7 +4,7 @@ Rows are dicts read from CSV. Row numbers count the header as row 1.
 """
 from . import constants as c
 
-CATEGORIES = ("core", "advanced")
+CATEGORIES = ("core", "advanced", "quant")
 TIERS = ("narrow", "normal", "broad")
 
 
@@ -55,7 +55,7 @@ def parse_patterns(rows, filename="patterns.csv"):
 def parse_catalog(rows, categories, filename="catalog.csv", reserve=False):
     """Return problem dicts with "title", "link", "difficulty", "rating", "source", "patterns".
 
-    `categories` maps each known pattern name to "core" or "advanced". The
+    `categories` maps each known pattern name to "core", "advanced", or "quant". The
     reserve (R-37) maps any rating like sync and lookup do, so a very hard
     reserve problem may have only core patterns.
     """

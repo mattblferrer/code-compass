@@ -53,3 +53,22 @@ Bipartite Matching,advanced,narrow,Graphs,Pair items from two groups so as many 
 Interactive Problems,advanced,normal,Implementation and design,Ask the judge questions and narrow down the answer within a query limit.
 Expression Parsing,advanced,normal,Implementation and design,Evaluate or process nested expressions according to their structure.
 JavaScript,advanced,normal,Implementation and design,"Use closures, promises, and prototypes to build small utilities in JavaScript."
+Counting and Symmetry,quant,normal,Probability,"Count equally likely outcomes, or use symmetry to see that several cases must have the same chance."
+Conditional Probability and Bayes,quant,normal,Probability,"Update a chance after learning something, by keeping only the outcomes that fit what you know."
+Expected Value and Linearity,quant,broad,Probability,"Split a total into simple pieces and add their expected values, even when the pieces depend on each other."
+Recursion on States,quant,normal,Probability,Write the answer from the current state in terms of the answers one step later.
+Random Walks and Stopping,quant,narrow,Probability,Follow a running total that moves up or down at random until it reaches a boundary.
+Geometric Probability,quant,narrow,Probability,"Turn the chance into a ratio of lengths, areas, or volumes."
+Distributions and Order Statistics,quant,normal,Probability,"Recognize a standard distribution, or reason about the smallest, largest, or k-th of several random values."
+Estimation and Inference,quant,normal,Statistics,"Estimate an unknown quantity from data, and say how sure you can be."
+Correlation and Regression,quant,narrow,Statistics,"Relate two random quantities through how they vary together, or fit one as a line in the other."
+Betting and Fair Prices,quant,normal,Decisions and games,"Price a bet at its expected value, then decide whether to take it at the odds offered."
+Kelly and Bankroll,quant,narrow,Decisions and games,Choose what share of your money to stake when the same favorable bet repeats.
+Optimal Stopping,quant,narrow,Decisions and games,Decide when to stop and keep what you have by comparing it with the expected value of going on.
+Game Strategy,quant,normal,Decisions and games,"Find the best move by assuming the other player also plays their best, often working back from the end."
+Logic and Brainteasers,quant,broad,Puzzles and math,"Reason step by step from what each person knows, or from what each test rules out."
+Invariants and Parity,quant,narrow,Puzzles and math,"Find a quantity that never changes, or changes in a fixed way, to show what can or cannot happen."
+Fermi Estimation,quant,narrow,Puzzles and math,Estimate a large unknown number by breaking it into factors you can guess.
+Series and Calculus,quant,narrow,Puzzles and math,"Sum an endless series, or integrate, to total up a continuous or never-ending process."
+Linear Algebra,quant,narrow,Puzzles and math,"Describe a linear system with matrices, eigenvalues, or projections."
+Options and No-Arbitrage,quant,narrow,Finance,"Price a payoff by building a portfolio that copies it, so no risk-free profit is possible."

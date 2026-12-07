@@ -4,6 +4,23 @@
 {% macro error(field) %}
   {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
 {% endmacro %}
+{% macro pick_list(items) %}
+        <ol class="next pick">
+          {% for r in items %}
+            {% set p = r['problem'] %}
+            <li>
+              <div>
+                <a class="title" href="{{ url_for('main.log_attempt', problem=p['id']) }}"
+                   data-pick-id="{{ p['id'] }}" data-pick-label="{{ r['label'] }}">{{ p['title'] }}</a>
+                <span class="source">{{ p['link']|site }}</span>
+                {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
+                {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
+                <p class="reason">{{ r['reason'] }}</p>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+{% endmacro %}
 {% block content %}
   {{ page_head("Edit attempt" if attempt else "Log an attempt",
                "Change or delete this attempt; scores and review dates update after." if attempt
@@ -124,22 +141,15 @@
     {% if practice %}
       <section class="panel side" aria-labelledby="practice-heading">
         <h2 id="practice-heading">Practice next</h2>
-        <ol class="next pick">
-          {% for r in practice %}
-            {% set p = r['problem'] %}
-            <li>
-              <div>
-                <a class="title" href="{{ url_for('main.log_attempt', problem=p['id']) }}"
-                   data-pick-id="{{ p['id'] }}" data-pick-label="{{ r['label'] }}">{{ p['title'] }}</a>
-                <span class="source">{{ p['link']|site }}</span>
-                {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
-                {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
-                <p class="reason">{{ r['reason'] }}</p>
-              </div>
-            </li>
-          {% endfor %}
-        </ol>
+        {{ pick_list(practice) }}
         <p class="context-muted">Pick one to fill in the form, or search for any problem.</p>
+      </section>
+    {% endif %}
+    {% if quant_practice %}
+      {# R-62: the quant list, while quant is in use. #}
+      <section class="panel side" aria-labelledby="quant-practice-heading">
+        <h2 id="quant-practice-heading">Quant practice</h2>
+        {{ pick_list(quant_practice) }}
       </section>
     {% endif %}
   </aside>

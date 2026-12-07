@@ -171,7 +171,7 @@ def read_settings(conn):
     }
 
 
-DEFAULT_SETTINGS = {"starting_difficulty": "easy", "advanced_on": "0", "very_hard_on": "0", "reviews_on": "1",
+DEFAULT_SETTINGS = {"starting_difficulty": "easy", "advanced_on": "0", "quant_on": "0", "very_hard_on": "0", "reviews_on": "1",
                     "weekly_goal": "0", "hide_details": "0"}
 
 

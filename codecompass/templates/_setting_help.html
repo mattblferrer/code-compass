@@ -6,6 +6,8 @@
     Used until you have logged attempts; after that, your level follows your recent results.
   {%- elif key == "advanced_on" -%}
     Recommend problems from all advanced patterns, such as segment trees and flows. When off, an advanced pattern is still used if you mark it as a target, and your attempts on any pattern always count.
+  {%- elif key == "quant_on" -%}
+    Recommend probability, statistics, and brainteaser questions for quant interviews, in a list and at a level of their own. When off, a quant pattern is still used if you mark it as a target, and your attempts on any pattern always count.
   {%- elif key == "reviews_on" -%}
     Bring back problems you have attempted, at growing intervals, before new ones. When off, every recommendation is a new problem and nothing is shown as due; review dates are still kept, so turning this on again picks up where they are.
   {%- elif key == "very_hard_on" -%}
@@ -32,7 +34,7 @@
 {% set setting_groups = [
   ("Recommendations", "recommendations", [
     ("starting_difficulty", "Starting difficulty"), ("advanced_on", "Advanced patterns"),
-    ("reviews_on", "Review problems"), ("very_hard_on", "Very hard problems"), ("hide_details", "Hide details until solved"),
+    ("quant_on", "Quant patterns"), ("reviews_on", "Review problems"), ("very_hard_on", "Very hard problems"), ("hide_details", "Hide details until solved"),
     ("weekly_goal", "Weekly goal")]),
   ("Sites", "sites", [("sites", "Sites")]),
   ("Pattern goals", "pattern-goals", [("pattern_goals", "Pattern goals")]),

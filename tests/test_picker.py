@@ -29,6 +29,12 @@ CF = "https://codeforces.com/problemset/problem/1520/A"
     ("hackerrank", "hackerrank.com/challenges/sock-merchant", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
     ("hackerrank", "https://www.hackerrank.com/challenges/2d-array/problem?h_l=interview&playlist_slugs%5B%5D=arrays",
      "https://www.hackerrank.com/challenges/2d-array/problem"),
+    ("projecteuler", "42", "https://projecteuler.net/problem=42"),
+    ("projecteuler", "projecteuler.net/minimal=42", "https://projecteuler.net/problem=42"),
+    ("openquant", "Even-Before-Odd", "https://openquant.co/questions/even-before-odd"),
+    ("coldwell", "88", "https://puzzles.nigelcoldwell.co.uk/eightyeight.htm"),
+    ("coldwell", "eightynineWarmCoffee", "https://puzzles.nigelcoldwell.co.uk/eightynineWarmCoffee.htm"),
+    ("coldwell", "http://puzzles.nigelcoldwell.co.uk/one.htm", "https://puzzles.nigelcoldwell.co.uk/one.htm"),
     # A pasted link to another site is still understood.
     ("cses", "https://leetcode.com/problems/two-sum/", "https://leetcode.com/problems/two-sum/"),
 ])
@@ -40,6 +46,9 @@ def test_ids_and_links_become_stored_links(site, text, link):
     ("codeforces", "A1520"), ("cses", "12a"), ("leetcode", "two sum"), ("atcoder", "abc300"),
     ("hackerrank", "sock merchant"), ("hackerrank", "https://www.hackerrank.com/domains/algorithms"),
     ("hackerrank", "https://www.hackerrank.com/contests/abc/challenges/sock-merchant"),
+    ("projecteuler", "0"), ("projecteuler", "https://projecteuler.net/archives"), ("openquant", "odd flips"),
+    # A Coldwell hint page is not a puzzle, and neither is a page not named by a number.
+    ("coldwell", "https://puzzles.nigelcoldwell.co.uk/eightyeighthint.htm"), ("coldwell", "index"), ("coldwell", "100"),
     ("codeforces", ""), ("nowhere", "1"), ("codeforces", "https://example.com/1520/A"),
     # Digits int() refuses, though str.isdigit() passes them.
     ("cses", "²"), ("codeforces", "https://codeforces.com/problemset/problem/²/A"),
@@ -53,6 +62,9 @@ def test_short_ids():
     assert short_id(CF) == "Codeforces 1520A"
     assert short_id("https://cses.fi/problemset/task/1068") == "CSES 1068"
     assert short_id("https://www.hackerrank.com/challenges/sock-merchant/problem") == "HackerRank sock-merchant"
+    assert short_id("https://projecteuler.net/problem=42") == "Project Euler 42"
+    assert short_id("https://openquant.co/questions/odd-flips") == "OpenQuant odd-flips"
+    assert short_id("https://puzzles.nigelcoldwell.co.uk/eightynineWarmCoffee.htm") == "Nigel Coldwell 89"
     assert from_link("https://example.com/x") is None
 
 

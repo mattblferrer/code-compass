@@ -161,6 +161,32 @@ def test_atcoder_rows_join_the_reserve_by_solver_count(tmp_path):
                                          "difficulty": "easy"}]
 
 
+def test_project_euler_rows_come_after_every_other_site(monkeypatch):
+    from codecompass.core import constants as c
+    from codecompass.core.reserve import atcoder_rows, projecteuler_rows, projecteuler_unmapped
+    monkeypatch.setattr(c, "PROJECT_EULER_LEVEL_FLOORS", ((60, "very hard"), (35, "hard"), (15, "medium")))
+    source = [
+        {"link": "https://projecteuler.net/problem=3", "title": "Largest Prime Factor", "rating": "5",
+         "solvers": "500000", "patterns": "Number Theory"},
+        {"link": "https://projecteuler.net/problem=700", "title": "Eulercoin", "rating": "35",
+         "solvers": "6000", "patterns": "Number Theory; Math"},
+        {"link": "https://projecteuler.net/problem=900", "title": "Unmatched", "rating": "60", "solvers": "300",
+         "patterns": ""},
+    ]
+    atcoder = [{"link": "https://atcoder.jp/contests/abc300/tasks/abc300_d", "title": "AABCC", "rating": "1100",
+                "solvers": "6000", "patterns": "Number Theory"}]
+    result = {"problems": [problem(1, "A", "Popular", 800, ["greedy"])],
+              "problemStatistics": [{"contestId": 1, "index": "A", "solvedCount": 9000}]}
+    out = reserve_rows(result, ORDER, extra_rows=atcoder_rows(atcoder, ORDER) + projecteuler_rows(source, ORDER))
+    # Project Euler's far larger solver counts do not put it ahead of the other sites.
+    assert [r["title"] for r in out] == ["Popular", "AABCC", "Largest Prime Factor", "Eulercoin"]
+    assert out[3] == {"title": "Eulercoin", "link": "https://projecteuler.net/problem=700", "difficulty": "hard",
+                      "rating": 35, "source": "Project Euler", "patterns": "Math; Number Theory"}
+    assert out[2]["difficulty"] == "easy"
+    assert projecteuler_unmapped(source) == [{"title": "Unmatched", "link": "https://projecteuler.net/problem=900",
+                                              "difficulty": "very hard"}]
+
+
 def test_unmapped_rows_keep_what_the_reserve_cannot_hold():
     result = {"problems": [
         problem(1, "A", "In reserve", 800, ["greedy"]),
