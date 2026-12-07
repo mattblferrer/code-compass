@@ -124,6 +124,41 @@ def test_hint_reveal_and_lock(client, app):
     assert MESSAGES["outcome_hint"] in response.get_data(as_text=True)
 
 
+def test_hints_for_every_shown_problem_are_read_at_once(client, app):
+    """The dashboard checks all its problems' hints with one query, not one per problem (R-27)."""
+    from codecompass.state import Snapshot
+    from conftest import app_db
+
+    two_sum = pid(app, "Two Sum")
+    client.post(f"/problems/{two_sum}/hint", data={"next": "/"})
+    conn = app_db(app)
+    seen = []
+
+    class Counting:
+        """The connection, noting each query."""
+
+        def execute(self, sql, *args):
+            seen.append(sql)
+            return conn.execute(sql, *args)
+
+        def __getattr__(self, name):
+            return getattr(conn, name)
+
+        def __enter__(self):
+            return conn.__enter__()
+
+        def __exit__(self, *exc):
+            return conn.__exit__(*exc)
+
+    try:
+        items = Snapshot(Counting(), date.today().isoformat()).recommendations()
+        assert len(items) > 1
+        assert [item["hint"] is not None for item in items if item["problem"]["id"] == two_sum] == [True]
+        assert sum("hint_reveals" in sql for sql in seen) == 1
+    finally:
+        conn.close()
+
+
 def test_hint_redirect_stays_local(client, app):
     response = client.post(f"/problems/{pid(app, 'Two Sum')}/hint", data={"next": "https://evil.example"})
     assert response.headers["Location"] == "/"

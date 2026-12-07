@@ -15,7 +15,7 @@ from .core.siblings import choose_sibling
 from .core.sites import is_hidden
 from .core.streak import review_streak
 
-from .queries import CATALOG_VERSION, DEFAULT_SETTINGS, current_settings  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
+from .queries import CATALOG_VERSION, DEFAULT_SETTINGS, current_settings, unused_hints  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
 
 # The two kinds of problem, each with its own current level and recommendation list (R-62).
 CODING = "coding"
@@ -430,12 +430,15 @@ class Snapshot:
     def hint_eligible(self, problem_id):
         return hint_eligible(self.problem(problem_id)["patterns"], self.counts)
 
+    def _unused_hints(self):
+        """Ids of problems with a revealed, unused hint (R-27), read once for every problem shown."""
+        if self._revealed is None:
+            self._revealed = unused_hints(self.conn)
+        return self._revealed
+
     def hint(self, problem_id):
         """Hint text if one is revealed and unused (R-27), otherwise None."""
-        revealed = self.conn.execute(
-            "SELECT 1 FROM hint_reveals WHERE problem_id = ? AND used = 0 LIMIT 1", (problem_id,)
-        ).fetchone()
-        if not revealed:
+        if problem_id not in self._unused_hints():
             return None
         return [{"name": n, "description": self.pattern_info[n]["description"]}
                 for n in self.problem(problem_id)["patterns"]]
@@ -444,11 +447,8 @@ class Snapshot:
         """Whether this problem's patterns, difficulty, and review link stay hidden (R-61)."""
         if not self.hide_details:
             return False
-        if self._revealed is None:
-            self._revealed = {r["problem_id"] for r in self.conn.execute(
-                "SELECT DISTINCT problem_id FROM hint_reveals WHERE used = 0")}
         solved = is_solved([a["outcome"] for a in self.attempts if a["problem_id"] == problem_id])
-        return details_hidden(True, solved, problem_id in self._revealed)
+        return details_hidden(True, solved, problem_id in self._unused_hints())
 
     def problem_context(self, problem_id, editing=False):
         """What the log page shows beside the form for one problem, without loading every problem.
