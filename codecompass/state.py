@@ -158,10 +158,14 @@ class Snapshot:
         """Every problem by id, loaded on first use."""
         if self._all_problems is None:
             # The catalog and reserve come from the process's copy; custom problems, and those
-            # taken out of the catalog, from the database each time.
+            # taken out of the catalog, from the database each time. The catalog is read first: a
+            # catalog load between the reads then leaves a problem it takes out in both, where the
+            # other order would leave it in neither (tenth code review). One it adds between them
+            # is in neither, and problem() reads it when asked.
+            shared = _shared_problems(self.conn)
             own = _load_problems(
                 self.conn, f"WHERE {{column}} IN (SELECT id FROM problems WHERE NOT ({_shared_where(self.conn)}))")
-            loaded = dict(sorted({**_shared_problems(self.conn), **own}.items()))  # In id order, as before.
+            loaded = dict(sorted({**shared, **own}.items()))  # In id order, as before.
             loaded.update(self._known)  # Keep the dicts already handed out.
             self._all_problems = loaded
         return self._all_problems
@@ -176,12 +180,15 @@ class Snapshot:
         return self._tried
 
     def problem(self, problem_id):
-        """One problem, without loading them all."""
-        if self._all_problems is not None:
-            return self._all_problems.get(problem_id)
-        if problem_id not in self._known:
-            self._known.update(_load_problems(self.conn, "WHERE {column} = ?", (problem_id,)))
-        return self._known.get(problem_id)
+        """One problem, without loading them all. One missing from those loaded, such as a problem
+        the catalog gained while they were read, is read on its own."""
+        found = self._known if self._all_problems is None else self._all_problems
+        if problem_id not in found:
+            loaded = _load_problems(self.conn, "WHERE {column} = ?", (problem_id,))
+            self._known.update(loaded)
+            if self._all_problems is not None:
+                self._all_problems.update(loaded)
+        return found.get(problem_id)
 
     # --- Patterns ---
 

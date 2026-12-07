@@ -21,6 +21,7 @@ psycopg and psycopg_pool are imported only here, so local mode never needs them.
 import atexit
 import functools
 import hashlib
+import os
 import re
 import threading
 from pathlib import Path
@@ -134,7 +135,10 @@ class Cursor:
 
 # Each process keeps its database connections open in a pool, one per database URL, so a
 # request borrows one instead of opening its own (a network connection, TLS, and sign-in).
-POOL_MAX_SIZE = 5  # Connections one process holds at most; a request uses one.
+# Connections one process holds at most. A request holds one throughout, and a sync step holds
+# its one for up to SYNC_STEP_SECONDS while it waits on the sites, so this leaves room for page
+# requests beside several syncs (tenth code review). Unused ones close after POOL_MAX_IDLE.
+POOL_MAX_SIZE = 20
 POOL_MAX_IDLE = 60.0  # Seconds a connection may sit unused before the pool closes it.
 POOL_TIMEOUT = 15.0  # Seconds a request waits for a connection before failing.
 
@@ -175,6 +179,11 @@ def close_pools():
 
 # At exit, while the interpreter can still stop the pools' threads.
 atexit.register(close_pools)
+# Before a fork, as a server that loads the app and then starts workers does (gunicorn's
+# --preload): a worker must open its own connections, never share the parent's, or two
+# workers' queries, each for its own account, would run on one connection (R-52).
+if hasattr(os, "register_at_fork"):  # Not on Windows, which does not fork.
+    os.register_at_fork(before=close_pools)
 
 
 class Connection:

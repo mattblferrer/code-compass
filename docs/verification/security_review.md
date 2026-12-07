@@ -75,6 +75,34 @@ R-53 asks for a security review before anyone other than the author signs in to 
 | Return page | `_safe_next` | Pass. Only a path on this site, after sign-in, sign-up, or the new return after a session ends mid-form. |
 | Page output | The sign-in, password, and account templates | Pass. Names and usernames are escaped by Jinja. |
 
+## Review of the installable app and the database changes
+
+- **Date:** 2026-12-07
+- **Scope:** the commits from `a684990` to `5296286`, which the tenth code review in `code_review.md` also covers. That is the installable app (R-63), whose manifest, service worker, and offline page open without signing in; the ignored local files; the catalog and reserve kept in memory, which every account's requests now share, with the catalog's version and the trigger that changes it; hosted mode's connection pool, whose connections pass from one account's request to another's; and the backups' change.
+- **Method:** the AI read the changes, looking at what an outsider, a signed-in account, or one account's request left behind for the next could reach. Each suspected problem was confirmed in the code or on the installed libraries (`psycopg_pool` 3.3.3's handling of returned connections and its log messages). The author chose to fix both findings, which the code review found as well (its findings 1 and 3).
+- **Not covered:** the live deployment, as before.
+- **Tests:** 660 passing in local mode and 724 in hosted mode after the fixes. Two hosted tests cover the pool: a connection one account returns serves the next with its own search path, and a connection the server closed is replaced.
+
+### Findings
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| 1 | Low | Availability: each hosted process held at most 5 connections, and a sync step keeps one for up to 8 seconds, so a few accounts syncing at once could hold up everyone else's pages in that process for 15 seconds, then fail them. | The pool holds up to 20 (code review finding 1). |
+| 2 | Low | Under a server that forks its workers after loading the app, which the live site does not use, the workers would have shared the connection kept from the start, so two accounts' queries could have run on one connection (R-52). | Every pool is closed before a fork (code review finding 3). |
+
+### Checks that passed
+
+| Area | What was checked | Result |
+| --- | --- | --- |
+| Pages open without signing in | The manifest, the service worker, and the offline page | Pass. None reads the database or shows an account; the offline page links only to the dashboard, which asks for sign-in as before. |
+| Service worker | What it caches and which requests it answers | Pass. It keeps only the app's own static files and the offline page, never a page with someone's data, which is still sent "no-store". It handles only GET requests to the site itself, and serves pages from the network, falling back to the offline page. The content policy allows it (`default-src 'self'`). |
+| Shared catalog in memory | `_shared_problems`, `_shared_where` | Pass. It holds only shared rows (no owner), read with the same filter for every account; each account's custom problems are read on every request through its own view. A new catalog version can come only from loading the catalog, since shared rows change only with `codecompass.catalog` on. |
+| Shared problem dicts | Every use of the problems a request reads | Pass. Nothing changes them, so nothing one request adds can show in another's. A test checks that the kept copy is unchanged after requests. |
+| Pooled connections between accounts | `pg.Connection`, `close` | Pass. Every borrowed connection has its search path set before its first query, outside any transaction so no rollback undoes it. A connection is rolled back before it is returned. Nothing else is set for a session: other settings are `SET LOCAL`, the code makes no temporary tables, and the client-side cursors prepare no statements. The catalog's advisory lock is released in a `finally`. |
+| Pool logs | `psycopg_pool` 3.3.3's warnings | Pass. They name the host, user, and database, never the password. |
+| Backups | `export_account` | Pass. The catalog version is left out and its bytes zeroed, so a backup holds only the account's data. |
+| Ignored files | `.gitignore` | Pass. Environment files, local Claude Code settings, and databases are ignored; no tracked file is affected. |
+
 ## Accepted risks
 
 - **A very long first sync** (a username with tens of thousands of submissions) holds a site's turns for minutes, and other accounts' syncs wait. Acceptable at 50 accounts; the per-account sync start limit bounds it.

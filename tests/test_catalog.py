@@ -255,3 +255,53 @@ def test_requests_leave_the_kept_catalog_unchanged(client, app):
         assert len(fresh) == 4
     finally:
         conn.close()
+
+
+def test_a_catalog_load_between_the_two_reads_loses_no_problem(client, app, tmp_path, monkeypatch):
+    """Tenth code review, finding 2: the problems are read in two parts, the kept catalog and the
+    rest. A load between them that takes a problem out of the catalog must not leave it in neither."""
+    from codecompass import state
+    from codecompass.db import open_db
+    from conftest import TEST_CATALOG
+
+    conn = app_db(app)
+    parens = conn.execute("SELECT id FROM problems WHERE title = 'Valid Parentheses'").fetchone()["id"]
+    client.post(f"/problems/{parens}/notes", data={"note": "kept"})  # A note keeps it once out of the catalog.
+    smaller = tmp_path / "smaller.csv"
+    write_catalog(smaller, [row for row in TEST_CATALOG if row[0] != "Valid Parentheses"])
+    snap = state.Snapshot(conn, TODAY)
+    monkeypatch.setattr(state, "_shared", {})
+    real, reads = state._load_problems, []
+
+    def read_then_load(*args):
+        rows = real(*args)
+        reads.append(rows)
+        if len(reads) == 1:
+            loader = open_db(app.config)
+            try:
+                catalog.load(loader, app.config["PATTERNS_PATH"], smaller)
+            finally:
+                loader.close()
+        return rows
+
+    monkeypatch.setattr(state, "_load_problems", read_then_load)
+    try:
+        assert parens in snap.problems
+    finally:
+        conn.close()
+
+
+def test_a_problem_missing_from_those_loaded_is_read_on_its_own(client, app):
+    """A problem the database gained after the request read them all is still found."""
+    from codecompass import state
+
+    conn = app_db(app)
+    try:
+        snap = state.Snapshot(conn, TODAY)
+        assert snap.problems
+        client.post("/problems/new", data={"title": "Later", "link": "https://example.com/later",
+                                           "difficulty": "easy", "patterns": "Stack"})
+        later = conn.execute("SELECT id FROM problems WHERE title = 'Later'").fetchone()["id"]
+        assert snap.problem(later)["title"] == "Later"
+    finally:
+        conn.close()
