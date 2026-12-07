@@ -8,13 +8,13 @@ from urllib.parse import urlparse
 from .problem_refs import SITES, from_link
 
 # Sites with catalog or reserve problems, in the order the settings page lists them.
-FILTER_SITES = ("leetcode", "codeforces", "cses", "atcoder")
+FILTER_SITES = ("leetcode", "codeforces", "cses", "atcoder", "hackerrank")
 KINDS = ("core", "advanced")
 
 
 def site_label(link):
-    """Where a problem is from, for lists: "LeetCode", "Codeforces", "CSES", or "AtCoder";
-    another site's address, such as "hackerrank.com"; or "Custom" without a link."""
+    """Where a problem is from, for lists: "LeetCode", "Codeforces", "CSES", "AtCoder", or
+    "HackerRank"; another site's address, such as "geeksforgeeks.org"; or "Custom" without a link."""
     if not link:
         return "Custom"
     found = from_link(link)

@@ -1,4 +1,9 @@
 """The settings page: starting difficulty, switches, pattern goals, and the site filter (R-13, R-32, R-36)."""
+import os
+import sqlite3
+
+import pytest
+
 from codecompass import queries
 from codecompass.core.sites import FILTER_SITES, KINDS, is_hidden, problem_kind
 from codecompass.db import get_db
@@ -78,6 +83,9 @@ def test_problem_kind_and_hidden_sites():
     assert problem_kind(["Stack", "Segment Tree and Fenwick Tree"], advanced) == "advanced"
     hidden = {("cses", "core")}
     assert is_hidden("https://cses.fi/problemset/task/1068", ["Stack"], advanced, hidden)
+    hackerrank = "https://www.hackerrank.com/challenges/balanced-brackets/problem"
+    assert is_hidden(hackerrank, ["Stack"], advanced, {("hackerrank", "core")})
+    assert not is_hidden(hackerrank, ["Stack"], advanced, hidden)
     assert not is_hidden("https://cses.fi/problemset/task/1648", ["Segment Tree and Fenwick Tree"], advanced, hidden)
     assert not is_hidden("https://leetcode.com/problems/two-sum/", ["Stack"], advanced, hidden)
     # Links to other sites, and problems without a link, are never hidden.
@@ -201,3 +209,49 @@ def test_forms_take_their_limits_from_the_constants(client, monkeypatch):
     assert 'name="weekly_goal" min="0" max="50"' in client.get("/settings").get_data(as_text=True)
     interviews = client.get("/interviews").get_data(as_text=True)
     assert 'name="daily_target" min="1" max="7"' in interviews and 'value="2"' in interviews
+
+
+# --- Older databases gain HackerRank's switches ---
+
+@pytest.mark.skipif(bool(os.environ.get("CODECOMPASS_TEST_PG")), reason="SQLite only")
+def test_an_older_sqlite_database_accepts_a_hidden_hackerrank(tmp_path):
+    from codecompass.db import init_db
+
+    path = str(tmp_path / "old.sqlite")
+    old = sqlite3.connect(path)
+    old.execute("""CREATE TABLE hidden_sites (
+        site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder')),
+        category TEXT NOT NULL CHECK (category IN ('core', 'advanced')),
+        PRIMARY KEY (site, category))""")
+    old.execute("INSERT INTO hidden_sites VALUES ('cses', 'core')")
+    old.commit()
+    old.close()
+    init_db(path)
+    init_db(path)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO hidden_sites VALUES ('hackerrank', 'advanced')")
+    assert sorted(conn.execute("SELECT site, category FROM hidden_sites")) == [
+        ("cses", "core"), ("hackerrank", "advanced")]
+    conn.close()
+
+
+@pytest.mark.hosted_only
+def test_an_older_account_schema_accepts_a_hidden_hackerrank(app):
+    from codecompass import pg
+
+    with app.app_context():
+        conn = get_db()
+        schema = conn.execute("SELECT current_schema() AS s").fetchone()["s"]
+        with conn:
+            conn.execute("ALTER TABLE hidden_sites DROP CONSTRAINT hidden_sites_site_check")
+            conn.execute("""ALTER TABLE hidden_sites ADD CONSTRAINT hidden_sites_site_check CHECK (site IN
+                            ('leetcode', 'codeforces', 'cses', 'atcoder'))""")
+            conn.execute("DELETE FROM app_meta WHERE key = 'pg_schema'")
+        pg._ready.clear()
+        user_id = int(schema[1:])
+        pg.ensure_user_schema(conn, user_id)
+        pg._ready.clear()
+        pg.ensure_user_schema(conn, user_id)  # Safe to run again.
+        with conn:
+            conn.execute("INSERT INTO hidden_sites (site, category) VALUES ('hackerrank', 'core')")
+        assert conn.execute("SELECT 1 FROM hidden_sites WHERE site = 'hackerrank'").fetchone()

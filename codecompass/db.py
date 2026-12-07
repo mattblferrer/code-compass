@@ -74,6 +74,7 @@ WIDENED_CHECKS = [
     ("settings", "reviews_on"),
     ("settings", "weekly_goal"),
     ("settings", "hide_details"),
+    ("hidden_sites", "hackerrank"),
 ]
 
 

@@ -284,6 +284,7 @@ The catalog is built once, before release, from these sources. A problem is iden
 | 9 | AtCoder Library Practice Contest | Every problem | 12 |
 | 10 | AtCoder Typical 90 | Every problem | 90 |
 | 11 | AtCoder Beginner Contest | Picked per level (see below) | 171 |
+| 12 | HackerRank Interview Preparation Kit | Every problem (see below) | 69 on 2026-12-07 |
 
 The five LeetCode lists give 515 unique problems. The 20 that any list marks as needing LeetCode Premium are left out, because the user could not open them, leaving 495. The 495 include NeetCode All's 30 JavaScript exercises, which are tagged with the advanced JavaScript pattern, so they appear only for users who turn it on. The lists are read from where they are published (NeetCode's and Sean Prashad's data files on GitHub, the Grind 169 site, and cses.fi), never from LeetCode itself (R-03). LeetCode's own Top Interview 150 and LeetCode 75 are not used for the same reason.
 
@@ -312,6 +313,10 @@ AtCoder has no tags, so every AtCoder entry's patterns come from a source that n
 - **Curated sets.** The Educational DP Contest, the AtCoder Library Practice Contest, and Typical 90 are each built around one technique per problem, so their patterns come from the problem itself or, for Typical 90, the set's sample solution. They have no difficulty estimate, so their levels come from elsewhere: Typical 90 by the author's star rating (★2 easy, ★3 to ★4 medium, ★5 to ★6 hard, ★7 very hard), and the other two by the number of AtCoder users who solved the problem (20,000 or more easy, 5,000 to 19,999 medium, 1,500 to 4,999 hard, fewer otherwise very hard). As with CSES, a problem that would be very hard but has only core patterns is labeled hard.
 - **Beginner Contest picks.** From contests ABC 212 and later (the current format), take problems with a usable difficulty estimate, sort each level by the number of users who solved them, and take the 50 most solved per level. Patterns are read from each problem's official editorial. A very hard problem is taken only if its patterns include an advanced one, so core-only very hard problems are skipped in favor of the next. On 2026-11-10 this gave 34 easy and 37 medium problems (all of the usable ones, since most A and B problems have no estimate or an experimental one), 50 hard, and 50 very hard.
 
+### HackerRank problems
+
+The Interview Preparation Kit is read from its 14 topic pages on hackerrank.com (`/interview/interview-preparation-kit/<topic>/challenges`), which HackerRank's `robots.txt` allows. Its list data under `/rest/` is disallowed, so it is not used. Every problem in the kit is taken (69 on 2026-12-07). The kit's topic is only a starting point for a problem's patterns. Levels keep HackerRank's labels, as for other sites (see Difficulty levels), and the one problem labeled Advanced, Reverse Shuffle Merge, is hard. Links are stored in the form in `docs/data_model.md`, without the kit's query string.
+
 ### Reserve (R-37)
 
 Besides the reviewed catalog, the app keeps an unreviewed reserve of Codeforces and AtCoder problems. The Codeforces part is built automatically from the same `problemset.problems` response with `flask --app codecompass build-reserve`. It lets the user log any of these problems without typing their details, and it supplies new problems and siblings when the catalog runs out for a pattern.
@@ -329,9 +334,9 @@ Besides the reviewed catalog, the app keeps an unreviewed reserve of Codeforces 
 
 Entries are drafted by AI from the source's title, link, difficulty or rating, and tags, then reviewed by the author (R-01). No problem statement is copied. A Codeforces problem's patterns start from its tags as mapped in `docs/patterns.md`, and the reviewer decides any that come from broad tags.
 
-Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, and Codeforces against the editorials in the open-r1/codeforces dataset. Each changed entry's note in `review/catalog_review.csv` names its source.
+Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, Codeforces against the editorials in the open-r1/codeforces dataset, and HackerRank against the accepted solutions in the TechnoBlogger14o3/HackerRank-Interview-Preparation-Kit-Solutions repository (Poisonous Plants, which it lacks, against anishLearnsToCode/hackerrank-data-structures). Each changed entry's note in `review/catalog_review.csv` names its source.
 
-The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited.
+The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank entries, added on 2026-12-07, have an empty `reviewed` date until the author reviews them.
 
 When there is reasonable doubt that a Codeforces tag fits the problem, such as a pattern that comes from a tag pair or from a tag Codeforces applies loosely (`divide and conquer` matched its editorial in about half of the problems checked), the tag is checked against the problem's editorial if one is available, and otherwise against readily available accepted solutions (for example, the open-r1/codeforces-submissions dataset). The pattern is kept, changed, or removed to match. If neither is available, the tags stay and the entry is marked as unverified in the review file.
 
@@ -409,7 +414,7 @@ Sources:
 
 ## Site filter (R-36)
 
-In settings, each site with catalog problems (LeetCode, Codeforces, CSES, and AtCoder) has two switches: one for core problems and one for advanced problems. The Codeforces and AtCoder switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem.
+In settings, each site with catalog problems (LeetCode, Codeforces, CSES, AtCoder, and HackerRank) has two switches: one for core problems and one for advanced problems. The Codeforces and AtCoder switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem.
 
 While a switch is off, that site's problems of that kind:
 

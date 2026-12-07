@@ -136,7 +136,8 @@ def test_site_label():
     assert site_label("https://codeforces.com/problemset/problem/4/A") == "Codeforces"
     assert site_label("https://atcoder.jp/contests/abc300/tasks/abc300_a") == "AtCoder"
     assert site_label("https://cses.fi/problemset/task/1068") == "CSES"
-    assert site_label("https://www.hackerrank.com/challenges/x") == "hackerrank.com"
+    assert site_label("https://www.hackerrank.com/challenges/x") == "HackerRank"
+    assert site_label("https://www.geeksforgeeks.org/problems/x") == "geeksforgeeks.org"
     assert site_label(None) == "Custom" and site_label("") == "Custom"
 
 

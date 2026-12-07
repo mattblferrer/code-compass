@@ -24,6 +24,11 @@ CF = "https://codeforces.com/problemset/problem/1520/A"
     ("leetcode", "Two-Sum", "https://leetcode.com/problems/two-sum/"),
     ("leetcode", "https://leetcode.com/problems/two-sum/description/", "https://leetcode.com/problems/two-sum/"),
     ("atcoder", "abc300_a", "https://atcoder.jp/contests/abc300/tasks/abc300_a"),
+    ("hackerrank", "Sock-Merchant", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
+    ("hackerrank", "https://www.hackerrank.com/challenges/sock-merchant/problem?isFullScreen=true", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
+    ("hackerrank", "hackerrank.com/challenges/sock-merchant", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
+    ("hackerrank", "https://www.hackerrank.com/challenges/2d-array/problem?h_l=interview&playlist_slugs%5B%5D=arrays",
+     "https://www.hackerrank.com/challenges/2d-array/problem"),
     # A pasted link to another site is still understood.
     ("cses", "https://leetcode.com/problems/two-sum/", "https://leetcode.com/problems/two-sum/"),
 ])
@@ -33,6 +38,8 @@ def test_ids_and_links_become_stored_links(site, text, link):
 
 @pytest.mark.parametrize("site, text", [
     ("codeforces", "A1520"), ("cses", "12a"), ("leetcode", "two sum"), ("atcoder", "abc300"),
+    ("hackerrank", "sock merchant"), ("hackerrank", "https://www.hackerrank.com/domains/algorithms"),
+    ("hackerrank", "https://www.hackerrank.com/contests/abc/challenges/sock-merchant"),
     ("codeforces", ""), ("nowhere", "1"), ("codeforces", "https://example.com/1520/A"),
     # Digits int() refuses, though str.isdigit() passes them.
     ("cses", "²"), ("codeforces", "https://codeforces.com/problemset/problem/²/A"),
@@ -45,6 +52,7 @@ def test_bad_ids_are_rejected(site, text):
 def test_short_ids():
     assert short_id(CF) == "Codeforces 1520A"
     assert short_id("https://cses.fi/problemset/task/1068") == "CSES 1068"
+    assert short_id("https://www.hackerrank.com/challenges/sock-merchant/problem") == "HackerRank sock-merchant"
     assert from_link("https://example.com/x") is None
 
 

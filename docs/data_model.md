@@ -44,6 +44,7 @@ Links to these sites are stored in one form, so a problem can be found by its ID
 | Codeforces | `https://codeforces.com/problemset/problem/<contest>/<index>` |
 | CSES | `https://cses.fi/problemset/task/<number>` |
 | AtCoder | `https://atcoder.jp/contests/<contest>/tasks/<task>` |
+| HackerRank | `https://www.hackerrank.com/challenges/<slug>/problem` |
 
 Ratings use each site's own scale, so they are only comparable within one source. AtCoder values come from an unofficial estimate and can be negative. A rating is used only to set `difficulty`, by the rule in `docs/rules.md`. No other rule reads it.
 

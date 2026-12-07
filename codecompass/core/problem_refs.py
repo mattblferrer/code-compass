@@ -11,6 +11,7 @@ SITES = {
     "codeforces": "Codeforces",
     "cses": "CSES",
     "atcoder": "AtCoder",
+    "hackerrank": "HackerRank",
 }
 
 # What the ID field expects for each site, shown next to it.
@@ -19,6 +20,7 @@ ID_HINTS = {
     "codeforces": "contest and letter, such as 1520A",
     "cses": "the task number, such as 1068",
     "atcoder": "the task ID, such as abc300_a",
+    "hackerrank": "the name in the link, such as sock-merchant",
 }
 
 # A whole number in ASCII digits, short enough for a database integer. str.isdigit() also
@@ -45,6 +47,10 @@ def cses_link(task):
 
 def leetcode_link(slug):
     return f"https://leetcode.com/problems/{slug}/"
+
+
+def hackerrank_link(slug):
+    return f"https://www.hackerrank.com/challenges/{slug}/problem"
 
 
 # Contests whose tasks can also appear in another contest under their own ID, such as
@@ -89,6 +95,10 @@ def from_link(text):
     elif host == "atcoder.jp":
         if len(parts) >= 4 and parts[0] == "contests" and parts[2] == "tasks":
             return "atcoder", atcoder_link(parts[1].lower(), parts[3].lower())
+    elif host == "hackerrank.com":
+        # Practice problems only: /challenges/<slug>, with or without /problem or a query.
+        if len(parts) >= 2 and parts[0] == "challenges" and _SLUG.match(parts[1].lower()):
+            return "hackerrank", hackerrank_link(parts[1].lower())
     return None
 
 
@@ -103,6 +113,8 @@ def short_id(link):
         return f"Codeforces {parts[-2]}{parts[-1]}"
     if site == "atcoder":
         return f"AtCoder {parts[-1]}"
+    if site == "hackerrank":
+        return f"HackerRank {parts[-2]}"
     return f"{SITES[site]} {parts[-1]}"
 
 
@@ -128,4 +140,7 @@ def from_id(site, text):
     if site == "atcoder":
         match = _ATCODER_TASK.match(text.lower())
         return atcoder_link(match.group(1), text.lower()) if match else None
+    if site == "hackerrank":
+        slug = text.lower()
+        return hackerrank_link(slug) if _SLUG.match(slug) else None
     return None

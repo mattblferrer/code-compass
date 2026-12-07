@@ -62,10 +62,22 @@ CREATE TABLE IF NOT EXISTS interview_patterns (
 );
 
 CREATE TABLE IF NOT EXISTS hidden_sites (
-    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder')),
+    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder', 'hackerrank')),
     category TEXT NOT NULL CHECK (category IN ('core', 'advanced')),
     PRIMARY KEY (site, category)
 );
+
+-- An account made before a site was added keeps the older site list; replace it.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
+                   WHERE c.conname = 'hidden_sites_site_check' AND n.nspname = current_schema()
+                     AND pg_get_constraintdef(c.oid) LIKE '%hackerrank%') THEN
+        ALTER TABLE hidden_sites DROP CONSTRAINT IF EXISTS hidden_sites_site_check;
+        ALTER TABLE hidden_sites ADD CONSTRAINT hidden_sites_site_check
+            CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder', 'hackerrank'));
+    END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS pattern_preferences (
     pattern_id BIGINT PRIMARY KEY REFERENCES public.patterns (id),

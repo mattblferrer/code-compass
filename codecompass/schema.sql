@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS interview_patterns (
 );
 
 CREATE TABLE IF NOT EXISTS hidden_sites (
-    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder')),
+    site TEXT NOT NULL CHECK (site IN ('leetcode', 'codeforces', 'cses', 'atcoder', 'hackerrank')),
     category TEXT NOT NULL CHECK (category IN ('core', 'advanced')),
     PRIMARY KEY (site, category)
 );
