@@ -176,7 +176,7 @@ flask --app codecompass run</code></pre>
   </section>
 
   <div class="board">
-    <div class="next-column" data-sticky>
+    <div class="next-column" data-scroll>
     <section id="next-panel" class="panel lead" aria-labelledby="next-heading">
       <h2 id="next-heading">Practice next</h2>
       {% if recommendations %}
@@ -198,7 +198,7 @@ flask --app codecompass run</code></pre>
     {% endif %}
     </div>
 
-    <section class="panel" aria-labelledby="patterns-heading">
+    <section class="panel" aria-labelledby="patterns-heading" data-scroll>
       <h2 id="patterns-heading">Patterns <small>darker is stronger; change over 14 days</small></h2>
       <div class="bands" aria-hidden="true">
         <span class="band-weak" style="--share: {{ weak|length / total * 100 }}%"></span>

@@ -787,11 +787,15 @@ tr:last-child td {
     align-items: start;
   }
 
-  /* Practice next stays in view while the pattern map scrolls. js/sticky_column.js moves it
-     up when it is taller than the window, so its end can still be reached. */
-  .next-column {
+  /* Practice next and the pattern map each scroll on their own, within the window below the
+     header, so scrolling one leaves the other where it is. Reaching either end does not pass
+     the scroll on to the page. js/sticky_column.js fits them to the header's real height. */
+  .board > [data-scroll] {
     position: sticky;
     top: calc(var(--header-height) + 1rem);
+    max-height: calc(100vh - var(--header-height) - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
