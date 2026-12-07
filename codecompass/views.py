@@ -19,14 +19,14 @@ from .core import companies as presets
 from .core import filters, ordering, progress
 from .core.dates import countdown, days_between, friendly_date, full_date, short_date
 from .core.mastery import expected_level_index
-from .core.plan import joined_patterns, prep_plan
+from .core.plan import joined_patterns, merged_plan, prep_plan
 from .core.timing import median_times
 from .core.reasons import details_hidden
 from .core.recommend import active_interview
 from .core.reviews import ics, review_attempt_ids, schedules
 from .core.resources import AUDIENCES
 from .core.sites import FILTER_SITES, KINDS, site_label
-from .state import QUANT, Snapshot
+from .state import CODING, QUANT, Snapshot
 from .core import constants as c
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
 from .core.validation import (
@@ -1019,8 +1019,11 @@ def interview_plan(interview_id):
     interview = queries.get_interview(conn, interview_id) or abort(404)
     snap = Snapshot(conn, today())
     scores = {name: s["score"] for name, s in snap.scores.items()}
-    patterns = snap.plan_patterns(interview["date"])  # Shared with interviews on the same date.
-    days = prep_plan(snap.today, interview["date"], patterns)
+    # Shared with interviews on the same date; coding and quant patterns each have their own
+    # rotation, so each day can name both (R-62).
+    plans = [snap.plan_patterns(interview["date"], kind) for kind in (CODING, QUANT)]
+    patterns = [name for plan in plans for name in plan]
+    days = merged_plan(*(prep_plan(snap.today, interview["date"], plan) for plan in plans))
     solved = progress.day_totals(snap.attempts)
     target = interview["daily_target"] or c.PLAN_DAILY_DEFAULT
     for day in days:

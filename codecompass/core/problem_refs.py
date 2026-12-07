@@ -4,7 +4,7 @@ Links are stored in one form per site (docs/data_model.md), so a problem can be
 found by link however the user typed it. Nothing here contacts a site.
 """
 import re
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 SITES = {
     "leetcode": "LeetCode",
@@ -40,6 +40,8 @@ def is_whole(text):
 
 _CF_ID = re.compile(r"^(\d+)\s*[/_\- ]?\s*([A-Za-z]\d?)$")
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# OpenQuant's question names can hold an apostrophe, such as deconstructed-rubik's-cube.
+_OPENQUANT_SLUG = re.compile(r"^[a-z0-9]+(?:[-'][a-z0-9]+)*$")
 _ATCODER_TASK = re.compile(r"^([a-z0-9_]+)_([a-z0-9]+)$")
 
 
@@ -67,17 +69,20 @@ def openquant_link(slug):
     return f"https://openquant.co/questions/{slug}"
 
 
+COLDWELL_PREFIX = "https://puzzles.nigelcoldwell.co.uk/"
+
+
 def coldwell_link(page):
-    return f"https://puzzles.nigelcoldwell.co.uk/{page}.htm"
+    return f"{COLDWELL_PREFIX}{page}.htm"
 
 
 # Nigel Coldwell's puzzle pages are named by the puzzle's number in words, such as
 # "eightyeight", sometimes with a name after it, such as "eightynineWarmCoffee". Hint pages
-# end in "hint" and are not puzzles.
+# end in "hint" and are not puzzles. Case is ignored, as on the site's own server.
 _ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
          "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
 _TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
-_COLDWELL_PAGE = re.compile(r"^([a-z]+?)([A-Z][A-Za-z]*)?$")
+_COLDWELL_PAGE = re.compile(r"^[A-Za-z]+$")
 
 
 def _number_words(number):
@@ -90,9 +95,17 @@ _WORD_NUMBERS = {_number_words(n): n for n in range(1, 100)}
 
 
 def coldwell_number(page):
-    """The puzzle number a Coldwell page name starts with, or None."""
-    match = _COLDWELL_PAGE.match(page)
-    return _WORD_NUMBERS.get(match.group(1)) if match else None
+    """The puzzle number a Coldwell page name starts with, ignoring case, or None. The longest
+    number word wins, so "seventeen" is 17, not 7."""
+    if not _COLDWELL_PAGE.match(page or ""):
+        return None
+    lower = page.lower()
+    found = [word for word in _WORD_NUMBERS if lower.startswith(word)]
+    return _WORD_NUMBERS[max(found, key=len)] if found else None
+
+
+def is_coldwell_link(link):
+    return (link or "").startswith(COLDWELL_PREFIX) and link.endswith(".htm")
 
 
 # Contests whose tasks can also appear in another contest under their own ID, such as
@@ -148,8 +161,9 @@ def from_link(text):
             if key in ("problem", "minimal") and is_whole(number) and int(number) > 0:
                 return "projecteuler", projecteuler_link(number)
     elif host == "openquant.co":
-        if len(parts) >= 2 and parts[0] == "questions" and _SLUG.match(parts[1].lower()):
-            return "openquant", openquant_link(parts[1].lower())
+        slug = unquote(parts[1]).lower() if len(parts) >= 2 else ""
+        if parts[:1] == ["questions"] and _OPENQUANT_SLUG.match(slug):
+            return "openquant", openquant_link(slug)
     elif host == "puzzles.nigelcoldwell.co.uk":
         if len(parts) == 1 and parts[0].endswith(".htm"):
             page = parts[0][:-4]
@@ -206,8 +220,8 @@ def from_id(site, text):
     if site == "projecteuler":
         return projecteuler_link(text) if is_whole(text) and int(text) > 0 else None
     if site == "openquant":
-        slug = text.lower()
-        return openquant_link(slug) if _SLUG.match(slug) else None
+        slug = unquote(text).lower()
+        return openquant_link(slug) if _OPENQUANT_SLUG.match(slug) else None
     if site == "coldwell":
         if is_whole(text) and 0 < int(text) < 100:
             return coldwell_link(_number_words(int(text)))

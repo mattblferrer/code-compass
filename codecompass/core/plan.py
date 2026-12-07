@@ -59,6 +59,17 @@ def prep_plan(today, interview_date, patterns, per_day=c.PLAN_PATTERNS_PER_DAY):
     return plan
 
 
+def merged_plan(*plans):
+    """Day-by-day plans for the same interview, one per kind of pattern (R-62), as one plan:
+    each day names the patterns of every plan for that date, in the order given."""
+    days = {}
+    for plan in plans:
+        for day in plan:
+            merged = days.setdefault(day["date"], {"date": day["date"], "patterns": [], "mixed": day["mixed"]})
+            merged["patterns"] += day["patterns"]
+    return [days[date] for date in sorted(days)]
+
+
 def today_patterns(today, interview_date, patterns, per_day=c.PLAN_PATTERNS_PER_DAY):
     """Today's patterns in the plan, which supply new problems near the interview (R-15).
 

@@ -7,8 +7,10 @@ from datetime import date, timedelta
 import pytest
 
 from codecompass.core import constants as c
-from codecompass.core.sites import FILTER_SITES, KINDS, is_hidden
+from codecompass.core.sites import FILTER_SITES, KINDS, is_hidden, site_label
 from codecompass.db import get_db
+from codecompass.picker import find_by_ref
+from codecompass.state import Snapshot
 
 ALL_SHOWN = {f"show:{site}:{kind}": "1" for site in FILTER_SITES for kind in KINDS}
 
@@ -22,6 +24,10 @@ QUANT_CATALOG = [
     ["Race to Ace", "https://openquant.co/questions/race-to-ace", "medium", "", "OpenQuant",
      "Expected Value and Linearity; Counting and Symmetry"],
     ["Pirate Loot", "https://openquant.co/questions/pirate-loot", "easy", "", "OpenQuant", "Game Strategy"],
+    ["Deconstructed Rubik's Cube", "https://openquant.co/questions/deconstructed-rubik's-cube", "hard", "", "OpenQuant",
+     "Geometric Probability"],
+    ["Warm Coffee", "https://puzzles.nigelcoldwell.co.uk/eightynineWarmCoffee.htm", "hard", "",
+     "Nigel Coldwell's quant puzzles", "Logic and Brainteasers"],
 ]
 QUANT_TITLES = ("Even Before Odd", "Odd Flips", "Same Birthday", "Race to Ace", "Pirate Loot")
 
@@ -110,6 +116,58 @@ def test_the_switch_is_saved_and_shown(client, app):
         assert get_db().execute("SELECT value FROM settings WHERE key = 'quant_on'").fetchone()["value"] == "1"
     save(client)
     assert 'name="quant_on" value="1" checked' not in client.get("/settings").get_data(as_text=True)
+
+
+def test_an_interview_without_patterns_keeps_guiding_the_coding_list(client, app):
+    """Code review 9, finding 1: unscored quant patterns sort before scored or mastered coding
+    ones, so one plan for both kinds could hold only quant patterns and leave the coding list
+    without the interview's focus. Each kind now has its own plan (R-44, R-62)."""
+    with app.app_context():
+        coding = [r["name"] for r in get_db().execute("SELECT name FROM patterns WHERE category != 'quant'")]
+    save(client, quant_on="1", **{f"pref:{name}": "mastered" for name in coding})
+    assert client.post("/interviews", data={"company": "Acme", "date": ago(-5),
+                                            "target_difficulty": ""}).status_code == 302
+    with app.app_context():
+        snap = Snapshot(get_db(), date.today().isoformat())
+    plan = snap.interview["plan"]
+    assert any(name not in snap.quant for name in plan) and any(name in snap.quant for name in plan)
+    interview_id = snap.interviews[0]["id"]
+    page = client.get(f"/interviews/{interview_id}/plan").get_data(as_text=True)
+    assert "Arrays and Hashing" in page and "Counting and Symmetry" in page
+
+
+def test_an_interview_with_only_quant_patterns_leaves_the_coding_list_alone(client, app):
+    save(client, quant_on="1")
+    client.post("/interviews", data={"company": "Acme", "date": ago(-5), "target_difficulty": "",
+                                     "patterns": ["Game Strategy"]})
+    with app.app_context():
+        snap = Snapshot(get_db(), date.today().isoformat())
+    assert snap.interview["plan"] == ["Game Strategy"]
+
+
+def test_quant_sites_are_found_by_number_case_and_apostrophe(app):
+    """Code review 9, findings 2, 3, and 6."""
+    cases = [("coldwell", "89", "Warm Coffee"), ("coldwell", "EightyNine", "Warm Coffee"),
+             ("coldwell", "https://puzzles.nigelcoldwell.co.uk/EightyNineWarmCoffee.htm", "Warm Coffee"),
+             ("openquant", "deconstructed-rubik's-cube", "Deconstructed Rubik's Cube"),
+             ("openquant", "https://openquant.co/questions/deconstructed-rubik%27s-cube", "Deconstructed Rubik's Cube"),
+             ("openquant", "Deconstructed-Rubik%27s-Cube", "Deconstructed Rubik's Cube")]
+    with app.app_context():
+        for site, ref, title in cases:
+            found = find_by_ref(get_db(), site, ref)
+            assert found["row"] and found["row"]["title"] == title, (site, ref)
+        assert find_by_ref(get_db(), "coldwell", "88")["row"] is None
+    assert site_label("https://openquant.co/questions/deconstructed-rubik's-cube") == "OpenQuant"
+
+
+def test_undoing_not_now_refreshes_the_quant_list(client, app):
+    """Code review 9, finding 5."""
+    save(client, quant_on="1")
+    with app.app_context():
+        problem = get_db().execute("SELECT id FROM problems WHERE title = 'Pirate Loot'").fetchone()["id"]
+    html = client.post(f"/problems/{problem}/not-now", follow_redirects=True).get_data(as_text=True)
+    undo = html.split('action="/not-now/undo"', 1)[1].split(">", 1)[0]
+    assert 'data-swap="#today, #next-panel, #quant-panel, #messages"' in undo
 
 
 def test_quant_patterns_can_be_chosen_for_an_interview_and_a_custom_problem(client):

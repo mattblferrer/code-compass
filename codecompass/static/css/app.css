@@ -788,14 +788,14 @@ tr:last-child td {
   }
 
   /* Practice next and the pattern map each scroll on their own, within the window below the
-     header, so scrolling one leaves the other where it is. Reaching either end does not pass
-     the scroll on to the page. js/sticky_column.js fits them to the header's real height. */
+     header, so scrolling one leaves the other where it is. At a column's end the scroll passes
+     on to the page, so a column whose bottom is still below the window can be brought into
+     view. js/sticky_column.js fits them to the header's real height. */
   .board > [data-scroll] {
     position: sticky;
     top: calc(var(--header-height) + 1rem);
     max-height: calc(100vh - var(--header-height) - 2rem);
     overflow-y: auto;
-    overscroll-behavior: contain;
     /* A thin bar, shown only while the pointer or focus is in the column, so it stays out of
        the way but still shows there is more and can be dragged. */
     scrollbar-width: thin;

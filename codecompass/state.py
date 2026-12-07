@@ -100,8 +100,9 @@ class Snapshot:
 
         # Near an interview, new problems come from today's patterns in its prep plan (R-15, R-44).
         if self.interview:
-            self.interview["plan"] = today_patterns(today, self.interview["date"],
-                                                    self.plan_patterns(self.interview["date"]))
+            self.interview["plan"] = [name for kind in (CODING, QUANT)
+                                      for name in today_patterns(today, self.interview["date"],
+                                                                 self.plan_patterns(self.interview["date"], kind))]
 
         self.schedules = schedules(self.attempts)
         self.due = due_dates(self.schedules)
@@ -167,15 +168,21 @@ class Snapshot:
         return (self.quant_on or any(self.active(name) for name in self.quant)
                 or any(self.kind(self.problem(pid)) == QUANT for pid in self.due_now))
 
-    def plan_patterns(self, date):
-        """The patterns of the prep plan shared by the interviews on `date`, weakest first (R-44).
+    def plan_patterns(self, date, kind=CODING):
+        """The patterns of one kind in the prep plan shared by the interviews on `date`, weakest
+        first (R-44). Each kind has its own plan, so each list keeps the interview's focus (R-62):
+        the interviews' own patterns of that kind, or, only when they name no pattern at all,
+        the weakest active patterns of that kind.
 
         Only those interviews' own patterns make an advanced pattern active here, not those
         of another interview in focus."""
         joined = joined_patterns(self.interviews, date)
+        mine = (lambda name: name in self.quant) if kind == QUANT else (lambda name: name not in self.quant)
         order = [p["name"] for p in self.patterns]
-        return plan_patterns(joined, {n: s["score"] for n, s in self.scores.items()},
-                             [n for n in order if self.active(n, set(joined))], order, self.mastered)
+        if joined and not any(mine(n) for n in joined):
+            return []
+        return plan_patterns([n for n in joined if mine(n)], {n: s["score"] for n, s in self.scores.items()},
+                             [n for n in order if mine(n) and self.active(n, set(joined))], order, self.mastered)
 
     def pattern_rows(self):
         """Patterns shown on the dashboard (R-17): active ones and any with attempts."""

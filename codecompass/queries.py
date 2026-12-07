@@ -3,6 +3,7 @@ import json
 
 from .core import constants as c
 from .core.dates import undo_cutoff
+from .core.problem_refs import COLDWELL_PREFIX, coldwell_link, coldwell_number, is_coldwell_link
 
 
 def patterns(conn):
@@ -57,7 +58,16 @@ PREFER_OWN = "ORDER BY is_custom DESC, id LIMIT 1"
 
 
 def problem_by_link(conn, link):
-    return conn.execute(f"SELECT * FROM problems WHERE link = ? {PREFER_OWN}", (link,)).fetchone()
+    row = conn.execute(f"SELECT * FROM problems WHERE link = ? {PREFER_OWN}", (link,)).fetchone()
+    if row or not is_coldwell_link(link):
+        return row
+    # A Coldwell puzzle has one page whose name may carry a title after its number, such as
+    # eightynineWarmCoffee, so a link built from the number or typed in another case finds
+    # the puzzle with the same number.
+    number = coldwell_number(link[len(COLDWELL_PREFIX):-4])
+    rows = conn.execute("SELECT * FROM problems WHERE link LIKE ? ORDER BY is_custom DESC, id",
+                        (coldwell_link("%"),)).fetchall()
+    return next((r for r in rows if number and coldwell_number(r["link"][len(COLDWELL_PREFIX):-4]) == number), None)
 
 
 def problem_patterns(conn, problem_id):
