@@ -27,7 +27,11 @@ def open_db(config, user_id=None):
 
     conn = pg.Connection(config["DATABASE_URL"], user_id)
     if user_id is not None:
-        pg.ensure_user_schema(conn, user_id)
+        try:
+            pg.ensure_user_schema(conn, user_id)
+        except Exception:
+            conn.close()  # Back to the pool, which would otherwise lose it.
+            raise
     return conn
 
 

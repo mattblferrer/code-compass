@@ -210,17 +210,18 @@ def test_the_account_tool_says_it_needs_hosted_mode(tmp_path, catalog_path, monk
 
 
 def test_a_checked_database_connection_uses_a_ca_bundle(monkeypatch):
-    import psycopg
+    import psycopg_pool
 
     from codecompass import pg
 
     seen = {}
 
-    def connect(url, **kwargs):
+    def pool(url, kwargs, **options):  # Connections are opened by the pool, with these settings.
         seen.update(kwargs)
         raise RuntimeError("stop here")
 
-    monkeypatch.setattr(psycopg, "connect", connect)
+    monkeypatch.setattr(psycopg_pool, "ConnectionPool", pool)
+    monkeypatch.setattr(pg, "_pools", {})
     with pytest.raises(RuntimeError):
         pg.Connection("postgresql://u:p@db.example/x?sslmode=verify-full")
     assert seen["sslrootcert"].endswith(".pem")

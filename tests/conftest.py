@@ -134,6 +134,10 @@ def drop_test_databases():
     if TEST_PG and _pg_databases:
         import psycopg
 
+        from codecompass import pg
+
+        pg.close_pools()  # The app's pooled connections to the test's databases.
+
         with psycopg.connect(TEST_PG, autocommit=True) as conn:
             while _pg_databases:
                 conn.execute(f'DROP DATABASE IF EXISTS "{_pg_databases.pop()}" WITH (FORCE)')

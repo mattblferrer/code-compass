@@ -16,11 +16,13 @@ account's tables. Problems are shared, so each account schema has a view named `
 showing the shared catalog and reserve plus that account's own custom problems; inserts
 through it are owned by the account, and it cannot reach another account's rows.
 
-psycopg is imported only here, so local mode never needs it.
+psycopg and psycopg_pool are imported only here, so local mode never needs them.
 """
+import atexit
 import functools
 import hashlib
 import re
+import threading
 from pathlib import Path
 
 SHARED_SCHEMA_PATH = Path(__file__).with_name("schema_pg_shared.sql")
@@ -130,29 +132,80 @@ class Cursor:
         return iter(self.fetchall())
 
 
+# Each process keeps its database connections open in a pool, one per database URL, so a
+# request borrows one instead of opening its own (a network connection, TLS, and sign-in).
+POOL_MAX_SIZE = 5  # Connections one process holds at most; a request uses one.
+POOL_MAX_IDLE = 60.0  # Seconds a connection may sit unused before the pool closes it.
+POOL_TIMEOUT = 15.0  # Seconds a request waits for a connection before failing.
+
+_pools = {}
+_pools_lock = threading.Lock()
+
+
+def _pool(url):
+    """The process's pool for `url`, made on first use. It opens connections only when asked."""
+    with _pools_lock:
+        pool = _pools.get(url)
+        if pool is None:
+            from psycopg import ClientCursor
+            from psycopg_pool import ConnectionPool
+
+            # Client-side binding, as sqlite3 does it, so untyped parameters such as `? IS NULL` work.
+            kwargs = {"cursor_factory": ClientCursor, "row_factory": _row_factory}
+            if "sslmode=verify-full" in url and "sslrootcert" not in url:
+                # Check the database's certificate against certifi's authorities (installed with requests),
+                # since a host's system list may not be where the bundled libpq looks.
+                import certifi
+
+                kwargs["sslrootcert"] = certifi.where()
+            pool = ConnectionPool(url, kwargs=kwargs, min_size=0, max_size=POOL_MAX_SIZE, max_idle=POOL_MAX_IDLE,
+                                  timeout=POOL_TIMEOUT, num_workers=1, open=True)
+            _pools[url] = pool
+        return pool
+
+
+def close_pools():
+    """Close every pool and its connections: at exit, and in tests before dropping their databases."""
+    with _pools_lock:
+        pools = list(_pools.values())
+        _pools.clear()
+    for pool in pools:
+        pool.close()
+
+
+# At exit, while the interpreter can still stop the pools' threads.
+atexit.register(close_pools)
+
+
 class Connection:
-    """A psycopg connection with the sqlite3 interface the app uses. `user_id` picks the
+    """A pooled psycopg connection with the sqlite3 interface the app uses. `user_id` picks the
     account whose schema is searched first; without it only the shared tables are reached."""
 
     hosted = True
 
     def __init__(self, url, user_id=None):
         import psycopg
-        from psycopg import ClientCursor
 
-        # Client-side binding, as sqlite3 does it, so untyped parameters such as `? IS NULL` work.
-        extra = {}
-        if "sslmode=verify-full" in url and "sslrootcert" not in url:
-            # Check the database's certificate against certifi's authorities (installed with requests),
-            # since a host's system list may not be where the bundled libpq looks.
-            import certifi
-
-            extra["sslrootcert"] = certifi.where()
-        self._conn = psycopg.connect(url, cursor_factory=ClientCursor, row_factory=_row_factory, **extra)
         self.url, self.user_id = url, user_id
+        self._pool = _pool(url)
         path = f"{schema_name(user_id)}, public" if user_id is not None else "public"
-        self._conn.execute(f"SET search_path TO {path}")
-        self._conn.commit()
+        # A borrowed connection may have served another account, so its search path is always
+        # set (R-52). In autocommit it takes one round trip and outlasts any later rollback. It
+        # is also the connection's first use, so one the server closed while it sat in the pool
+        # (as Neon does when its compute suspends) is dropped here and another taken.
+        for tries in range(POOL_MAX_SIZE + 1):
+            conn = self._pool.getconn()
+            try:
+                conn.autocommit = True
+                conn.execute(f"SET search_path TO {path}")
+                conn.autocommit = False
+                break
+            except Exception as error:
+                conn.close()
+                self._pool.putconn(conn)  # Closed, so the pool discards it.
+                if not isinstance(error, psycopg.OperationalError) or tries == POOL_MAX_SIZE:
+                    raise
+        self._conn = conn
 
     def execute(self, sql, params=()):
         cursor = self._conn.cursor()
@@ -186,7 +239,16 @@ class Connection:
         self._conn.rollback()
 
     def close(self):
-        self._conn.close()
+        """Give the connection back to the pool, ending any transaction left open (a read, as
+        sqlite3 leaves none). One that cannot be rolled back is closed, so the pool drops it."""
+        conn, self._conn = self._conn, None
+        if conn is None:
+            return
+        try:
+            conn.rollback()
+        except Exception:
+            conn.close()
+        self._pool.putconn(conn)
 
     def __enter__(self):
         return self

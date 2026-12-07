@@ -1089,3 +1089,52 @@ def test_deleting_an_account_removes_everything_and_a_new_sign_in_starts_empty(h
 def test_the_privacy_notice_says_what_is_kept_and_how_to_delete_it(hosted):
     page = hosted.test_client().get("/privacy").get_data(as_text=True)
     assert "What is kept" in page and "deletes the account" in page and "No email, no password" in page
+
+
+def backend(conn):
+    return conn.execute("SELECT pg_backend_pid() AS pid").fetchone()["pid"]
+
+
+def test_a_pooled_connection_serves_the_next_account_with_its_own_schema(hosted):
+    """Requests borrow connections from a pool, so the next request, for any account, may get the
+    one another account just used. Each still reaches only its own tables (R-52)."""
+    from codecompass import pg
+
+    url = hosted.config["DATABASE_URL"]
+    first = pg.Connection(url, 1)
+    pid = backend(first)
+    first.execute("SELECT 1")  # A read left open, as a request leaves one.
+    first.close()
+    second = pg.Connection(url, 2)
+    try:
+        assert backend(second) == pid
+        assert second.execute("SHOW search_path").fetchone()[0] == "u2, public"
+    finally:
+        second.close()
+    shared = pg.Connection(url)
+    try:
+        assert backend(shared) == pid
+        assert shared.execute("SHOW search_path").fetchone()[0] == "public"
+    finally:
+        shared.close()
+
+
+def test_a_pooled_connection_the_server_closed_is_replaced(hosted):
+    """A database can close idle connections (Neon does when its compute suspends); the next
+    request gets a new one instead of an error."""
+    import psycopg
+
+    from codecompass import pg
+
+    url = hosted.config["DATABASE_URL"]
+    first = pg.Connection(url, 1)
+    pid = backend(first)
+    first.close()
+    with psycopg.connect(url, autocommit=True) as admin:
+        assert admin.execute("SELECT pg_terminate_backend(%s, 5000)", (pid,)).fetchone()[0]
+    second = pg.Connection(url, 1)
+    try:
+        assert backend(second) != pid
+        assert second.execute("SHOW search_path").fetchone()[0] == "u1, public"
+    finally:
+        second.close()

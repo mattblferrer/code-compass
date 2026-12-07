@@ -1,5 +1,6 @@
 Flask==3.1.3
-# Hosted mode only (R-50): PostgreSQL and GitHub sign-in. Local mode never imports them.
+# Hosted mode only (R-50): PostgreSQL, its connection pool, and sign-in. Local mode never imports them.
 psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
 Authlib==1.9.5
 requests==2.34.2
