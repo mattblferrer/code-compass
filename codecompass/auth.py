@@ -36,7 +36,9 @@ bp = Blueprint("auth", __name__)
 
 # Pages anyone may open without signing in.
 PUBLIC = {"auth.sign_in", "auth.github", "auth.github_callback", "auth.google", "auth.google_callback",
-          "auth.password_sign_in", "auth.sign_up", "auth.privacy", "static"}
+          "auth.password_sign_in", "auth.sign_up", "auth.privacy", "static",
+          # The browser fetches these itself to install the app; none holds anyone's data (R-63).
+          "pwa.manifest", "pwa.service_worker", "pwa.offline"}
 
 # The outside sign-ins, in the order the sign-in page shows them. Each shows only when the
 # site has its client ID (deploying.md).

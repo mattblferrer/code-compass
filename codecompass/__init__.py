@@ -4,7 +4,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from . import auth, catalog, db, demo, views
+from . import auth, catalog, db, demo, pwa, views
 
 
 def create_app(test_config=None):
@@ -63,4 +63,5 @@ def create_app(test_config=None):
     demo.init_app(app)
     auth.init_app(app)
     app.register_blueprint(views.bp)
+    app.register_blueprint(pwa.bp)
     return app

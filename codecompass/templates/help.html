@@ -109,6 +109,17 @@
     {% endif %}
 
     {# Not id="shortcuts": that is the "?" dialog's id on every page (base.html, js/shortcuts.js). #}
+    <section class="panel help-section" id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Installing the app</h2>
+      <p>CodeCompass can sit on your home screen like an app and open in a window of its own.</p>
+      <ul>
+        <li><strong>Android, in Chrome:</strong> open the menu (&#8942;) and choose <em>Add to home screen</em> or <em>Install app</em>.</li>
+        <li><strong>iPhone or iPad, in Safari:</strong> tap Share, then <em>Add to Home Screen</em>.</li>
+        <li><strong>A computer, in Chrome or Edge:</strong> choose the install icon at the right of the address bar.</li>
+      </ul>
+      <p>{% if hosted_mode %}If you lose your connection, the app says so and lets you try again. It keeps none of your practice on the device; that stays in your account.{% else %}A phone opening this copy over Wi-Fi can add it to the home screen as a shortcut, but browsers allow a full install only over HTTPS or on this computer itself.{% endif %}</p>
+    </section>
+
     <section class="panel help-section" id="keyboard-shortcuts" aria-labelledby="shortcuts-help-heading">
       <h2 id="shortcuts-help-heading">Keyboard shortcuts</h2>
       {{ shortcut_list() }}

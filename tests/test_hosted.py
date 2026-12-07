@@ -109,6 +109,17 @@ def test_every_page_needs_signing_in_except_sign_in_and_privacy(hosted):
     assert "What is kept" in client.get("/privacy").get_data(as_text=True)
 
 
+def test_installing_the_app_needs_no_sign_in_and_shows_no_account(hosted, monkeypatch):
+    """The browser fetches the manifest, service worker, and offline page itself (R-63)."""
+    client = hosted.test_client()
+    for path in ("/manifest.webmanifest", "/service-worker.js", "/offline"):
+        assert client.get(path).status_code == 200, path
+    # The offline page is kept on the device, so even a signed-in request gets it without the account.
+    monkeypatch.setitem(hosted.config, "TESTING_USER_ID", 1)
+    html = hosted.test_client().get("/offline").get_data(as_text=True)
+    assert "tester" not in html and "Sign out" not in html and "/account" not in html
+
+
 def test_signing_in_starts_with_github_and_keeps_only_a_local_next_page(hosted):
     client = hosted.test_client()
     response = client.post("/signin/github", data={"next": "https://elsewhere.example/steal"})

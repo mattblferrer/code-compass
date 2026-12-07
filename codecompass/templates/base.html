@@ -10,6 +10,15 @@
     <script src="{{ url_for('static', filename='js/theme_early.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    {# Installing the app on a phone or computer (R-63). #}
+    <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#163d7a" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#10243f" media="(prefers-color-scheme: dark)">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="CodeCompass">
+    <script src="{{ url_for('static', filename='js/install.js') }}" defer></script>
   </head>
   <body>
     {# The first stop for the Tab key: past the header's links to the page itself. #}

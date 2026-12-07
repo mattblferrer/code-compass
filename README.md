@@ -27,6 +27,8 @@ To keep a separate copy, for example one per tester, set the `CODECOMPASS_DATABA
 
 Start the app with `flask --app codecompass run --host 0.0.0.0`, then open the laptop's IP address on port 5000 from a phone on the same Wi-Fi. On your computer the app has no sign-in, so do this only on a network you trust.
 
+To keep it on the phone's home screen, add it from the browser's menu (Help, Installing the app, says how). Over Wi-Fi this makes a shortcut; browsers install it as an app with its own window only over HTTPS, as on the website version, or on the computer running it.
+
 ### Try it with sample data
 
 The demo fills its own database with 8 weeks of made-up practice on the real catalog, so it never touches your data:
@@ -117,3 +119,4 @@ The check script is the only code that visits the guides. The app never fetches 
 - `codecompass/demo.py`: the demo data
 - `codecompass/templates/`: Jinja templates
 - `codecompass/static/css/app.css`: the stylesheet, using system fonts so the app works offline
+- `codecompass/pwa.py`, `static/js/service_worker.js`, and `static/icons/`: installing the app on a phone or computer (R-63). After changing the mark in `static/favicon.svg`, redraw the icons with `python scripts/make_app_icons.py`
