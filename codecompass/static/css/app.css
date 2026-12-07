@@ -796,6 +796,15 @@ tr:last-child td {
     max-height: calc(100vh - var(--header-height) - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* A thin bar, shown only while the pointer or focus is in the column, so it stays out of
+       the way but still shows there is more and can be dragged. */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .board > [data-scroll]:hover,
+  .board > [data-scroll]:focus-within {
+    scrollbar-color: var(--muted) transparent;
   }
 }
 
