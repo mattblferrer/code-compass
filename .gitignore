@@ -5,3 +5,11 @@ __pycache__/
 instance/
 # Saved Codeforces API response used by `flask --app codecompass build-reserve`.
 problemset.json
+# Local secrets and data: Claude Code's local settings, environment files, and databases.
+.claude/settings.local.json
+.env
+.env.*
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
