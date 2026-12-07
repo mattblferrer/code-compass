@@ -15,7 +15,7 @@ from .core.siblings import choose_sibling
 from .core.sites import is_hidden
 from .core.streak import review_streak
 
-from .queries import DEFAULT_SETTINGS, current_settings  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
+from .queries import CATALOG_VERSION, DEFAULT_SETTINGS, current_settings  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
 
 # The two kinds of problem, each with its own current level and recommendation list (R-62).
 CODING = "coding"
@@ -33,6 +33,42 @@ def _load_problems(conn, where="", args=()):
     ):
         if r["problem_id"] in problems:
             problems[r["problem_id"]]["patterns"].append(r["name"])
+    return problems
+
+
+# The catalog and reserve problems kept between requests: {store: (catalog version, problems)}.
+_shared = {}
+_SHARED_STORES = 8  # More than one app's data in a process happens only in tests.
+
+
+def _shared_where(conn):
+    """SQL naming the problems every request can share: those in the catalog or reserve, which
+    change only when the catalog loads. In hosted mode they are also shared rows, with no owner."""
+    where = "(catalog_position IS NOT NULL OR reserve_position IS NOT NULL)"
+    return where + " AND owner IS NULL" if getattr(conn, "hosted", False) else where
+
+
+def _shared_problems(conn):
+    """The catalog and reserve problems with their patterns (about 15,000), read once per process
+    and again only when the catalog's version changes. Every change to them gives a new random
+    version (catalog.load; in hosted mode also a trigger), so a version seen before means the
+    same rows. The dicts are shared by every request, so nothing may change them."""
+    hosted = getattr(conn, "hosted", False)
+    # The version is read before the rows: a load in between leaves the old version with the new
+    # rows, which the next request reads again, never the new version with the old rows.
+    row = conn.execute(f"SELECT value FROM {'public.' if hosted else ''}app_meta WHERE key = ?",
+                       (CATALOG_VERSION,)).fetchone()
+    where = f"WHERE {{column}} IN (SELECT id FROM problems WHERE {_shared_where(conn)})"
+    if row is None:
+        return _load_problems(conn, where)
+    store = conn.url if hosted else conn.execute("PRAGMA database_list").fetchone()["file"]
+    cached = _shared.get(store)
+    if cached is not None and cached[0] == row["value"]:
+        return cached[1]
+    problems = _load_problems(conn, where)
+    if len(_shared) >= _SHARED_STORES:
+        _shared.clear()
+    _shared[store] = (row["value"], problems)
     return problems
 
 
@@ -121,7 +157,11 @@ class Snapshot:
     def problems(self):
         """Every problem by id, loaded on first use."""
         if self._all_problems is None:
-            loaded = _load_problems(self.conn)
+            # The catalog and reserve come from the process's copy; custom problems, and those
+            # taken out of the catalog, from the database each time.
+            own = _load_problems(
+                self.conn, f"WHERE {{column}} IN (SELECT id FROM problems WHERE NOT ({_shared_where(self.conn)}))")
+            loaded = dict(sorted({**_shared_problems(self.conn), **own}.items()))  # In id order, as before.
             loaded.update(self._known)  # Keep the dicts already handed out.
             self._all_problems = loaded
         return self._all_problems

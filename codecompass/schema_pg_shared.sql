@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS app_meta (
 );
 
 INSERT INTO app_meta (key, value) VALUES ('schema_version', '1') ON CONFLICT DO NOTHING;
+-- The catalog's version (queries.CATALOG_VERSION), replaced whenever shared problems change (below).
+INSERT INTO app_meta (key, value) VALUES ('catalog_version', md5(random()::text)) ON CONFLICT DO NOTHING;
 
 -- Accounts (R-51). Each signs in one way: with GitHub (its account ID), with Google (its
 -- account ID), or with a username and password (a salted hash of the password, never the
@@ -150,3 +152,24 @@ END $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE TRIGGER guard_shared_problem_patterns BEFORE INSERT OR UPDATE OR DELETE ON problem_patterns
     FOR EACH ROW EXECUTE FUNCTION guard_shared_problem_patterns();
+
+-- App instances keep the shared problems between requests under the catalog's version
+-- (state.py). Shared rows change only with codecompass.catalog on (the guards above), so a
+-- transaction that changes anything with it on gives the catalog a new version, once.
+CREATE OR REPLACE FUNCTION new_catalog_version() RETURNS trigger AS $$
+BEGIN
+    IF coalesce(current_setting('codecompass.catalog', true), '') = 'on'
+       AND coalesce(current_setting('codecompass.catalog_changed', true), '') <> 'on' THEN
+        PERFORM set_config('codecompass.catalog_changed', 'on', true);
+        UPDATE public.app_meta SET value = md5(random()::text || clock_timestamp()::text)
+            WHERE key = 'catalog_version';
+    END IF;
+    RETURN NULL;
+END $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER new_catalog_version AFTER INSERT OR UPDATE OR DELETE ON patterns
+    FOR EACH STATEMENT EXECUTE FUNCTION new_catalog_version();
+CREATE OR REPLACE TRIGGER new_catalog_version AFTER INSERT OR UPDATE OR DELETE ON problems
+    FOR EACH STATEMENT EXECUTE FUNCTION new_catalog_version();
+CREATE OR REPLACE TRIGGER new_catalog_version AFTER INSERT OR UPDATE OR DELETE ON problem_patterns
+    FOR EACH STATEMENT EXECUTE FUNCTION new_catalog_version();

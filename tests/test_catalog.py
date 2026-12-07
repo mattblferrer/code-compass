@@ -200,3 +200,58 @@ def test_shipped_reserve_is_valid():
         assert row["title"] and row["link"] and row["rating"] is not None
         assert row["difficulty"] in {"easy", "medium", "hard", "very hard"}
         assert row["patterns"] and set(row["patterns"]) <= set(categories)
+
+
+TODAY = "2026-12-07"
+
+
+def snapshot_titles(app):
+    """The titles of every problem the dashboard's rules see, as a request would read them."""
+    from codecompass.state import Snapshot
+
+    conn = app_db(app)
+    try:
+        return sorted(p["title"] for p in Snapshot(conn, TODAY).problems.values())
+    finally:
+        conn.close()
+
+
+def test_requests_see_a_catalog_loaded_again(tmp_path, db_path):
+    """The catalog and reserve are kept between requests, until the catalog loads again."""
+    path = tmp_path / "catalog.csv"
+    rows = [["Two Sum", "https://example.com/two-sum", "easy", "", "Test list", "Arrays and Hashing"]]
+    write_catalog(path, rows)
+    config = {"TESTING": True, "DATABASE": db_path, "CATALOG_PATH": str(path), "RESERVE_PATH": None,
+              "UNMAPPED_PATH": None}
+    assert snapshot_titles(create_app(config)) == ["Two Sum"]
+
+    write_catalog(path, [["Two Sum (renamed)", "https://example.com/two-sum", "easy", "", "Test list",
+                          "Arrays and Hashing"],
+                         ["Valid Parentheses", "https://example.com/parens", "easy", "", "Test list", "Stack"]])
+    assert snapshot_titles(create_app(config)) == ["Two Sum (renamed)", "Valid Parentheses"]
+
+
+def test_custom_problems_are_read_at_each_request(client, app):
+    """Custom problems are not part of the kept catalog, so one added later is seen at once."""
+    assert "Mine" not in snapshot_titles(app)
+    client.post("/problems/new", data={"title": "Mine", "link": "https://example.com/mine", "difficulty": "easy",
+                                       "patterns": "Stack"})
+    assert "Mine" in snapshot_titles(app)
+
+
+def test_requests_leave_the_kept_catalog_unchanged(client, app):
+    """Every request shares the kept problems, so none may change them."""
+    from codecompass import state
+
+    client.post("/log", data={"problem": "Two Sum", "date": TODAY, "outcome": "solved_alone",
+                              "time_minutes": "", "time_seconds": "", "notes": ""})
+    for _ in range(2):
+        assert client.get("/").status_code == 200
+    conn = app_db(app)
+    try:
+        fresh = state._load_problems(
+            conn, f"WHERE {{column}} IN (SELECT id FROM problems WHERE {state._shared_where(conn)})")
+        assert state._shared_problems(conn) == fresh
+        assert len(fresh) == 4
+    finally:
+        conn.close()

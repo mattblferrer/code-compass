@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS app_meta (
 );
 
 INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '1');
+-- The catalog's version (queries.CATALOG_VERSION): catalog.py replaces it at each load.
+INSERT OR IGNORE INTO app_meta (key, value) VALUES ('catalog_version', lower(hex(randomblob(16))));
 
 CREATE TABLE IF NOT EXISTS patterns (
     id INTEGER PRIMARY KEY,

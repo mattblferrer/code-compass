@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import secrets
 from datetime import date
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .core import resources as guides
 from .core.reserve import (UNMAPPED_HEADER, atcoder_rows, atcoder_unmapped, projecteuler_rows, projecteuler_unmapped,
                            reserve_rows, unmapped_rows)
 from .db import open_db
+from .queries import CATALOG_VERSION
 
 DATA_DIR = Path(__file__).with_name("data")
 RESOURCES_DOC = Path(__file__).resolve().parent.parent / "docs" / "resources.md"
@@ -133,6 +135,14 @@ def load(conn, patterns_path, catalog_path, reserve_path=None):
                 )
             else:
                 conn.execute("DELETE FROM problems WHERE id = ?", (row["id"],))
+
+        # Requests keep the catalog and reserve between them under this version (state.py), so
+        # anything that changes those rows must give them a new one, as this does.
+        conn.execute(
+            """INSERT INTO app_meta (key, value) VALUES (?, ?)
+               ON CONFLICT (key) DO UPDATE SET value = excluded.value""",
+            (CATALOG_VERSION, secrets.token_hex(16)),
+        )
 
 
 # Hosted mode: held while one app instance checks and loads the shared catalog.

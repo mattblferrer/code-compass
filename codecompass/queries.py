@@ -5,6 +5,11 @@ from .core import constants as c
 from .core.dates import undo_cutoff
 from .core.problem_refs import COLDWELL_PREFIX, coldwell_link, coldwell_number, is_coldwell_link
 
+# The app_meta key of the catalog's version: a random value replaced each time the catalog or
+# reserve changes, so a version seen before means the same catalog and reserve rows (state.py
+# keeps them between requests under it).
+CATALOG_VERSION = "catalog_version"
+
 
 def patterns(conn):
     return conn.execute("SELECT id, name, category, tier, description FROM patterns ORDER BY list_position").fetchall()

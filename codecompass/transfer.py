@@ -15,6 +15,7 @@ import sqlite3
 from pathlib import Path
 
 from .core.validation import web_link
+from .queries import CATALOG_VERSION
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
@@ -114,6 +115,12 @@ def export_account(conn):
     out = sqlite3.connect(":memory:")
     try:
         out.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        # The schema's random catalog version means nothing in a backup (restoring one loads the
+        # catalog, which gives a new one), and would make two backups of the same data differ.
+        # Secure delete zeroes the removed row's bytes, which would otherwise stay in the file.
+        out.execute("PRAGMA secure_delete = ON")
+        out.execute("DELETE FROM app_meta WHERE key = ?", (CATALOG_VERSION,))
+        out.execute("PRAGMA secure_delete = OFF")
         rows = conn.execute("SELECT id, name, category, tier, family, description, list_position FROM patterns")
         out.executemany("INSERT INTO patterns (id, name, category, tier, family, description, list_position)"
                         " VALUES (?, ?, ?, ?, ?, ?, ?)", [tuple(r) for r in rows])

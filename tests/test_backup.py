@@ -107,6 +107,16 @@ def test_a_backup_holds_only_the_problems_its_records_use(client, app):
     assert problem_titles(client.get("/settings/backup").data) == ["Valid Parentheses"]
 
 
+def test_backups_of_the_same_data_are_the_same_bytes(client, app):
+    """Nothing random goes into a backup, such as the catalog's version, even in deleted space."""
+    log(client, "first")
+    data = client.get("/settings/backup").data
+    assert client.get("/settings/backup").data == data
+    copy = sqlite3.connect(":memory:")
+    copy.deserialize(data)
+    assert copy.execute("SELECT 1 FROM app_meta WHERE key = 'catalog_version'").fetchone() is None
+
+
 def test_a_gzipped_backup_restores(client, app):
     """The restore form compresses the file before sending it (restore_gzip.js)."""
     log(client, "in the backup")

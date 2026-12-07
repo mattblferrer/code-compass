@@ -22,13 +22,20 @@ def schedule_attempts(attempts, problem_id):
 
 
 def schedules(attempts):
-    """{problem_id: (schedule attempts, schedule rows)} for every scheduled problem."""
+    """{problem_id: (schedule attempts, schedule rows)} for every scheduled problem.
+
+    Each attempt belongs to one schedule, as in schedule_attempts: the problem it reviewed, or
+    else its own problem. Grouping them in one pass keeps this linear in the number of attempts.
+    """
+    groups = {}
+    for a in attempts:
+        owner = a["review_of_problem_id"] if a["review_of_problem_id"] is not None else a["problem_id"]
+        groups.setdefault(owner, []).append(a)
     ids = {a["problem_id"] for a in attempts if a["review_of_problem_id"] is None}
     result = {}
     for problem_id in ids:
-        own = schedule_attempts(attempts, problem_id)
-        if own:
-            result[problem_id] = (own, review_schedule(own))
+        own = sorted(groups[problem_id], key=lambda a: (a["date"], a["id"]))
+        result[problem_id] = (own, review_schedule(own))
     return result
 
 
