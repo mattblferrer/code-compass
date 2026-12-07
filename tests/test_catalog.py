@@ -195,7 +195,7 @@ def test_shipped_reserve_is_valid():
     categories = {p["name"]: p["category"] for p in patterns}
     rows = parse_catalog(catalog.read_rows(catalog.DATA_DIR / "reserve.csv"), categories, "reserve.csv",
                          reserve=True)
-    assert {row["source"] for row in rows} == {"Codeforces API", "AtCoder"}
+    assert {row["source"] for row in rows} == {"Codeforces API", "AtCoder", "Project Euler"}
     for row in rows:
         assert row["title"] and row["link"] and row["rating"] is not None
         assert row["difficulty"] in {"easy", "medium", "hard", "very hard"}

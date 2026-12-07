@@ -4,7 +4,7 @@
 
 CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. After each problem, you log how it went: solved alone, solved with hints, solved after viewing the solution, or not solved. From that, it shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
 
-It comes with a catalog of over 2,000 problems from LeetCode, Codeforces, CSES, AtCoder, and HackerRank, and, for quant interviews, probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, or LeetCode by username.
+It comes with a catalog of over 2,000 problems from LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler, and, for quant interviews, probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, or LeetCode by username.
 
 You can run it on your own computer, where it works offline and keeps your data in one file, or as a website where each person signs in to their own account.
 
@@ -77,10 +77,11 @@ GitHub Actions runs the tests both ways on every push to `main` and every pull r
 
 ### Refresh the problem reserve
 
-Besides the reviewed catalog, the app keeps a reserve of Codeforces and AtCoder problems that were not reviewed by hand (R-37). It suggests a reserve problem only when no catalog problem fits. The reserve is `codecompass/data/reserve.csv`, built from:
+Besides the reviewed catalog, the app keeps a reserve of Codeforces, AtCoder, and Project Euler problems that were not reviewed by hand (R-37). It suggests a reserve problem only when no catalog problem fits. The reserve is `codecompass/data/reserve.csv`, built from:
 
 - a saved copy of the Codeforces problem set
 - `codecompass/data/atcoder_reserve_source.csv`, AtCoder problems tagged from their editorials
+- `codecompass/data/projecteuler_reserve_source.csv`, Project Euler problems tagged from their statements
 - `codecompass/data/reserve_corrections.csv`, if it exists: fixes to Codeforces patterns, drawn from editorials and accepted code (see `docs/rules.md`)
 
 `codecompass/data/reserve_unmapped.csv` lists the problems the reserve cannot hold, so the custom-problem form can still fill in their details. The app never downloads any of these files. To refresh them:
