@@ -5,6 +5,7 @@ The logging form and CSV import share these functions (R-05, R-20). Each
 returns (values, errors), where errors maps a field name to a message.
 """
 import re
+from collections.abc import Mapping
 from datetime import date
 
 from . import constants as c
@@ -36,6 +37,7 @@ MESSAGES = {
     "title": "Enter a title.",
     "difficulty": "Choose a difficulty.",
     "patterns": "Choose at least one pattern.",
+    "pattern_kinds": "Choose quant patterns or security patterns, not both.",
     "link": "Enter a link starting with http:// or https://, or leave it blank.",
 }
 
@@ -104,7 +106,9 @@ def validate_attempt(data, today, problem_id, hint_revealed=False):
 
 
 def validate_problem(data, patterns, pattern_names):
-    """Check a custom problem (R-02). `patterns` is the list of chosen names."""
+    """Check a custom problem (R-02). `patterns` is the list of chosen names. `pattern_names`
+    holds the known names; as a mapping of name to category it also refuses a problem with
+    both quant and security patterns, since each kind has a list of its own (R-62, R-64)."""
     errors = {}
     title = _text(data, "title")
     if not title:
@@ -115,6 +119,8 @@ def validate_problem(data, patterns, pattern_names):
     chosen = [p for p in patterns if p in pattern_names]
     if not chosen:
         errors["patterns"] = MESSAGES["patterns"]
+    elif isinstance(pattern_names, Mapping) and {"quant", "security"} <= {pattern_names[p] for p in chosen}:
+        errors["patterns"] = MESSAGES["pattern_kinds"]
     link = _text(data, "link")
     if link and not link.lower().startswith(("http://", "https://")):
         errors["link"] = MESSAGES["link"]
@@ -153,7 +159,7 @@ PREFERENCES = ("target", "mastered")
 def validate_settings(data, pattern_names, sites, kinds):
     """Check the settings form (R-13, R-32, R-36).
 
-    `data` has "starting_difficulty", and "advanced_on", "quant_on" (R-62), "very_hard_on", and
+    `data` has "starting_difficulty", and "advanced_on", "quant_on" (R-62), "security_on" (R-64), "very_hard_on", and
     "reviews_on" (R-41) and "hide_details" (R-61), each present when checked, "pref:<pattern>" set to "", "target", or "mastered" for each
     pattern, and "show:<site>:<kind>" present for each site switch left on.
     A pattern has one preference field, so it cannot be both a target and
@@ -180,6 +186,7 @@ def validate_settings(data, pattern_names, sites, kinds):
         "starting_difficulty": level,
         "advanced_on": "1" if data.get("advanced_on") else "0",
         "quant_on": "1" if data.get("quant_on") else "0",
+        "security_on": "1" if data.get("security_on") else "0",
         "very_hard_on": "1" if data.get("very_hard_on") else "0",
         "reviews_on": "1" if data.get("reviews_on") else "0",
         "weekly_goal": str(int(goal)),

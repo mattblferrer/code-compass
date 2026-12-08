@@ -60,6 +60,12 @@
             {% for p in patterns if p['category'] == 'quant' %}{{ pattern_box(p) }}{% endfor %}
           </div>
         </details>
+        <details {% if patterns|selectattr('category', 'equalto', 'security')|selectattr('name', 'in', chosen)|list %}open{% endif %}>
+          <summary>Security patterns</summary>
+          <div class="pattern-grid">
+            {% for p in patterns if p['category'] == 'security' %}{{ pattern_box(p) }}{% endfor %}
+          </div>
+        </details>
         {{ error("patterns") }}
       </fieldset>
     {% endif %}

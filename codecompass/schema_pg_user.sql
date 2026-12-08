@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_by_problem ON attempts (problem_id, date);
 
 CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details')),
+    key TEXT PRIMARY KEY CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'security_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details')),
     value TEXT NOT NULL
 );
 
@@ -40,10 +40,10 @@ DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
                    WHERE c.conname = 'settings_key_check' AND n.nspname = current_schema()
-                     AND pg_get_constraintdef(c.oid) LIKE '%quant_on%') THEN
+                     AND pg_get_constraintdef(c.oid) LIKE '%security_on%') THEN
         ALTER TABLE settings DROP CONSTRAINT IF EXISTS settings_key_check;
         ALTER TABLE settings ADD CONSTRAINT settings_key_check
-            CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details'));
+            CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'security_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details'));
     END IF;
 END $$;
 

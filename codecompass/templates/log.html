@@ -152,6 +152,13 @@
         {{ pick_list(quant_practice) }}
       </section>
     {% endif %}
+    {% if security_practice %}
+      {# R-64: the security list, while security is in use. #}
+      <section class="panel side" aria-labelledby="security-practice-heading">
+        <h2 id="security-practice-heading">Security practice</h2>
+        {{ pick_list(security_practice) }}
+      </section>
+    {% endif %}
   </aside>
   </div>
 {% endblock %}

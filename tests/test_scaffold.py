@@ -46,7 +46,7 @@ def test_core_does_not_import_flask():
 def test_buttons_update_without_reloading(client):
     html = client.get("/").get_data(as_text=True)
     assert 'src="/static/js/enhance.js"' in html
-    assert 'data-swap="#today, #next-panel, #quant-panel, #messages"' in html
+    assert 'data-swap="#today, #next-panel, #quant-panel, #security-panel, #messages"' in html
     response = client.get("/static/js/enhance.js")
     assert response.status_code == 200
     response.close()

@@ -167,7 +167,7 @@ def test_undoing_not_now_refreshes_the_quant_list(client, app):
         problem = get_db().execute("SELECT id FROM problems WHERE title = 'Pirate Loot'").fetchone()["id"]
     html = client.post(f"/problems/{problem}/not-now", follow_redirects=True).get_data(as_text=True)
     undo = html.split('action="/not-now/undo"', 1)[1].split(">", 1)[0]
-    assert 'data-swap="#today, #next-panel, #quant-panel, #messages"' in undo
+    assert 'data-swap="#today, #next-panel, #quant-panel, #security-panel, #messages"' in undo
 
 
 def test_quant_patterns_can_be_chosen_for_an_interview_and_a_custom_problem(client):

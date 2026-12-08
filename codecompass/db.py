@@ -81,11 +81,13 @@ WIDENED_CHECKS = [
     ("hidden_sites", "hackerrank"),
     ("hidden_sites", "projecteuler"),
     ("settings", "quant_on"),
+    ("settings", "security_on"),
 ]
 
 # The same for tables other tables refer to, whose rebuild must leave those references alone.
 WIDENED_PARENT_CHECKS = [
     ("patterns", "quant"),
+    ("patterns", "security"),
 ]
 
 

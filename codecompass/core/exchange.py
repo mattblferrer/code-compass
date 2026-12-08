@@ -5,6 +5,8 @@ plan_import decides what an imported file adds. The columns are listed in
 docs/data_model.md. Import rows use the same validators as the logging form
 and the custom-problem form (R-05, R-02).
 """
+from collections.abc import Mapping
+
 from . import constants as c
 from .problem_refs import from_link
 from .validation import MESSAGES, OUTCOME_LABELS, format_minutes, validate_attempt, validate_problem
@@ -143,7 +145,8 @@ def plan_import(rows, header, problems, attempts, pattern_names, today, hinted=f
     hinted = set(hinted)
     seen = {_attempt_key(a["problem_id"], a["date"], a["outcome"], a["time_seconds"], a["notes"],
                          a.get("review_of_problem_id")) for a in attempts}
-    names = set(pattern_names)
+    # A mapping of name to category also lets validate_problem check the kinds (R-64).
+    names = pattern_names if isinstance(pattern_names, Mapping) else set(pattern_names)
     rows = _normalized(rows)
 
     # First pass: the custom problems this file can create, so that a review_of

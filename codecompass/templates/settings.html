@@ -54,6 +54,13 @@
             <small data-setting="quant_on">{{ setting_help("quant_on") }}</small>
           </span>
         </label>
+        <label class="choice" id="setting-security_on">
+          <input type="checkbox" name="security_on" value="1" {% if current.security_on == '1' %}checked{% endif %}>
+          <span>
+            Security patterns
+            <small data-setting="security_on">{{ setting_help("security_on") }}</small>
+          </span>
+        </label>
         <label class="choice" id="setting-reviews_on">
           <input type="checkbox" name="reviews_on" value="1" {% if current.reviews_on == '1' %}checked{% endif %}>
           <span>
@@ -149,6 +156,12 @@
               <table class="goals">
                 <thead><tr><th scope="col">Quant pattern</th><th scope="col">Goal</th></tr></thead>
                 <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'quant')) }}</tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table class="goals">
+                <thead><tr><th scope="col">Security pattern</th><th scope="col">Goal</th></tr></thead>
+                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'security')) }}</tbody>
               </table>
             </div>
           </div>

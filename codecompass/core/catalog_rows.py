@@ -4,7 +4,7 @@ Rows are dicts read from CSV. Row numbers count the header as row 1.
 """
 from . import constants as c
 
-CATEGORIES = ("core", "advanced", "quant")
+CATEGORIES = ("core", "advanced", "quant", "security")
 TIERS = ("narrow", "normal", "broad")
 
 
@@ -55,7 +55,7 @@ def parse_patterns(rows, filename="patterns.csv"):
 def parse_catalog(rows, categories, filename="catalog.csv", reserve=False):
     """Return problem dicts with "title", "link", "difficulty", "rating", "source", "patterns".
 
-    `categories` maps each known pattern name to "core", "advanced", or "quant". The
+    `categories` maps each known pattern name to "core", "advanced", "quant", or "security". The
     reserve (R-37) maps any rating like sync and lookup do, so a very hard
     reserve problem may have only core patterns.
     """
@@ -91,6 +91,9 @@ def parse_catalog(rows, categories, filename="catalog.csv", reserve=False):
             found.append("unknown pattern: " + ", ".join(unknown))
         elif not reserve and difficulty == c.VERY_HARD and names and all(categories[n] == "core" for n in names):
             found.append("very hard problems need at least one advanced pattern")
+        elif {"quant", "security"} <= {categories[n] for n in names}:
+            # Each kind has its own list, so a problem belongs to one of them (R-62, R-64).
+            found.append("a problem cannot have both quant and security patterns")
         if found:
             errors.append(f"row {number}: " + "; ".join(found))
             continue

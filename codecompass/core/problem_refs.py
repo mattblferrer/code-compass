@@ -15,6 +15,10 @@ SITES = {
     "projecteuler": "Project Euler",
     "openquant": "OpenQuant",
     "coldwell": "Nigel Coldwell",
+    "cryptohack": "CryptoHack",
+    "cryptopals": "Cryptopals",
+    "portswigger": "PortSwigger",
+    "pwncollege": "pwn.college",
 }
 
 # What the ID field expects for each site, shown next to it.
@@ -27,6 +31,10 @@ ID_HINTS = {
     "projecteuler": "the problem number, such as 1",
     "openquant": "the name in the link, such as even-before-odd",
     "coldwell": "the puzzle number, such as 88, or the page name, such as eightyeight",
+    "cryptohack": "the category and challenge, such as general/enc1",
+    "cryptopals": "the challenge number, such as 12",
+    "portswigger": "the end of the lab's link, such as sql-injection/lab-retrieve-hidden-data",
+    "pwncollege": "the dojo, module, and challenge, such as intro-to-cybersecurity/web-security/sqli-pin",
 }
 
 # A whole number in ASCII digits, short enough for a database integer. str.isdigit() also
@@ -108,6 +116,49 @@ def is_coldwell_link(link):
     return (link or "").startswith(COLDWELL_PREFIX) and link.endswith(".htm")
 
 
+# Security sites (R-64). CryptoHack and pwn.college challenges have no page of their own, so
+# their link is the page that lists them, at the challenge's anchor (docs/data_model.md).
+_NAME = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
+CRYPTOPALS_SETS = 8
+CRYPTOPALS_LAST = 66  # Sets 1 to 7 hold 8 challenges each, and set 8 holds the last 10.
+
+
+def cryptohack_link(category, slug):
+    return f"https://cryptohack.org/challenges/{category}/#header-{slug}"
+
+
+def cryptopals_set(number):
+    """The set a Cryptopals challenge is in, or None for a number outside 1 to 66."""
+    if not 0 < number <= CRYPTOPALS_LAST:
+        return None
+    return min((number - 1) // 8 + 1, CRYPTOPALS_SETS)
+
+
+def cryptopals_link(number):
+    """The stored link for challenge `number`; set 8's challenges are text files on the site."""
+    number = int(number)
+    in_set = cryptopals_set(number)
+    suffix = ".txt" if in_set == CRYPTOPALS_SETS else ""
+    return f"https://cryptopals.com/sets/{in_set}/challenges/{number}{suffix}"
+
+
+def portswigger_link(path):
+    """`path` is the lab's topic, which can have more than one part, and its lab name."""
+    return f"https://portswigger.net/web-security/{path}"
+
+
+def pwncollege_link(dojo, module, challenge):
+    return f"https://pwn.college/{dojo}/{module}/#{challenge}"
+
+
+def _portswigger_path(parts):
+    """The lowercased "<topic>/.../lab-<name>" part of a lab link, or None."""
+    parts = [p.lower() for p in parts]
+    if len(parts) >= 2 and parts[-1].startswith("lab-") and all(_NAME.match(p) for p in parts):
+        return "/".join(parts)
+    return None
+
+
 # Contests whose tasks can also appear in another contest under their own ID, such as
 # ABC042 C, which is task arc058_a. The task ID names the contest it belongs to.
 _NUMBERED_CONTEST = re.compile(r"^(abc|arc|agc)\d+$")
@@ -169,6 +220,23 @@ def from_link(text):
             page = parts[0][:-4]
             if coldwell_number(page) and not page.lower().endswith("hint"):
                 return "coldwell", coldwell_link(page)
+    elif host == "cryptohack.org":
+        slug = url.fragment.lower().removeprefix("header-")
+        if len(parts) == 2 and parts[0] == "challenges" and _NAME.match(parts[1].lower()) and _NAME.match(slug):
+            return "cryptohack", cryptohack_link(parts[1].lower(), slug)
+    elif host == "cryptopals.com":
+        if len(parts) == 4 and parts[0] == "sets" and parts[2] == "challenges":
+            number = parts[3].removesuffix(".txt")
+            if is_whole(number) and is_whole(parts[1]) and cryptopals_set(int(number)) == int(parts[1]):
+                return "cryptopals", cryptopals_link(number)
+    elif host == "portswigger.net":
+        path = _portswigger_path(parts[1:]) if parts[:1] == ["web-security"] else None
+        if path:
+            return "portswigger", portswigger_link(path)
+    elif host == "pwn.college":
+        names = [p.lower() for p in parts] + [url.fragment.lower()]
+        if len(parts) == 2 and all(_NAME.match(n) for n in names):
+            return "pwncollege", pwncollege_link(*names)
     return None
 
 
@@ -189,6 +257,14 @@ def short_id(link):
         return f"Project Euler {stored.rsplit('=', 1)[1]}"
     if site == "coldwell":
         return f"Nigel Coldwell {coldwell_number(parts[-1][:-4])}"
+    if site == "cryptohack":
+        return f"CryptoHack {parts[-2]}/{parts[-1].removeprefix('#header-')}"
+    if site == "cryptopals":
+        return f"Cryptopals {parts[-1].removesuffix('.txt')}"
+    if site == "portswigger":
+        return f"PortSwigger {parts[-1].removeprefix('lab-')}"
+    if site == "pwncollege":
+        return f"pwn.college {parts[-2]}/{parts[-1].removeprefix('#')}"
     return f"{SITES[site]} {parts[-1]}"
 
 
@@ -227,4 +303,16 @@ def from_id(site, text):
             return coldwell_link(_number_words(int(text)))
         page = text[:-4] if text.endswith(".htm") else text
         return coldwell_link(page) if coldwell_number(page) and not page.lower().endswith("hint") else None
+    names = [n for n in text.lower().split("/") if n]
+    if site == "cryptohack":
+        if len(names) == 2 and all(_NAME.match(n) for n in names):
+            return cryptohack_link(names[0], names[1].removeprefix("header-"))
+        return None
+    if site == "cryptopals":
+        return cryptopals_link(text) if is_whole(text) and cryptopals_set(int(text)) else None
+    if site == "portswigger":
+        path = _portswigger_path(names)
+        return portswigger_link(path) if path else None
+    if site == "pwncollege":
+        return pwncollege_link(*names) if len(names) == 3 and all(_NAME.match(n) for n in names) else None
     return None

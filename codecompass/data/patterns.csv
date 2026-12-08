@@ -72,3 +72,29 @@ Fermi Estimation,quant,narrow,Puzzles and math,Estimate a large unknown number b
 Series and Calculus,quant,narrow,Puzzles and math,"Sum an endless series, or integrate, to total up a continuous or never-ending process."
 Linear Algebra,quant,narrow,Puzzles and math,"Describe a linear system with matrices, eigenvalues, or projections."
 Options and No-Arbitrage,quant,narrow,Finance,"Price a payoff by building a portfolio that copies it, so no risk-free profit is possible."
+Encodings and Classical Ciphers,security,narrow,Cryptography,"Recognize an encoding or an old cipher, such as Base64 or a shift cipher, and undo it."
+XOR and Stream Ciphers,security,normal,Cryptography,Use the fact that XOR with the same key twice cancels out to undo a reused or predictable keystream.
+Block Cipher Modes and Padding,security,normal,Cryptography,"Attack how a block cipher is used, such as repeated ECB blocks, CBC bit flips, or padding errors, rather than the cipher itself."
+Modular Arithmetic and RSA,security,broad,Cryptography,"Break a scheme built on modular arithmetic through small, shared, or badly chosen values."
+Diffie-Hellman and Elliptic Curves,security,normal,Cryptography,"Exploit weak groups, bad parameters, or reused secrets in a key exchange or a curve-based scheme."
+Hashes and MACs,security,narrow,Cryptography,"Exploit how a hash or message authentication code is built, for example by extending a message or finding a collision."
+Lattices and Advanced Crypto,security,narrow,Cryptography,"Turn the secret into a short vector or similar structure that a known algorithm can find, as in lattice, isogeny, or zero-knowledge schemes."
+Randomness and PRNGs,security,narrow,Cryptography,Predict or recover values from a weak random number generator or a reused nonce.
+Stack Overflows and ROP,security,normal,Binary exploitation,"Write past a buffer to overwrite a return address, then chain pieces of existing code to take control."
+Format Strings,security,narrow,Binary exploitation,Read or write memory through a format specifier that the program passes along unchecked.
+Heap Exploitation,security,normal,Binary exploitation,"Corrupt the memory allocator's bookkeeping, through a use-after-free or an overflow, to gain a write."
+Shellcode and Sandboxes,security,narrow,Binary exploitation,"Write small machine code that runs under tight byte or system-call limits, or escape a sandbox."
+Race Conditions,security,narrow,Binary exploitation,"Win the gap between a check and the action that relies on it, by making two things happen at once."
+Kernel Exploitation,security,narrow,Binary exploitation,Abuse a bug in the operating system's kernel or in how the processor runs code to gain control of the whole machine.
+Static Reversing,security,broad,Reverse engineering,Read disassembled or decompiled code to work out what input the program expects.
+Dynamic Analysis and Debugging,security,normal,Reverse engineering,"Run the program under a debugger or tracer and watch its state, instead of reading all of its code."
+Obfuscation and Bytecode,security,narrow,Reverse engineering,"Undo packing, obfuscation, or a custom virtual machine to reach the real logic."
+Injection,security,broad,Web,"Make input cross over into code, such as SQL, shell commands, or a template, because it is not escaped."
+Cross-Site Scripting and Client-Side,security,normal,Web,Make a victim's browser run your script or send a request on their behalf.
+Authentication and Access Control,security,normal,Web,"Reach data or actions you should not, by abusing how logins, sessions, tokens, or permission checks work."
+Server-Side Request and File Bugs,security,normal,Web,"Make the server fetch, read, parse, or write something it should not, as in SSRF, path traversal, XXE, file upload, or deserialization."
+File Formats and Steganography,security,normal,Forensics,"Find data hidden in a file's structure, its metadata, or its pixels."
+Network Captures,security,narrow,Forensics,Work out what happened from captured or intercepted network traffic.
+Disk and Memory Forensics,security,narrow,Forensics,"Recover files, history, or secrets from a disk image or a memory dump."
+Linux and Command Line,security,narrow,General skills,"Use shell tools, file permissions, and pipes to find or read what you need."
+Scripting and Automation,security,normal,General skills,"Write a script that talks to a service or repeats a step many times, faster than doing it by hand."

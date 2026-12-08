@@ -94,6 +94,12 @@
           {% for p in patterns if p['category'] == 'quant' %}{{ pattern_chip(p) }}{% endfor %}
         </div>
       </details>
+      <details {% if patterns|selectattr('category', 'equalto', 'security')|selectattr('name', 'in', chosen)|list %}open{% endif %}>
+        <summary>Security patterns</summary>
+        <div class="chip-grid">
+          {% for p in patterns if p['category'] == 'security' %}{{ pattern_chip(p) }}{% endfor %}
+        </div>
+      </details>
     </fieldset>
     <button type="submit">{% if editing %}Save changes{% else %}Add interview{% endif %}</button>
     {% if editing %}<a href="{{ url_for('main.interviews') }}">Cancel</a>{% endif %}

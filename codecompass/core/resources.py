@@ -63,7 +63,7 @@ def from_markdown(text):
 
 def _rank(guide, category):
     """Where a guide may sit in its pattern's list: the pattern's own audience first (interview
-    for core and quant patterns, competitive for advanced ones), then the other, then tricks."""
+    for core, quant, and security patterns, competitive for advanced ones), then the other, then tricks."""
     if guide["trick"]:
         return 2
     first = COMPETITIVE if category == "advanced" else INTERVIEW
@@ -74,7 +74,7 @@ def parse_resources(rows, categories, filename="resources.csv"):
     """Return guide dicts with "pattern", "audience", "site", "title", "link", "note",
     "needs_account", and "trick" (both booleans), in file order.
 
-    `categories` maps each pattern name to "core", "advanced", or "quant". Raises DataFileError
+    `categories` maps each pattern name to "core", "advanced", "quant", or "security". Raises DataFileError
     with every problem found.
     """
     guides, errors = [], []

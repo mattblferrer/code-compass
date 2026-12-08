@@ -26,7 +26,7 @@ from .core.recommend import active_interview
 from .core.reviews import ics, review_attempt_ids, schedules
 from .core.resources import AUDIENCES
 from .core.sites import FILTER_SITES, KINDS, site_label
-from .state import CODING, QUANT, Snapshot
+from .state import PROBLEM_KINDS, QUANT, SECURITY, Snapshot
 from .core import constants as c
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
 from .core.validation import (
@@ -132,9 +132,11 @@ def attempt_form(template, form, errors, picked=None, **extra):
     practice = [] if editing else [
         {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations()
     ]
-    quant_practice = [] if editing or not snap.shows_quant() else [
-        {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations(QUANT)
-    ]
+    # The quant and security lists, each while it is in use (R-62, R-64).
+    quant_practice, security_practice = (
+        [] if editing or not snap.shows(kind) else [
+            {**r, "label": picker.label_for(conn, r["problem"]["id"])} for r in snap.recommendations(kind)]
+        for kind in (QUANT, SECURITY))
     return render_template(
         template,
         form=form,
@@ -143,6 +145,7 @@ def attempt_form(template, form, errors, picked=None, **extra):
         context=context,
         practice=practice,
         quant_practice=quant_practice,
+        security_practice=security_practice,
         # The server's own messages, so checks made as fields are left say exactly what saving would.
         check_messages={
             "date_format": VALIDATION_MESSAGES["date_format"], "date_future": VALIDATION_MESSAGES["date_future"],
@@ -212,9 +215,11 @@ def dashboard():
         due_count=len(snap.due_now),
         streak=snap.streak(),
         recommendations=snap.recommendations(),
-        # The quant list and level, shown only while quant is in use (R-62).
-        quant_recommendations=snap.recommendations(QUANT) if snap.shows_quant() else None,
-        quant_level=snap.level(QUANT) if snap.shows_quant() else None,
+        # The quant and security lists and levels, each shown only while in use (R-62, R-64).
+        quant_recommendations=snap.recommendations(QUANT) if snap.shows(QUANT) else None,
+        quant_level=snap.level(QUANT) if snap.shows(QUANT) else None,
+        security_recommendations=snap.recommendations(SECURITY) if snap.shows(SECURITY) else None,
+        security_level=snap.level(SECURITY) if snap.shows(SECURITY) else None,
         patterns=snap.pattern_rows(),
         interview=snap.interview,
         level=snap.level(),
@@ -716,7 +721,7 @@ def new_problem():
 
     form = request.form.to_dict()
     chosen = request.form.getlist("patterns")
-    values, errors = validate_problem(form, chosen, {p["name"] for p in patterns})
+    values, errors = validate_problem(form, chosen, {p["name"]: p["category"] for p in patterns})
     existing = values["link"] and queries.problem_by_link(conn, values["link"])
     if existing:
         flash("That problem already exists, so you can log it here.")
@@ -782,8 +787,8 @@ def run_lookup(conn, form, lookup, pattern_names):
 
 @bp.route("/settings", methods=["GET", "POST"])
 def settings():
-    """Starting difficulty, advanced, quant, and very hard switches, pattern targets and
-    mastered patterns, the site filter, and review problems (R-13, R-32, R-36, R-41, R-62).
+    """Starting difficulty, advanced, quant, security, and very hard switches, pattern targets
+    and mastered patterns, the site filter, and review problems (R-13, R-32, R-36, R-41, R-62, R-64).
 
     The page's script saves each change as it is made (X-Autosave), and gets JSON
     back; without the script, Save settings posts the form as before.
@@ -1019,9 +1024,9 @@ def interview_plan(interview_id):
     interview = queries.get_interview(conn, interview_id) or abort(404)
     snap = Snapshot(conn, today())
     scores = {name: s["score"] for name, s in snap.scores.items()}
-    # Shared with interviews on the same date; coding and quant patterns each have their own
-    # rotation, so each day can name both (R-62).
-    plans = [snap.plan_patterns(interview["date"], kind) for kind in (CODING, QUANT)]
+    # Shared with interviews on the same date; coding, quant, and security patterns each have
+    # their own rotation, so each day can name all of them (R-62, R-64).
+    plans = [snap.plan_patterns(interview["date"], kind) for kind in PROBLEM_KINDS]
     patterns = [name for plan in plans for name in plan]
     days = merged_plan(*(prep_plan(snap.today, interview["date"], plan) for plan in plans))
     solved = progress.day_totals(snap.attempts)
@@ -1122,7 +1127,7 @@ def import_csv():
     reader = csv.DictReader(io.StringIO(text))
     rows = list(reader)
     plan = plan_import(rows, reader.fieldnames, queries.problems_matching(conn, *references(rows)),
-                       queries.all_attempts(conn), [p["name"] for p in queries.patterns(conn)], today(),
+                       queries.all_attempts(conn), {p["name"]: p["category"] for p in queries.patterns(conn)}, today(),
                        hinted=queries.unused_hints(conn))
     if plan["error"]:
         return render_template("import.html", result={"error": plan["error"]}, columns=COLUMNS), 400
@@ -1364,7 +1369,7 @@ def sync_item(item_id):
     if details:
         form["difficulty"] = form.get("difficulty", "") if own else details["difficulty"]
     done, errors = confirm_sync_item(conn, item, form.get("outcome", ""), details, form.get("difficulty"),
-                                     chosen, set(names), hint)
+                                     chosen, {p["name"]: p["category"] for p in patterns}, hint)
     if errors:
         return sync_item_page(item, details, patterns, hint, chosen, form, errors, 400)
     flash(f"Saved {item['title']} on {item['date']} as {OUTCOME_LABELS[form['outcome']].lower()}.")
@@ -1433,7 +1438,7 @@ def batch_sync_items():
         flash("Choose what happened for the selected items.")
         return back_to_sync()
 
-    names = {p["name"] for p in queries.patterns(conn)}
+    names = {p["name"]: p["category"] for p in queries.patterns(conn)}
     # Which due review an attempt completes depends on the reviews due now and the siblings
     # suggested for them, which change only when a saved attempt completes a review, lands
     # on a problem that was due, or lands on a suggested sibling (even before its review is

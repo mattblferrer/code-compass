@@ -54,12 +54,12 @@
                 {% if p['link']|web_link %}<a class="button small quiet" href="{{ p['link']|web_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
               {% endif %}
               {% if r['kind'] == 'new' or r['is_sibling'] %}
-                <form method="post" action="{{ url_for('main.not_now', problem_id=p['id']) }}" class="inline" data-swap="#today, #next-panel, #quant-panel, #messages">{{ csrf_field() }}
+                <form method="post" action="{{ url_for('main.not_now', problem_id=p['id']) }}" class="inline" data-swap="#today, #next-panel, #quant-panel, #security-panel, #messages">{{ csrf_field() }}
                   {% if r['is_sibling'] %}<input type="hidden" name="review_of" value="{{ r['original']['id'] }}">{% endif %}
                   <button type="submit" class="text">Not now</button>
                 </form>
               {% endif %}
-              {{ hint_block(p, r['hint_eligible'], r['hint'], url_for('main.dashboard'), "#today, #next-panel, #quant-panel, #messages", r['details_hidden']) }}
+              {{ hint_block(p, r['hint_eligible'], r['hint'], url_for('main.dashboard'), "#today, #next-panel, #quant-panel, #security-panel, #messages", r['details_hidden']) }}
             </div>
           </div>
           {% if r['due'] %}
@@ -99,6 +99,7 @@
         {% if reviews_on %}<div><dt>Review streak</dt><dd>{{ streak }} {{ "day" if streak == 1 else "days" }}</dd></div>{% endif %}
         <div><dt>Current level</dt><dd>{{ level|capitalize }}</dd></div>
         {% if quant_level %}<div><dt>Quant level</dt><dd>{{ quant_level|capitalize }}</dd></div>{% endif %}
+        {% if security_level %}<div><dt>Security level</dt><dd>{{ security_level|capitalize }}</dd></div>{% endif %}
         <div><dt>Patterns scored</dt><dd>{{ scored|length }} of {{ patterns|length }}</dd></div>
         {% if week %}
           {# R-43: this week's problems solved against the weekly goal. #}
@@ -193,6 +194,17 @@ flask --app codecompass run</code></pre>
           {{ next_list(quant_recommendations) }}
         {% else %}
           <p class="empty">Nothing to recommend yet. Quant problems appear here once a quant pattern has catalog problems left, or after "not now" periods end.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if security_recommendations is not none %}
+      {# R-64: security (CTF) problems have their own list and level, shown while security is in use. #}
+      <section id="security-panel" class="panel" aria-labelledby="security-heading">
+        <h2 id="security-heading">Security practice <small>level {{ security_level|capitalize }}</small></h2>
+        {% if security_recommendations %}
+          {{ next_list(security_recommendations) }}
+        {% else %}
+          <p class="empty">Nothing to recommend yet. Security challenges appear here once a security pattern has catalog problems left, or after "not now" periods end.</p>
         {% endif %}
       </section>
     {% endif %}

@@ -21,7 +21,7 @@ def test_defaults_shown_before_anything_is_saved(client):
     assert '<option value="easy" selected>' in page
     assert 'name="advanced_on" value="1" checked' not in page
     assert 'name="very_hard_on" value="1" checked' not in page
-    assert page.count('<option value="" selected>No goal</option>') == 73
+    assert page.count('<option value="" selected>No goal</option>') == 99
     # Every site switch, and Review problems (R-41), start on.
     assert page.count('value="1" checked>') == len(FILTER_SITES) * len(KINDS) + 1
     assert 'name="reviews_on" value="1" checked' in page
@@ -35,7 +35,7 @@ def test_saving_every_setting(client, app):
     response = client.post("/settings", data=form)
     assert response.status_code == 302
     assert saved(app) == {
-        "settings": {"starting_difficulty": "medium", "advanced_on": "1", "quant_on": "0", "very_hard_on": "0", "reviews_on": "0",
+        "settings": {"starting_difficulty": "medium", "advanced_on": "1", "quant_on": "0", "security_on": "0", "very_hard_on": "0", "reviews_on": "0",
                      "weekly_goal": "0", "hide_details": "0"},
         "preferences": {"Stack": "target", "Heap": "mastered", "Tree DP": "target"},
         "hidden": {("cses", "core"), ("codeforces", "advanced")},
