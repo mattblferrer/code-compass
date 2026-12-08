@@ -1,6 +1,6 @@
 # CodeCompass Pattern List
 
-The fixed pattern list for R-01. The descriptions are the text of the beginner hint in R-27, so they say when a pattern applies without giving a solution. Family groups related patterns on the dashboard's pattern map. Tier shows how much ground a pattern covers, not how hard it is, and sets how quickly its score rises: 40% per attempt for narrow, 30% for normal, and 20% for broad. Core patterns are always active. Advanced patterns are off until the user turns them on or marks one as a target (R-32). Quant patterns work the same way under their own setting (R-62).
+The fixed pattern list for R-01. The descriptions are the text of the beginner hint in R-27, so they say when a pattern applies without giving a solution. Family groups related patterns on the dashboard's pattern map. Tier shows how much ground a pattern covers, not how hard it is, and sets how quickly its score rises: 40% per attempt for narrow, 30% for normal, and 20% for broad. Core patterns are always active. Advanced patterns are off until the user turns them on or marks one as a target (R-32). Quant patterns work the same way under their own setting (R-62), and so do security patterns (R-64).
 
 The last two columns show where each pattern comes from. "Interview lists" names the matching NeetCode or LeetCode topic. "Codeforces tags" names the tags to map from when building the catalog or looking up a problem (R-33, R-35). A dash means there is no direct match.
 
@@ -93,6 +93,41 @@ Probability, statistics, and puzzle patterns for quant interviews (R-62). They a
 | 71 | Series and Calculus | Narrow | Puzzles and math | Sum an endless series, or integrate, to total up a continuous or never-ending process. | OpenQuant: Discrete Math, Probability |
 | 72 | Linear Algebra | Narrow | Puzzles and math | Describe a linear system with matrices, eigenvalues, or projections. | OpenQuant: Statistics, Machine Learning |
 | 73 | Options and No-Arbitrage | Narrow | Finance | Price a payoff by building a portfolio that copies it, so no risk-free profit is possible. | OpenQuant: Finance |
+
+## Security patterns
+
+Capture-the-flag (CTF) patterns for security interviews (R-64): cryptography, binary exploitation, reverse engineering, web, forensics, and general skills. They are off until the user turns them on or marks one as a target, and their problems have their own list and current level. "Source categories" names the category or topic each source files such challenges under; like a site's topic for coding problems, it is a starting point for a challenge's patterns.
+
+| # | Pattern | Tier | Family | Description | Source categories |
+| --- | --- | --- | --- | --- | --- |
+| 74 | Encodings and Classical Ciphers | Narrow | Cryptography | Recognize an encoding or an old cipher, such as Base64 or a shift cipher, and undo it. | CryptoHack: Introduction, General; Cryptopals: Set 1; pwn.college: Cryptography |
+| 75 | XOR and Stream Ciphers | Normal | Cryptography | Use the fact that XOR with the same key twice cancels out to undo a reused or predictable keystream. | CryptoHack: General, Symmetric Ciphers; Cryptopals: Sets 1 and 3 |
+| 76 | Block Cipher Modes and Padding | Normal | Cryptography | Attack how a block cipher is used, such as repeated ECB blocks, CBC bit flips, or padding errors, rather than the cipher itself. | CryptoHack: Symmetric Ciphers; Cryptopals: Sets 2 to 4 |
+| 77 | Modular Arithmetic and RSA | Broad | Cryptography | Break a scheme built on modular arithmetic through small, shared, or badly chosen values. | CryptoHack: Mathematics, RSA; Cryptopals: Sets 5 and 6 |
+| 78 | Diffie-Hellman and Elliptic Curves | Normal | Cryptography | Exploit weak groups, bad parameters, or reused secrets in a key exchange or a curve-based scheme. | CryptoHack: Diffie-Hellman, Elliptic Curves; Cryptopals: Sets 5 and 8 |
+| 79 | Hashes and MACs | Narrow | Cryptography | Exploit how a hash or message authentication code is built, for example by extending a message or finding a collision. | CryptoHack: Hash Functions; Cryptopals: Sets 4 and 7 |
+| 80 | Lattices and Advanced Crypto | Narrow | Cryptography | Turn the secret into a short vector or similar structure that a known algorithm can find, as in lattice, isogeny, or zero-knowledge schemes. | CryptoHack: Lattices, Isogenies, ZKPs |
+| 81 | Randomness and PRNGs | Narrow | Cryptography | Predict or recover values from a weak random number generator or a reused nonce. | Cryptopals: Set 3; CryptoHack: Misc |
+| 82 | Stack Overflows and ROP | Normal | Binary exploitation | Write past a buffer to overwrite a return address, then chain pieces of existing code to take control. | pwn.college: Binary Exploitation, Return Oriented Programming, Program Exploitation |
+| 83 | Format Strings | Narrow | Binary exploitation | Read or write memory through a format specifier that the program passes along unchecked. | pwn.college: Format String Exploits |
+| 84 | Heap Exploitation | Normal | Binary exploitation | Corrupt the memory allocator's bookkeeping, through a use-after-free or an overflow, to gain a write. | pwn.college: Dynamic Allocator Misuse, Dynamic Allocator Exploitation, Exploitation Primitives, File Struct Exploits |
+| 85 | Shellcode and Sandboxes | Narrow | Binary exploitation | Write small machine code that runs under tight byte or system-call limits, or escape a sandbox. | pwn.college: Program Security, Sandboxing |
+| 86 | Race Conditions | Narrow | Binary exploitation | Win the gap between a check and the action that relies on it, by making two things happen at once. | pwn.college: Race Conditions; PortSwigger: Race conditions |
+| 87 | Kernel Exploitation | Narrow | Binary exploitation | Abuse a bug in the operating system's kernel or in how the processor runs code to gain control of the whole machine. | pwn.college: Kernel Security, Kernel Exploitation, Speculative Execution, System Exploitation |
+| 88 | Static Reversing | Broad | Reverse engineering | Read disassembled or decompiled code to work out what input the program expects. | pwn.college: Reverse Engineering |
+| 89 | Dynamic Analysis and Debugging | Normal | Reverse engineering | Run the program under a debugger or tracer and watch its state, instead of reading all of its code. | pwn.college: Reverse Engineering |
+| 90 | Obfuscation and Bytecode | Narrow | Reverse engineering | Undo packing, obfuscation, or a custom virtual machine to reach the real logic. | pwn.college: Reverse Engineering |
+| 91 | Injection | Broad | Web | Make input cross over into code, such as SQL, shell commands, or a template, because it is not escaped. | PortSwigger: SQL injection, OS command injection, Server-side template injection, NoSQL injection; pwn.college: Web Security |
+| 92 | Cross-Site Scripting and Client-Side | Normal | Web | Make a victim's browser run your script or send a request on their behalf. | PortSwigger: Cross-site scripting, CSRF, Clickjacking, DOM-based vulnerabilities, CORS, Prototype pollution; pwn.college: Web Security |
+| 93 | Authentication and Access Control | Normal | Web | Reach data or actions you should not, by abusing how logins, sessions, tokens, or permission checks work. | PortSwigger: Authentication, Access control, JWT, OAuth authentication, Business logic vulnerabilities; pwn.college: Access Control, Web Security; CryptoHack: Crypto on the Web |
+| 94 | Server-Side Request and File Bugs | Normal | Web | Make the server fetch, read, parse, or write something it should not, as in SSRF, path traversal, XXE, file upload, or deserialization. | PortSwigger: SSRF, XXE, Path traversal, File upload vulnerabilities, Insecure deserialization, HTTP request smuggling, Web cache poisoning; pwn.college: Web Security |
+| 95 | File Formats and Steganography | Normal | Forensics | Find data hidden in a file's structure, its metadata, or its pixels. | - |
+| 96 | Network Captures | Narrow | Forensics | Work out what happened from captured or intercepted network traffic. | pwn.college: Intercepting Communication |
+| 97 | Disk and Memory Forensics | Narrow | Forensics | Recover files, history, or secrets from a disk image or a memory dump. | - |
+| 98 | Linux and Command Line | Narrow | General skills | Use shell tools, file permissions, and pipes to find or read what you need. | pwn.college: Linux Luminarium, Access Control |
+| 99 | Scripting and Automation | Normal | General skills | Write a script that talks to a service or repeats a step many times, faster than doing it by hand. | CryptoHack: General; pwn.college: Intercepting Communication |
+
+A dash means no included source has such challenges yet (`docs/rules.md`, Security challenges), so these patterns hold only custom problems for now.
 
 ## Codeforces tags that need care
 

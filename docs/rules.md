@@ -186,7 +186,7 @@ Problem 120 is suggested. If the user dismisses it, problem 80 is suggested next
 
 R-13 sets the order of the slots. These rules decide what fills each one.
 
-With quant patterns in use (R-62), there are two lists, and every rule in this section applies to each on its own: the coding list uses only problems with no quant pattern, the patterns that are not quant patterns, and their due reviews, and the quant list uses only quant problems, quant patterns, and their due reviews. Each list has its own current level, worked out from attempts on its own kind of problem. An interview in focus guides each list only through its own kind of pattern, so an interview with only coding patterns leaves the quant list as it would be without one.
+With quant patterns (R-62) or security patterns (R-64) in use, there is a list for each kind of problem in use, and every rule in this section applies to each on its own: the coding list uses only problems with no quant or security pattern, the patterns that are neither, and their due reviews; the quant list uses only quant problems, quant patterns, and their due reviews; and the security list uses only security problems, security patterns, and their due reviews. Each list has its own current level, worked out from attempts on its own kind of problem. An interview in focus guides each list only through its own kind of pattern, so an interview with only coding patterns leaves the quant and security lists as they would be without one.
 
 ### Sharing slots across patterns
 
@@ -215,7 +215,7 @@ A problem can be offered as new only if it meets all of these:
 - The user has never attempted it. A problem attempted with help returns through its own review schedule.
 - It is not within a 7-day "not now" period (R-29).
 - It is not reserved as a sibling (R-28).
-- It has no inactive advanced or quant pattern (R-32, R-62).
+- It has no inactive advanced, quant, or security pattern (R-32, R-62, R-64).
 - It is not already on the list.
 - It meets the very hard setting (see Difficulty levels).
 - Its site is shown by the site filter (R-36). A target slot has no exception to either.
@@ -290,6 +290,10 @@ The catalog is built once, before release, from these sources. A problem is iden
 | 13 | Project Euler | Picked per level (see below) | 200 on 2026-12-07 |
 | 14 | OpenQuant | Every question except coding ones (see Quant questions) | 183 on 2026-12-07 |
 | 15 | Nigel Coldwell's quant puzzles | Every puzzle (see Quant questions) | 89 on 2026-12-07 |
+| 16 | CryptoHack | Every challenge with points (see Security challenges) | 246 on 2026-12-08 |
+| 17 | Cryptopals | Every challenge (see Security challenges) | 66 on 2026-12-08 |
+| 18 | PortSwigger Web Security Academy | Every lab (see Security challenges) | 279 on 2026-12-08 |
+| 19 | pwn.college | Every challenge in the belt dojos and Linux Luminarium (see Security challenges) | 653 on 2026-12-08 |
 
 The five LeetCode lists give 515 unique problems. The 20 that any list marks as needing LeetCode Premium are left out, because the user could not open them, leaving 495. The 495 include NeetCode All's 30 JavaScript exercises, which are tagged with the advanced JavaScript pattern, so they appear only for users who turn it on. The lists are read from where they are published (NeetCode's and Sean Prashad's data files on GitHub, the Grind 169 site, and cses.fi), never from LeetCode itself (R-03). LeetCode's own Top Interview 150 and LeetCode 75 are not used for the same reason.
 
@@ -338,6 +342,28 @@ Nigel Coldwell's quant puzzles are read from the list on puzzles.nigelcoldwell.c
 
 Other free sources were checked on 2026-12-07 and left out: NeetQuant, Elo Street, Priors, and QuantBrainteasers, whose terms forbid bulk copying, scraping, or collecting their content automatically; Brainstellar and QuantMemo, which block AI crawlers; Jane Street's monthly puzzles, which take hours rather than an interview's minutes and have no difficulty; and QuantBattle, which has no link to each question. Paid question banks are not used.
 
+### Security challenges (R-64)
+
+Security challenges come from sites that keep their capture-the-flag challenges open all year. As for every other source, only a challenge's title, link, level, and patterns are kept: never its statement, files, solution, or flag. The site's category or topic (`docs/patterns.md`, Source categories) is only a starting point for a challenge's patterns, which come from its title and its category's description, never from a solution. Catalog order follows each site's own order of categories and challenges.
+
+- **CryptoHack** (cryptohack.org) has no `robots.txt` and no terms of use, and its FAQ allows sharing solutions since late 2026. Challenges are read from its 13 category pages, which give each challenge's title and points. A challenge has no page of its own, so its link is its category page with the challenge's anchor (`docs/data_model.md`). Every challenge with points is taken (246 on 2026-12-08). The 76 challenges in the CTF Archive category show no points, so, like an unrated Codeforces problem in the reserve, they are kept only in the list of problems with no level: their titles and links are filled in when they are synced or looked up, and the user supplies their level and patterns. Points are stored as the rating.
+- **Cryptopals** (cryptopals.com) has no `robots.txt` and no terms on reuse. It has 66 challenges in 8 sets, 8 in each set but 10 in the last. Every challenge is taken.
+- **PortSwigger Web Security Academy** (portswigger.net) allows its lab pages in its `robots.txt`. Its terms reserve copyright in its content and allow it for personal use, so, as for Project Euler, only titles and links are kept. The all-labs page lists 279 labs over 32 topics on 2026-12-08. A lab's level (Apprentice, Practitioner, or Expert) is shown by a script on the page rather than in its text, so the levels are read from the page as a browser shows it. Every lab is taken.
+- **pwn.college** has no `robots.txt`, and its rules ask only that solutions not be posted. Its dojos, modules, and challenges are listed in the public repositories `pwncollege/<dojo>-dojo` and `pwncollege/linux-luminarium` on GitHub, from which they are read. A challenge has no page of its own, so its link is its module page with the challenge's anchor. Every challenge is taken from the four belt dojos, Intro to Cybersecurity (183 challenges), Program Security (159), System Security (93), and Software Exploitation (90), and from Linux Luminarium (128), 653 in all on 2026-12-08. The other Getting Started dojos (Start Here, Computing 101, Playing With Programs) teach programming basics rather than security and are left out.
+
+Other free sources were checked on 2026-12-08 and left out:
+
+- **picoCTF**, now the CyLab Security Academy Challenge Library, whose `robots.txt` blocks AI crawlers, as for Brainstellar and QuantMemo.
+- **OverTheWire**, whose rules prohibit redistribution or reuse without written permission.
+- **Root Me**, which blocks automated access to its pages and requires a key for its API.
+- **Hack The Box** and **TryHackMe**, where much of the content needs a paid plan.
+- **crackmes.one**, which asks that its site not be crawled and offers instead an archive of the crackmes' binaries (1.54 GB), with no separate list of titles and levels. Its labeled dataset on GitHub holds answers and asks to be kept out of AI training data.
+- **CTFlearn**, which could not be reached on 2026-12-08.
+- **pwnable.kr** and **pwnable.tw**, which have not changed since 2020 and give no levels.
+- **CTFtime**, which lists events rather than challenges, and whose API is for data analysis and mobile apps only.
+
+No included source has forensics challenges beyond pwn.college's network module, so File Formats and Steganography and Disk and Memory Forensics hold only custom problems for now.
+
 ### Reserve (R-37)
 
 Besides the reviewed catalog, the app keeps an unreviewed reserve of Codeforces, AtCoder, and Project Euler problems. The Codeforces part is built automatically from the same `problemset.problems` response with `flask --app codecompass build-reserve`. It lets the user log any of these problems without typing their details, and it supplies new problems and siblings when the catalog runs out for a pattern.
@@ -358,7 +384,7 @@ Entries are drafted by AI from the source's title, link, difficulty or rating, a
 
 Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, Codeforces against the editorials in the open-r1/codeforces dataset, and HackerRank against the accepted solutions in the TechnoBlogger14o3/HackerRank-Interview-Preparation-Kit-Solutions repository (Poisonous Plants, which it lacks, against anishLearnsToCode/hackerrank-data-structures). Each changed entry's note in `review/catalog_review.csv` names its source. OpenQuant questions were tagged from their statements and checked against the worked solution on each question's page, and Nigel Coldwell's puzzles from their questions alone. Project Euler problems were tagged from their statements and checked against public solutions: cirosantilli/project-euler-solutions, which covers every problem and checks each solution against Project Euler's answer, and, where they have the problem, nayuki/Project-Euler-solutions, igorvanloo/Project-Euler-Explained, and stbrumme/euler. The check changed 12 of the 200 entries. Project Euler's own forum is for members only, so it is not used, and neither are solutions their authors have encrypted.
 
-The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank, Project Euler, OpenQuant, and Nigel Coldwell entries, added on 2026-12-07, have an empty `reviewed` date until the author reviews them.
+The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank, Project Euler, OpenQuant, and Nigel Coldwell entries, added on 2026-12-07, and the security entries (R-64), have an empty `reviewed` date until the author reviews them.
 
 When there is reasonable doubt that a Codeforces tag fits the problem, such as a pattern that comes from a tag pair or from a tag Codeforces applies loosely (`divide and conquer` matched its editorial in about half of the problems checked), the tag is checked against the problem's editorial if one is available, and otherwise against readily available accepted solutions (for example, the open-r1/codeforces-submissions dataset). The pattern is kept, changed, or removed to match. If neither is available, the tags stay and the entry is marked as unverified in the review file.
 
@@ -434,10 +460,47 @@ Both quant sources rate their questions on a scale of 1 to 10. Levels follow the
 | 5 to 6 | Hard | 14 |
 | 7 to 10 | Very hard | 12 |
 
+### Security sources
+
+Each security source gives a different kind of difficulty. These starting points were drafted on 2026-12-08 for the author to confirm.
+
+CryptoHack gives each challenge points. The cutoffs split the 246 challenges with points into four levels of close to equal size, as for Project Euler. Points are stored as the rating.
+
+| CryptoHack points | Level | Challenges on 2026-12-08 |
+| --- | --- | --- |
+| 1 to 30 | Easy | 74 |
+| 35 to 60 | Medium | 55 |
+| 65 to 100 | Hard | 58 |
+| More than 100 | Very hard | 59 |
+
+Cryptopals says each set is harder than the one before, with no level for each challenge.
+
+| Cryptopals set | Level | Challenges |
+| --- | --- | --- |
+| 1 and 2 | Easy | 16 |
+| 3 and 4 | Medium | 16 |
+| 5 and 6 | Hard | 16 |
+| 7 and 8 | Very hard | 18 |
+
+PortSwigger labels each lab Apprentice, Practitioner, or Expert. Apprentice is easy, Practitioner medium, and Expert hard, so no lab is very hard by default.
+
+pwn.college gives each of its belt dojos a belt, and some modules offer each challenge in two forms, numbered `.0` and `.1` (such as level 1.0 and level 1.1), which are separate challenges. Every challenge takes its dojo's level; Linux Luminarium, which has no belt, is easy.
+
+| pwn.college dojo | Belt | Level |
+| --- | --- | --- |
+| Linux Luminarium | None | Easy |
+| Intro to Cybersecurity | Orange | Easy |
+| Program Security | Yellow | Medium |
+| System Security | Green | Hard |
+| Software Exploitation | Blue | Very hard |
+
+A belt or set says how hard a challenge is only on average, so the catalog reviewer can change any challenge's level during review, as for LeetCode's labels.
+
 ### What counts
 
 - **Core patterns:** catalog problems in core patterns stop below the very hard level (2099 on Codeforces, 1999 on AtCoder, 75% on Project Euler), so very hard problems enter the catalog only through advanced patterns. A CSES problem with only core patterns and under 700 solvers is kept and labeled hard. A catalog problem with both core and advanced patterns follows the advanced limit.
 - **Quant problems:** the limit on core patterns is about coding problems, so a quant problem can be very hard with only quant patterns (R-62).
+- **Security problems:** likewise, a security problem can be very hard with only security patterns (R-64). A problem never has both quant and security patterns.
 - **Other sites:** problems from LeetCode and other sites keep their own labels, so a LeetCode Hard stays hard by default. The catalog reviewer can mark an individual problem as very hard during review, and a user can choose very hard when adding a custom problem.
 - **Sync and lookup:** a Codeforces or AtCoder problem of any rating is mapped by the tables above (R-33, R-35). The user supplies the level when a problem has no rating.
 - **Unrated problems:** Codeforces problems with no rating, and AtCoder problems with no difficulty value or flagged `is_experimental`, are left out of the catalog, except the curated AtCoder sets, whose levels come from star ratings or solver counts (see AtCoder problems). In sync and lookup, the user supplies their level.
@@ -468,7 +531,7 @@ Sources:
 
 ## Site filter (R-36)
 
-In settings, each site with coding problems in the catalog (LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler) has two switches: one for core problems and one for advanced problems. The Codeforces, AtCoder, and Project Euler switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem. Quant problems (R-62) come from sites not in the filter, so it never hides them; the quant setting turns them on and off as a whole.
+In settings, each site with coding problems in the catalog (LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler) has two switches: one for core problems and one for advanced problems. The Codeforces, AtCoder, and Project Euler switches also cover their reserve problems (R-37). All are on by default. A problem's site comes from its link. A problem with at least one advanced pattern is an advanced problem, and any other problem is a core problem. Quant problems (R-62) and security problems (R-64) come from sites not in the filter, so it never hides them; the quant and security settings turn them on and off as a whole.
 
 While a switch is off, that site's problems of that kind:
 
@@ -500,7 +563,7 @@ Interviews never change a score. Because only today's patterns supply new proble
 The plan names patterns for each day, not problems, so it does not go stale. Once the interview is within the focus window (14 days), Practice next picks new problems from today's patterns in the plan (R-15), so the plan and the list agree. All values are provisional, in `core/constants.py`.
 
 - **Patterns:** the interview's own patterns, or, when it names none, the 4 weakest active patterns (`PLAN_WEAKEST`). Weakest first: patterns showing "not enough data" before scored ones, then by score, ties in pattern-list order, with mastered patterns after all others (R-32).
-- **Coding and quant:** coding and quant patterns (R-62) each have a plan of their own, so each list keeps the interview's focus: the interview's own patterns of that kind, or, only when it names no pattern at all, the 4 weakest active patterns of that kind. An interview that names patterns of one kind only gives the other list no plan. Each day of the plan names the patterns of both.
+- **Coding, quant, and security:** coding, quant (R-62), and security (R-64) patterns each have a plan of their own, so each list keeps the interview's focus: the interview's own patterns of that kind, or, only when it names no pattern at all, the 4 weakest active patterns of that kind. An interview that names patterns of only some kinds gives the other lists no plan. Each day of the plan names the patterns of every kind it has.
 - **Days:** from today to the day before the interview. None when the interview is today or past.
 - **Each day:** days are counted back from the interview, so each date keeps its patterns whichever day the plan is seen from: the day before the interview is a mixed review of all the patterns, two days before takes the first 2 (`PLAN_PATTERNS_PER_DAY`), three days before the next 2, and so on, starting again from the weakest when the list runs out.
 - **Same date:** interviews on the same date share one plan, made from their joined patterns.
@@ -563,10 +626,13 @@ CodeCompass contacts only these sources, and only when the user starts a sync or
 | AtCoder | `https://atcoder.jp/users/{username}/history/json` | Rating after each contest; unrated contests are skipped | Sync |
 | AtCoder | `https://atcoder.jp/contests/{contest}/tasks/{task}` | The task page's title | Lookup |
 | LeetCode | `https://leetcode.com/graphql` (undocumented), one request per sync | `recentAcSubmissionList` (the last 20 accepted submissions) and `userContestRankingHistory` (attended contests) | Sync |
+| CryptoHack | `https://cryptohack.org/api/user/{username}/` (documented in CryptoHack's FAQ), one request per sync | `solved_challenges`: each solved challenge's category, title, points, and date | Sync |
 
-**Limits.** Requests to one host are spaced by its published limit: 2 seconds for the Codeforces API (one call per 2 seconds) and 1.1 seconds for AtCoder Problems (which asks for more than 1 second). AtCoder and LeetCode publish no limit, so requests to them are spaced by 1 and 2 seconds. A refused request (HTTP 401, 403, or 429, or Codeforces' "call limit exceeded") is never retried: that site's sync or the lookup stops and says so, and nothing from it is saved.
+**Limits.** Requests to one host are spaced by its published limit: 2 seconds for the Codeforces API (one call per 2 seconds) and 1.1 seconds for AtCoder Problems (which asks for more than 1 second). AtCoder, LeetCode, and CryptoHack publish no limit, so requests to them are spaced by 1, 2, and 2 seconds. A refused request (HTTP 401, 403, or 429, or Codeforces' "call limit exceeded") is never retried: that site's sync or the lookup stops and says so, and nothing from it is saved.
 
-**Unknown usernames.** Codeforces reports a username that does not exist. AtCoder and LeetCode return empty results for one, the same as a user with no activity, so a mistyped username there shows no new submissions and no rated contests.
+**Unknown usernames.** Codeforces reports a username that does not exist. AtCoder and LeetCode return empty results for one, the same as a user with no activity, so a mistyped username there shows no new submissions and no rated contests. How CryptoHack answers for an unknown username is to be recorded when its responses are recorded for the tests.
+
+**CryptoHack.** CryptoHack records only solves, each with the day it was solved and no failed tries, so every CryptoHack item is accepted and dated by that day. Its response gives a challenge's category and title but no link, so an item is matched to the catalog, or to the list of problems with no level, by category and title, ignoring case. A solve that matches neither, such as a challenge added after the catalog was built, becomes a custom problem with no link on confirmation, with its level from the points table and the user supplying its patterns. CryptoHack has no contests, so it has no rating history (R-34). The response holds every solve at once, so a later sync keeps only solves dated on or after the previous sync's date, less one day.
 
 ### Sync items (R-33)
 
@@ -576,5 +642,5 @@ CodeCompass contacts only these sources, and only when the user starts a sync or
 - **Failed tries before a solve:** a day with no accepted submission is dropped when the problem was accepted on a later day, so the failed tries and the solve are one item, dated the day of the solve. This also removes such an item still waiting for an outcome when a later sync finds the solve; one already confirmed or dismissed stays as it is.
 - **Separate solves:** accepted submissions on different days are separate items. A day with no accepted submission after the last solve is still listed, and offers "not solved."
 - **Several at once:** items selected together are saved oldest first, as if confirmed one by one. An item the chosen outcome does not fit stays listed, and the message gives the reason: a problem new to CodeCompass that still needs its level or patterns, a revealed hint (it cannot be "solved alone"), or an accepted submission (it cannot be "not solved"). **Auto-classify**, chosen by the user for selected items, saves each accepted item as "solved alone" and each other item as "not solved", with the same reasons for leaving an item listed. Undo, offered for up to one day, removes the attempts the batch saved and the custom problems it added that nothing else uses, marks any hint those attempts used as unused again, and lists the items again.
-- **Progress:** while a sync runs, each site shows the submissions read so far and how far back they reach. The bar fills by the share of the time to cover that has been read: for Codeforces, from now back to the previous sync, and for AtCoder, from the previous sync (or the first submission, on a first sync) up to now. A first Codeforces sync has no known end, and LeetCode is one request, so their bars show activity instead of a share.
+- **Progress:** while a sync runs, each site shows the submissions read so far and how far back they reach. The bar fills by the share of the time to cover that has been read: for Codeforces, from now back to the previous sync, and for AtCoder, from the previous sync (or the first submission, on a first sync) up to now. A first Codeforces sync has no known end, and LeetCode and CryptoHack are one request each, so their bars show activity instead of a share.
 - **Skipped:** Codeforces gym contests, which are not in the problem set.

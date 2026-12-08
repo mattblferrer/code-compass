@@ -14,7 +14,7 @@ Mastery scores, due dates, the current difficulty level, and the review streak a
 | --- | --- | --- |
 | `id` | Integer | Primary key |
 | `name` | Text | Unique |
-| `category` | Text | `core`, `advanced`, or `quant` (R-62) |
+| `category` | Text | `core`, `advanced`, `quant` (R-62), or `security` (R-64) |
 | `tier` | Text | `narrow`, `normal`, or `broad` |
 | `family` | Text | The group the pattern belongs to on the dashboard's pattern map |
 | `description` | Text | The beginner hint text |
@@ -48,6 +48,10 @@ Links to these sites are stored in one form, so a problem can be found by its ID
 | Project Euler | `https://projecteuler.net/problem=<number>` |
 | OpenQuant | `https://openquant.co/questions/<slug>` |
 | Nigel Coldwell | `https://puzzles.nigelcoldwell.co.uk/<page>.htm`, the puzzle's page, named by its number in words |
+| CryptoHack | `https://cryptohack.org/challenges/<category>/#header-<slug>`, the category page at the challenge's anchor, such as `general/#header-enc1` |
+| Cryptopals | `https://cryptopals.com/sets/<set>/challenges/<number>`, with `.txt` after the number in set 8, as the site links them |
+| PortSwigger | `https://portswigger.net/web-security/<topic>/lab-<slug>`, where `<topic>` can have more than one part, as the site links it |
+| pwn.college | `https://pwn.college/<dojo>/<module>/#<challenge>`, the module page at the challenge's anchor |
 
 Ratings use each site's own scale, so they are only comparable within one source. AtCoder values come from an unofficial estimate and can be negative. A rating is used only to set `difficulty`, by the rule in `docs/rules.md`. No other rule reads it.
 
@@ -77,7 +81,7 @@ The two columns together are the primary key.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `key` | Text | Primary key: `starting_difficulty`, `advanced_on`, `quant_on`, `very_hard_on`, `reviews_on`, `weekly_goal`, `hide_details` |
+| `key` | Text | Primary key: `starting_difficulty`, `advanced_on`, `quant_on`, `security_on`, `very_hard_on`, `reviews_on`, `weekly_goal`, `hide_details` |
 | `value` | Text | |
 
 ### `hidden_sites` (R-36)
@@ -157,7 +161,7 @@ A deleted attempt or interview is kept here so Undo can put it back, under its o
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `site` | Text | `codeforces`, `atcoder`, or `leetcode` |
+| `site` | Text | `codeforces`, `atcoder`, `leetcode`, or `cryptohack` |
 | `username` | Text | |
 | `last_synced` | Text | Blank before the first sync |
 
