@@ -118,7 +118,9 @@ def is_coldwell_link(link):
 
 # Security sites (R-64). CryptoHack and pwn.college challenges have no page of their own, so
 # their link is the page that lists them, at the challenge's anchor (docs/data_model.md).
-_NAME = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
+# A name in a link: lowercase letters and digits, joined by - or _ (one CTF Archive challenge
+# uses two underscores in a row, spongebob_squarepants__battle).
+_NAME = re.compile(r"^[a-z0-9]+(?:[-_]+[a-z0-9]+)*$")
 CRYPTOPALS_SETS = 8
 CRYPTOPALS_LAST = 66  # Sets 1 to 7 hold 8 challenges each, and set 8 holds the last 10.
 
@@ -152,9 +154,11 @@ def pwncollege_link(dojo, module, challenge):
 
 
 def _portswigger_path(parts):
-    """The lowercased "<topic>/.../lab-<name>" part of a lab link, or None."""
+    """The lowercased "<topic>/.../lab-<name>" part of a lab link, or None. One lab's link ends
+    in a bare "lab" (websockets/cross-site-websocket-hijacking/lab)."""
     parts = [p.lower() for p in parts]
-    if len(parts) >= 2 and parts[-1].startswith("lab-") and all(_NAME.match(p) for p in parts):
+    last = parts[-1] if parts else ""
+    if len(parts) >= 2 and (last == "lab" or last.startswith("lab-")) and all(_NAME.match(p) for p in parts):
         return "/".join(parts)
     return None
 
@@ -262,7 +266,8 @@ def short_id(link):
     if site == "cryptopals":
         return f"Cryptopals {parts[-1].removesuffix('.txt')}"
     if site == "portswigger":
-        return f"PortSwigger {parts[-1].removeprefix('lab-')}"
+        name = parts[-2] if parts[-1] == "lab" else parts[-1].removeprefix("lab-")
+        return f"PortSwigger {name}"
     if site == "pwncollege":
         return f"pwn.college {parts[-2]}/{parts[-1].removeprefix('#')}"
     return f"{SITES[site]} {parts[-1]}"

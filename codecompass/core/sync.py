@@ -2,17 +2,33 @@
 
 Plain functions on plain data. codecompass/remote.py fetches; codecompass/sync.py
 stores. Times are Unix seconds here; the caller turns them into the user's
-local dates, since only the route layer reads the clock and time zone.
+local dates, since only the route layer reads the clock and time zone. CryptoHack
+gives only the day of each solve, so its items carry that date instead.
 """
+from datetime import datetime, timezone
+
 from . import constants as c
 from .codeforces_tags import patterns_for
-from .levels import atcoder_level, codeforces_level
+from .levels import atcoder_level, codeforces_level, cryptohack_level
 from .problem_refs import atcoder_link, codeforces_link, leetcode_link
 
-SITES = {"codeforces": "Codeforces", "atcoder": "AtCoder", "leetcode": "LeetCode"}
+SITES = {"codeforces": "Codeforces", "atcoder": "AtCoder", "leetcode": "LeetCode", "cryptohack": "CryptoHack"}
 # Each site's public profile page, linked from the profile page; CodeCompass never fetches these.
 PROFILE_URLS = {"codeforces": "https://codeforces.com/profile/{}", "atcoder": "https://atcoder.jp/users/{}",
-                "leetcode": "https://leetcode.com/u/{}/"}
+                "leetcode": "https://leetcode.com/u/{}/", "cryptohack": "https://cryptohack.org/user/{}/"}
+# CryptoHack's categories as its API names them, and the part of their page's link that
+# CodeCompass stores (docs/data_model.md). The CTF Archive's challenges show no points.
+CRYPTOHACK_CATEGORIES = {
+    "introduction": "introduction", "general": "general", "mathematics": "maths", "symmetric ciphers": "aes",
+    "rsa": "rsa", "diffie-hellman": "diffie-hellman", "elliptic curves": "ecc", "hash functions": "hashes",
+    "isogenies": "isogenies", "lattices": "post-quantum", "zkps": "zkp", "misc": "misc",
+    "crypto on the web": "web", "ctf archive": "ctf-archive",
+}
+CRYPTOHACK_UNRATED = "ctf-archive"
+# The stand-in link of a CryptoHack solve that matches no problem, such as a challenge added
+# after the catalog was built. It is never shown as a link, and confirming the item adds a
+# custom problem with no link (docs/rules.md).
+CRYPTOHACK_UNMATCHED = "cryptohack:"
 LEETCODE_NOTICE = ("LeetCode data comes from an undocumented source, so it may be incomplete, "
                    "out of date, or stop working.")
 
@@ -29,8 +45,8 @@ def sync_fraction(site, since, now, oldest, newest):
 
     Codeforces lists submissions newest first back to `since`, so on a first sync
     (since 0) the end is unknown. AtCoder Problems lists them oldest first from
-    `since`, or from the first submission on a first sync, up to now. LeetCode is
-    one request. `oldest` and `newest` are the times of the submissions read so far.
+    `since`, or from the first submission on a first sync, up to now. LeetCode and
+    CryptoHack are one request each. `oldest` and `newest` are the times of the submissions read so far.
     """
     if oldest is None or newest is None:
         return None
@@ -109,17 +125,63 @@ def leetcode_submissions(result, since):
     return out
 
 
+def cryptohack_names(known):
+    """{(category, title in lower case): link} for the CryptoHack problems in `known`, which maps
+    each problem's link to its title. Its category is the part of the link before the anchor."""
+    names = {}
+    for link, title in known.items():
+        parts = link.split("/")
+        if len(parts) >= 6 and parts[2] == "cryptohack.org" and parts[3] == "challenges":
+            names.setdefault((parts[4], title.strip().lower()), link)
+    return names
+
+
+def solve_date(text):
+    """CryptoHack's "04 Dec 2026" as "2026-12-04", or None when it is not a date."""
+    try:
+        return datetime.strptime(text.strip(), "%d %b %Y").date().isoformat()
+    except (AttributeError, ValueError):
+        return None
+
+
+def cryptohack_submissions(result, since, known):
+    """CryptoHack's solved challenges (R-33), each an accepted item on the day it was solved.
+
+    The response holds every solve at once, so a later sync keeps only those dated on or after
+    the day of `since` (the previous sync less the overlap; 0 on a first sync). A solve is
+    matched to `known` ({link: title}, the catalog and the list of problems with no level) by
+    category and title, ignoring case; one that matches neither gets a stand-in link.
+    """
+    names = cryptohack_names(known)
+    first = datetime.fromtimestamp(since, timezone.utc).date().isoformat() if since else ""
+    out = []
+    for s in result or []:
+        day, name = solve_date(s.get("date")), (s.get("name") or "").strip()
+        if day is None or not name or day < first:
+            continue
+        category = (s.get("category") or "").strip()
+        slug = CRYPTOHACK_CATEGORIES.get(category.lower())
+        link = names.get((slug, name.lower())) or f"{CRYPTOHACK_UNMATCHED}{category}/{name}"
+        points = s.get("points")
+        rated = isinstance(points, int) and points > 0 and slug != CRYPTOHACK_UNRATED
+        time = int(datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp())
+        out.append({"link": link, "title": name, "time": time, "date": day, "accepted": True,
+                    "rating": points if rated else None, "tags": []})
+    return out
+
+
 def group_by_day(submissions, local_date):
     """Items to confirm (R-33): one per problem per local date, accepted if any submission that day was.
 
     A day with no accepted submission is dropped when the problem was accepted on a
     later day, so failed tries and the solve that follows them are one item, dated
     the day of the solve. Accepted submissions on different days stay separate items.
-    `local_date` turns Unix seconds into a YYYY-MM-DD date in the user's time zone.
+    `local_date` turns Unix seconds into a YYYY-MM-DD date in the user's time zone; a
+    submission that already has its "date" (CryptoHack's) keeps it.
     """
     items = {}
     for s in submissions:
-        key = (s["link"], local_date(s["time"]))
+        key = (s["link"], s.get("date") or local_date(s["time"]))
         item = items.get(key)
         if item is None:
             items[key] = {**s, "date": key[1]}
@@ -161,6 +223,9 @@ def new_problem_details(site, item, pattern_order):
         patterns = patterns_for(item.get("tags") or [], pattern_order)
     elif site == "atcoder":
         difficulty = atcoder_level(rating) if rating is not None else ""
+        patterns = []
+    elif site == "cryptohack":
+        difficulty = cryptohack_level(rating) if rating else ""
         patterns = []
     else:
         difficulty, patterns = "", []

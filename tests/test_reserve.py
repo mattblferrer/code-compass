@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ORDER = [r["name"] for r in catalog.read_rows(catalog.DATA_DIR / "patterns.csv")]
 
 
-def write(path, rows):
+def write(path, rows, header=None):
     with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(catalog.HEADER)
+        writer.writerow(header or catalog.HEADER)
         writer.writerows(rows)
     return path
 
@@ -215,6 +215,20 @@ def test_write_reserve_from_saved_response(tmp_path):
     assert catalog.read_rows(out)[0]["patterns"] == "Greedy"
     assert catalog.read_rows(unmapped) == [
         {"title": "Y", "link": "https://codeforces.com/problemset/problem/2/B", "difficulty": ""}]
+
+
+def test_security_challenges_with_no_level_join_the_unmapped_list(tmp_path):
+    """CryptoHack's CTF Archive shows no points, so it is kept only for the custom form (R-64)."""
+    saved = tmp_path / "problemset.json"
+    saved.write_text('{"status": "OK", "result": {"problems": [], "problemStatistics": []}}', encoding="utf-8")
+    archive = write(tmp_path / "security_unmapped.csv", [
+        ["Archived", "https://cryptohack.org/challenges/ctf-archive/#header-archived", ""]],
+        header=["title", "link", "difficulty"])
+    unmapped = tmp_path / "unmapped.csv"
+    assert catalog.write_reserve(saved, catalog.DATA_DIR / "patterns.csv", tmp_path / "reserve.csv", unmapped,
+                                 security_unmapped_path=archive) == (0, 1)
+    assert catalog.find_unmapped(unmapped, link="https://cryptohack.org/challenges/ctf-archive/#header-archived")[
+        "title"] == "Archived"
 
 
 # --- Loading ---

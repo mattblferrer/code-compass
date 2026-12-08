@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS hint_reveals (
 );
 
 CREATE TABLE IF NOT EXISTS linked_accounts (
-    site TEXT NOT NULL CHECK (site IN ('codeforces', 'atcoder', 'leetcode')),
+    site TEXT NOT NULL CHECK (site IN ('codeforces', 'atcoder', 'leetcode', 'cryptohack')),
     username TEXT NOT NULL,
     last_synced TEXT,
     PRIMARY KEY (site, username)

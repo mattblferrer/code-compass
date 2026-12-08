@@ -234,6 +234,9 @@ def test_the_catalog_refuses_a_problem_with_quant_and_security_patterns():
      "portswigger",
      "https://portswigger.net/web-security/cross-site-scripting/reflected/lab-html-context-nothing-encoded",
      "PortSwigger html-context-nothing-encoded"),
+    ("https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab", "portswigger",
+     "https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab",
+     "PortSwigger cross-site-websocket-hijacking"),
     ("https://pwn.college/intro-to-cybersecurity/web-security/#sqli-pin", "pwncollege",
      "https://pwn.college/intro-to-cybersecurity/web-security/#sqli-pin", "pwn.college web-security/sqli-pin"),
 ])
@@ -343,3 +346,52 @@ def test_an_older_hosted_database_accepts_security_patterns_and_the_switch(app):
             """SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint
                WHERE conname = 'patterns_category_check' AND conrelid = 'public.patterns'::regclass""").fetchone()["d"]
         assert "security" in definition
+
+
+# --- The shipped catalog ---
+
+SECURITY_SOURCES = {"CryptoHack": 246, "Cryptopals": 66, "PortSwigger Web Security Academy": 279, "pwn.college": 653}
+
+
+def shipped_security_rows():
+    from codecompass import catalog
+
+    categories = {p["name"]: p["category"] for p in catalog.read_rows(catalog.DATA_DIR / "patterns.csv")}
+    rows = parse_catalog(catalog.read_rows(catalog.DATA_DIR / "catalog.csv"), categories, "catalog.csv")
+    return [r for r in rows if r["source"] in SECURITY_SOURCES], categories
+
+
+def test_shipped_security_challenges_match_the_sources():
+    """docs/rules.md, Catalog sources and Security sources: every challenge of each site, at its level."""
+    rows, categories = shipped_security_rows()
+    counts = {source: sum(r["source"] == source for r in rows) for source in SECURITY_SOURCES}
+    assert counts == SECURITY_SOURCES
+    for row in rows:
+        assert {categories[p] for p in row["patterns"]} == {"security"}, row["title"]
+        assert from_link(row["link"])[1] == row["link"], row["link"]  # Stored in its one form.
+        if row["source"] == "CryptoHack":
+            points = row["rating"]
+            assert row["difficulty"] == ("easy" if points <= 30 else "medium" if points <= 60
+                                         else "hard" if points <= 100 else "very hard"), row["title"]
+        elif row["source"] == "Cryptopals":
+            in_set = int(row["link"].split("/sets/")[1].split("/")[0])
+            assert row["difficulty"] == {1: "easy", 2: "medium", 3: "hard", 4: "very hard"}[(in_set + 1) // 2]
+        elif row["source"] == "PortSwigger Web Security Academy":
+            assert row["difficulty"] in {"easy", "medium", "hard"}
+        else:
+            dojo = row["link"].split("/")[3]
+            assert row["difficulty"] == {"linux-luminarium": "easy", "intro-to-cybersecurity": "easy",
+                                         "program-security": "medium", "system-security": "hard",
+                                         "software-exploitation": "very hard"}[dojo]
+
+
+def test_cryptohack_archive_challenges_are_kept_for_the_custom_form_only():
+    """The CTF Archive shows no points, so it is in the unmapped list rather than the catalog (R-64)."""
+    from codecompass import catalog
+
+    archive = [r for r in catalog.read_rows(catalog.DATA_DIR / "reserve_unmapped.csv")
+               if r["link"].startswith("https://cryptohack.org/challenges/ctf-archive/")]
+    assert len(archive) == 76 and all(r["difficulty"] == "" for r in archive)
+    assert archive == catalog.read_rows(catalog.DATA_DIR / "security_unmapped.csv")
+    shipped = {r["link"] for r in catalog.read_rows(catalog.DATA_DIR / "catalog.csv")}
+    assert not shipped & {r["link"] for r in archive}

@@ -11,8 +11,8 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, has_reques
 
 from . import backup, demo, erase, limits, picker, queries, remote
 from . import sync as syncing
-from .core.sync import (LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome, batch_skip, new_problem_details,
-                        outcome_choices, rating_changes, skip_message)
+from .core.sync import (CRYPTOHACK_UNMATCHED, LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome,
+                        batch_skip, new_problem_details, outcome_choices, rating_changes, skip_message)
 from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole
 from .core.exchange import COLUMNS, export_rows, plan_import, references
 from .core import companies as presets
@@ -601,7 +601,7 @@ def running_sync():
 def form_limits():
     """Limits the forms show, from core/constants.py, so a changed constant changes the form too,
     and the sites this mode syncs (R-33), as the pages name them."""
-    return {"sync_names": "Codeforces or AtCoder" if hosted() else "Codeforces, AtCoder, or LeetCode",
+    return {"sync_names": "Codeforces, AtCoder, or CryptoHack" if hosted() else "Codeforces, AtCoder, LeetCode, or CryptoHack",
             "limits": {"plan_daily_default": c.PLAN_DAILY_DEFAULT, "plan_daily_max": c.PLAN_DAILY_MAX,
                        "max_weekly_goal": c.MAX_WEEKLY_GOAL, "target_slots": c.MAX_TARGET_SLOTS}}
 
@@ -1389,8 +1389,11 @@ def confirm_sync_item(conn, item, outcome, details, difficulty, chosen, names, h
     problem_values = None
     if details:
         rating = "" if item["rating"] is None else str(item["rating"])
+        # A CryptoHack solve that matched no problem has only a stand-in link, so its custom
+        # problem has none (docs/rules.md).
+        link = "" if item["problem_link"].startswith(CRYPTOHACK_UNMATCHED) else item["problem_link"]
         problem_values, problem_errors = validate_problem(
-            {"title": item["title"], "link": item["problem_link"], "difficulty": difficulty or "", "rating": rating},
+            {"title": item["title"], "link": link, "difficulty": difficulty or "", "rating": rating},
             chosen, names)
         errors.update(problem_errors)
     values, attempt_errors = validate_attempt({"date": item["date"], "outcome": outcome},

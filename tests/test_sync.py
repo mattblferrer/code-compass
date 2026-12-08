@@ -33,6 +33,8 @@ RECORDED = {
     "/atcoder/resources/problem-models.json": "atcoder_problem_models.json",
     "/users/practice_user/history/json": "atcoder_history.json",
     "/graphql": "leetcode.json",
+    "/api/user/practice_user/": "cryptohack.json",
+    "/api/user/nobody/": "cryptohack_no_user.json",
 }
 
 

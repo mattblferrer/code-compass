@@ -23,6 +23,10 @@ def projecteuler_level(percent):
     return _from_floors(percent, c.PROJECT_EULER_LEVEL_FLOORS)
 
 
+def cryptohack_level(points):
+    return _from_floors(points, c.CRYPTOHACK_LEVEL_FLOORS)
+
+
 def current_level(attempts, starting, very_hard_on=False):
     """The user's current difficulty level.
 

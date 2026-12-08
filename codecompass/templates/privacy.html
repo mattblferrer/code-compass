@@ -9,12 +9,12 @@
       <li>If you sign in with GitHub: your account's ID number, username, and display name, to know it is you. No email, no password, and no access to your repositories.</li>
       <li>If you sign in with Google: your account's ID number and name, to know it is you. No email, no password, and no access to anything else in your Google account.</li>
       <li>If you sign in with a username: the username, and a one-way hash of your password, to check it when you sign in. The password itself is never kept, and no email is asked for.</li>
-      <li>What you enter or sync: attempts, notes, links, interviews, problems you add, settings and goals, linked Codeforces and AtCoder usernames, synced submissions, and rating history.</li>
+      <li>What you enter or sync: attempts, notes, links, interviews, problems you add, settings and goals, linked Codeforces, AtCoder, and CryptoHack usernames, synced submissions, and rating history.</li>
       <li>A sign-in record per browser, which ends after {{ session_days }} days without use or when you sign out.</li>
       <li>If you sign in with a username: a signed note in your browser that it signed in to your account before, kept for {{ trusted_days }} days after each sign-in and ended by a new password, so other people's wrong guesses at your password cannot lock you out.</li>
     </ul>
     <h2>Why</h2>
-    <p>Only to show you your own practice: scores, reviews, and recommendations. Your data is never shown to other accounts, sold, or used for anything else. A sync contacts Codeforces and AtCoder only when you start it, by the public username you link.</p>
+    <p>Only to show you your own practice: scores, reviews, and recommendations. Your data is never shown to other accounts, sold, or used for anything else. A sync contacts Codeforces, AtCoder, and CryptoHack only when you start it, by the public username you link.</p>
     <h2>Removing it</h2>
     <p>Settings can download all your data as a backup file, or delete it. Your <a href="{{ url_for('auth.account') }}">account page</a> deletes the account and everything in it at once. The database host keeps a short history for recovery, so deleted data is fully gone once that window passes.</p>
     <p class="small-print">This site is a small project for practice and testing, open to at most {{ max_accounts }} active accounts at a time.</p>

@@ -50,7 +50,7 @@ Links to these sites are stored in one form, so a problem can be found by its ID
 | Nigel Coldwell | `https://puzzles.nigelcoldwell.co.uk/<page>.htm`, the puzzle's page, named by its number in words |
 | CryptoHack | `https://cryptohack.org/challenges/<category>/#header-<slug>`, the category page at the challenge's anchor, such as `general/#header-enc1` |
 | Cryptopals | `https://cryptopals.com/sets/<set>/challenges/<number>`, with `.txt` after the number in set 8, as the site links them |
-| PortSwigger | `https://portswigger.net/web-security/<topic>/lab-<slug>`, where `<topic>` can have more than one part, as the site links it |
+| PortSwigger | `https://portswigger.net/web-security/<topic>/lab-<slug>`, where `<topic>` can have more than one part, as the site links it; one lab's link ends in a bare `lab` (`websockets/cross-site-websocket-hijacking/lab`) |
 | pwn.college | `https://pwn.college/<dojo>/<module>/#<challenge>`, the module page at the challenge's anchor |
 
 Ratings use each site's own scale, so they are only comparable within one source. AtCoder values come from an unofficial estimate and can be negative. A rating is used only to set `difficulty`, by the rule in `docs/rules.md`. No other rule reads it.
@@ -182,7 +182,7 @@ The two columns `site` and `username` together are the primary key.
 | `tags` | Text | The site's tags, if any |
 | `status` | Text | `pending`, `confirmed`, or `dismissed` |
 
-`site`, `problem_link`, and `date` together are unique. Rows stay after being dismissed, so dismissed items do not return.
+`site`, `problem_link`, and `date` together are unique. Rows stay after being dismissed, so dismissed items do not return. A CryptoHack solve that matches no known challenge has no link, so its `problem_link` is `cryptohack:<category>/<title>`, which keeps it unique; this value is never stored as a problem's link, and confirming the item adds a custom problem with no link.
 
 ### `sync_batches` (R-33)
 

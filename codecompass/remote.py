@@ -7,8 +7,9 @@ Two features use it, and each runs only when the user starts it:
 - Sync (R-33, R-34), by public username: Codeforces' user.status and
   user.rating; AtCoder Problems' user submissions (plus its problem list and
   difficulty estimates, only when a synced problem is not in CodeCompass) and
-  AtCoder's rating history; and LeetCode's public recent accepted submissions
-  and contest history, from its undocumented GraphQL endpoint.
+  AtCoder's rating history; LeetCode's public recent accepted submissions
+  and contest history, from its undocumented GraphQL endpoint; and CryptoHack's
+  documented user API, which lists a user's solved challenges.
 
 Requests are plain, with an honest User-Agent and no logins or cookies. They are
 spaced by each source's published limit (docs/rules.md lists the sources and limits),
@@ -40,6 +41,7 @@ ATCODER_HISTORY = "https://atcoder.jp/users/{user}/history/json"
 ATCODER_ESTIMATES = "https://kenkoooo.com/atcoder/resources/problem-models.json"
 ATCODER_PROBLEMS = "https://kenkoooo.com/atcoder/resources/problems.json"
 ATCODER_SUBMISSIONS = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user={user}&from_second={since}"
+CRYPTOHACK_USER = "https://cryptohack.org/api/user/{user}/"
 LEETCODE_GRAPHQL = "https://leetcode.com/graphql"
 LEETCODE_QUERY = """query sync($username: String!) {
   recentAcSubmissionList(username: $username, limit: 20) { title titleSlug timestamp }
@@ -48,7 +50,10 @@ LEETCODE_QUERY = """query sync($username: String!) {
 
 # Seconds between requests to one host. Codeforces publishes one call per 2 seconds
 # and AtCoder Problems asks for more than a second; the others publish none.
-SPACING = {"codeforces.com": 2.0, "kenkoooo.com": 1.1, "atcoder.jp": 1.0, "leetcode.com": 2.0}
+SPACING = {"codeforces.com": 2.0, "kenkoooo.com": 1.1, "atcoder.jp": 1.0, "leetcode.com": 2.0,
+           "cryptohack.org": 2.0}
+# CryptoHack's API answers an unknown username with this code instead of a 404.
+CRYPTOHACK_NO_USER = 1001
 CODEFORCES_PAGE = 200
 ATCODER_PAGE = 500  # AtCoder Problems returns at most this many submissions per request.
 
@@ -202,7 +207,8 @@ def sync(site, username, since, known_links=frozenset(), report=None):
 
     Returns (submissions, ratings) as read by codecompass.core.sync, or raises
     RequestFailed. `known_links` are problems already in CodeCompass, which need
-    no title or difficulty lookup. `report`, if given, is called with what has been
+    no title or difficulty lookup; for CryptoHack, whose solves have no link, it maps
+    each known link to its title, for matching by category and title. `report`, if given, is called with what has been
     read so far: the step ("submissions", "details", or "ratings"), how many
     submissions have been read, and the oldest and newest submission times.
 
@@ -224,9 +230,10 @@ def sync(site, username, since, known_links=frozenset(), report=None):
 
 def sync_state(site, username, since):
     """A sync not started yet, as plain data that can be saved between steps."""
-    if site not in ("codeforces", "atcoder", "leetcode"):
+    if site not in ("codeforces", "atcoder", "leetcode", "cryptohack"):
         raise ValueError(f"No sync for {site}")
-    first = {"codeforces": "submissions", "atcoder": "ratings", "leetcode": "submissions"}[site]
+    first = {"codeforces": "submissions", "atcoder": "ratings", "leetcode": "submissions",
+             "cryptohack": "submissions"}[site]
     return {"site": site, "username": username, "since": since, "phase": first, "start": None,
             "seen": {"read": 0, "oldest": None, "newest": None}, "events": [], "read_ids": [], "raw": [],
             "history": None, "submissions": [], "ratings": []}
@@ -324,6 +331,21 @@ def sync_step(state, known_links=frozenset()):
         state["ratings"] = parse.atcoder_ratings(state["history"],
                                                  lambda text: int(datetime.fromisoformat(text).timestamp()))
         state["raw"] = []
+        return True
+
+    if site == "cryptohack":
+        _report(state, "submissions")
+        reply = _json(_get(CRYPTOHACK_USER.format(user=user), "CryptoHack", missing="no_user"), "CryptoHack")
+        if not isinstance(reply, dict):
+            raise RequestFailed("failed", "CryptoHack")
+        if reply.get("code") == CRYPTOHACK_NO_USER:
+            raise RequestFailed("no_user", "CryptoHack")
+        if not isinstance(reply.get("solved_challenges"), list):
+            raise RequestFailed("failed", "CryptoHack")
+        known = known_links if isinstance(known_links, dict) else {}
+        state["submissions"] = parse.cryptohack_submissions(reply["solved_challenges"], since, known)
+        _report(state, "submissions", (s["time"] for s in state["submissions"]))
+        state["ratings"] = []  # CryptoHack has no contests (R-34).
         return True
 
     _report(state, "submissions")

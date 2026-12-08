@@ -63,6 +63,8 @@
             </tbody>
           </table>
         </div>
+      {% elif h.site == 'cryptohack' %}
+        <p class="empty">CryptoHack has no contests, so it has no rating history.</p>
       {% elif h.synced %}
         <p class="empty">{{ h.username }} has no rated contests on {{ h.label }}.</p>
       {% else %}

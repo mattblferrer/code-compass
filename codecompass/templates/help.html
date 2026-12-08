@@ -73,6 +73,7 @@
       <ul class="help-list">
         <li>A sync lists your new submissions with no outcome, because an accepted submission does not say whether you had help. Choose an outcome for each, or select several and choose once, to save them as attempts; dismiss the ones you do not want.</li>
         <li>A sync also reads your contest rating history, shown on <a href="{{ url_for('main.profile') }}">Profile</a>. Ratings never affect scores, reviews, or recommendations.</li>
+        <li>CryptoHack lists only the challenges you solved and the day you solved each, so every CryptoHack item is a solve. It has no contests, so it has no rating history.</li>
         {% if not hosted_mode %}<li>{{ leetcode_notice }} A LeetCode sync reads only the recent accepted submissions LeetCode shows (about 20).</li>{% endif %}
       </ul>
       <p>You can also <a href="{{ url_for('main.import_csv') }}">import a CSV</a> of attempts from anywhere.</p>

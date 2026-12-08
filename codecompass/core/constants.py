@@ -58,6 +58,8 @@ CODEFORCES_LEVEL_FLOORS = ((2100, "very hard"), (1600, "hard"), (1200, "medium")
 ATCODER_LEVEL_FLOORS = ((2000, "very hard"), (1200, "hard"), (400, "medium"))
 # Project Euler's difficulty rating, a percentage, split into quarters of its problems.
 PROJECT_EULER_LEVEL_FLOORS = ((76, "very hard"), (51, "hard"), (26, "medium"))
+# CryptoHack's points (R-64): 1 to 30 easy, 35 to 60 medium, 65 to 100 hard, more than 100 very hard.
+CRYPTOHACK_LEVEL_FLOORS = ((101, "very hard"), (61, "hard"), (31, "medium"))
 
 # How long a deleted attempt or interview can be restored with Undo, in days.
 UNDO_DAYS = 1

@@ -82,6 +82,7 @@ WIDENED_CHECKS = [
     ("hidden_sites", "projecteuler"),
     ("settings", "quant_on"),
     ("settings", "security_on"),
+    ("linked_accounts", "cryptohack"),
 ]
 
 # The same for tables other tables refer to, whose rebuild must leave those references alone.

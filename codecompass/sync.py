@@ -7,7 +7,7 @@ import json
 import threading
 from datetime import datetime, timezone
 
-from . import queries, remote
+from . import catalog, queries, remote
 from .db import connect
 from .core import constants as c
 from .core.dates import undo_cutoff
@@ -15,7 +15,7 @@ from .core import sync as rules
 
 SYNC_SITES = tuple(rules.SITES)
 # LeetCode's data comes from an undocumented source its terms do not allow scraping, so a
-# public server never asks it for anyone: hosted mode syncs Codeforces and AtCoder only (R-33).
+# public server never asks it for anyone: hosted mode syncs Codeforces, AtCoder, and CryptoHack (R-33).
 HOSTED_SITES = tuple(s for s in SYNC_SITES if s != "leetcode")
 
 
@@ -45,6 +45,21 @@ def link_accounts(conn, values):
                 conn.execute("INSERT INTO linked_accounts (site, username) VALUES (?, ?)", (site, username))
 
 
+def known_problems(conn, site):
+    """The links of the site's problems already in CodeCompass, which a sync needs no details for.
+    For CryptoHack, whose solves have no link, a map of each link to its title, including the
+    challenges with no level (R-64), so a solve can be matched by category and title."""
+    rows = conn.execute("SELECT link, title FROM problems WHERE link LIKE ?", (f"%{site}.%",)).fetchall()
+    if site != "cryptohack":
+        return {row["link"] for row in rows}
+    known = {row["link"]: row["title"] for row in rows}
+    path = catalog.DATA_DIR / "security_unmapped.csv"
+    if path.exists():
+        for row in catalog.read_rows(path):
+            known.setdefault(row["link"], row["title"])
+    return known
+
+
 def _seconds(text):
     return int(datetime.fromisoformat(text).timestamp()) if text else None
 
@@ -67,8 +82,7 @@ def run(conn, now, local_date, report=None, stopped=None):
         result = {"site": site, "label": rules.SITES[site], "username": account["username"], "added": 0,
                   "error": None}
         since = rules.sync_since(_seconds(account["last_synced"]), now)
-        known = {row["link"] for row in conn.execute("SELECT link FROM problems WHERE link LIKE ?",
-                                                     (f"%{site}.%",))}
+        known = known_problems(conn, site)
 
         def read(seen, site=site, since=since):
             if report:
@@ -521,7 +535,7 @@ def _step(conn, data, local_date):
         data["state"] = remote.sync_state(site, account["username"], since)
         progress.update(state="running", step="submissions", first=since == 0)
     state = data["state"]
-    known = {row["link"] for row in conn.execute("SELECT link FROM problems WHERE link LIKE ?", (f"%{site}.%",))}
+    known = known_problems(conn, site)
     progress["turn"] = False
     try:
         done = remote.sync_step(state, known)

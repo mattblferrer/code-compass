@@ -195,10 +195,12 @@ def read_corrections(path):
 
 
 def write_reserve(problemset_path, patterns_path, out_path, unmapped_path=None, corrections_path=None,
-                  atcoder_path=None, projecteuler_path=None):
+                  atcoder_path=None, projecteuler_path=None, security_unmapped_path=None):
     """Write the reserve file, and optionally the unmapped list, from a saved
     `problemset.problems` response and, if given, the AtCoder and Project Euler reserve
-    source files. Returns (reserve rows, unmapped rows)."""
+    source files. Security challenges with no level (CryptoHack's CTF Archive, R-64) are
+    copied from their own file to the end of the unmapped list. Returns (reserve rows,
+    unmapped rows)."""
     data = json.loads(Path(problemset_path).read_text(encoding="utf-8"))
     if data.get("status") != "OK":
         raise click.ClickException("The file is not a successful problemset.problems response.")
@@ -209,6 +211,8 @@ def write_reserve(problemset_path, patterns_path, out_path, unmapped_path=None, 
                         atcoder_rows(atcoder, order) + projecteuler_rows(euler, order))
     _write_csv(out_path, HEADER, rows)
     unmapped = unmapped_rows(data["result"], order) + atcoder_unmapped(atcoder) + projecteuler_unmapped(euler)
+    if security_unmapped_path and Path(security_unmapped_path).exists():
+        unmapped += [{k: r[k] for k in UNMAPPED_HEADER} for r in read_rows(security_unmapped_path)]
     if unmapped_path:
         _write_csv(unmapped_path, UNMAPPED_HEADER, unmapped)
     return len(rows), len(unmapped)
@@ -234,7 +238,8 @@ def build_reserve_command(problemset):
     """Build data/reserve.csv and data/reserve_unmapped.csv from a saved
     Codeforces problemset.problems response, plus data/atcoder_reserve_source.csv
     (AtCoder problems tagged from their editorials) and data/projecteuler_reserve_source.csv
-    (Project Euler problems tagged from their statements) if they exist.
+    (Project Euler problems tagged from their statements) and data/security_unmapped.csv
+    (security challenges with no level) if they exist.
 
     Download it yourself first, for example with
     curl -o problemset.json https://codeforces.com/api/problemset.problems
@@ -242,7 +247,8 @@ def build_reserve_command(problemset):
     count, unmapped = write_reserve(problemset, DATA_DIR / "patterns.csv", DATA_DIR / "reserve.csv",
                                     DATA_DIR / "reserve_unmapped.csv", DATA_DIR / "reserve_corrections.csv",
                                     DATA_DIR / "atcoder_reserve_source.csv",
-                                    DATA_DIR / "projecteuler_reserve_source.csv")
+                                    DATA_DIR / "projecteuler_reserve_source.csv",
+                                    DATA_DIR / "security_unmapped.csv")
     click.echo(f"Wrote {count} problems to {DATA_DIR / 'reserve.csv'} and {unmapped} problems the reserve "
                f"cannot hold to {DATA_DIR / 'reserve_unmapped.csv'}.")
 

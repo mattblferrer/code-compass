@@ -69,10 +69,10 @@ def test_the_guide_fits_the_mode_and_loads_nothing_from_outside(client, app):
         for section in ('id="guides"', 'id="presets"'):
             before, rest = outside_guides.split(section, 1)
             outside_guides = before + rest.split("</section>", 1)[1]
-        assert "for Codeforces or AtCoder in" in html and "LeetCode" not in outside_guides
+        assert "for Codeforces, AtCoder, or CryptoHack in" in html and "LeetCode" not in outside_guides
         assert 'id="account"' in html and "A sign-in ends after 30 days without use" in html
     else:
-        assert "for Codeforces, AtCoder, or LeetCode in" in html and "about 20" in html
+        assert "for Codeforces, AtCoder, LeetCode, or CryptoHack in" in html and "about 20" in html
         assert 'id="account"' not in html
     # R-24: nothing loads from outside. The only outside addresses are the curated pattern
     # guides (R-59), which are plain links the user opens; no script, style, image, or form.

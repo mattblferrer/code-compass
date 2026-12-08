@@ -25,7 +25,8 @@ def hosted(tmp_path, catalog_path):
 
 def linked(app, monkeypatch, github_id, login):
     client = sign_in(app, monkeypatch, github_id, login)
-    client.post("/settings/accounts", data={"username:codeforces": "practice_user", "username:atcoder": "practice_user"})
+    client.post("/settings/accounts", data={"username:codeforces": "practice_user", "username:atcoder": "practice_user",
+                                            "username:cryptohack": "practice_user"})
     return client
 
 
@@ -117,7 +118,7 @@ def test_a_paused_sync_resumes_where_it_stopped_after_a_restart(hosted, sites, m
     urls = [u for u, _ in sites.requests]
     assert asked >= 1 and all(urls.count(u) == 1 for u in urls[:asked])
     assert "Codeforces: 5 new submissions to confirm." in again.get("/sync").get_data(as_text=True)
-    assert len(items(restarted, "ada")) == 7
+    assert len(items(restarted, "ada")) == 13  # 5 Codeforces, 2 AtCoder, and 6 CryptoHack.
 
 
 def test_one_sync_per_account_at_a_time(hosted, sites, monkeypatch):

@@ -39,9 +39,9 @@ def test_the_getting_started_panel_shows_until_the_first_attempt(client, app):
 def test_the_panel_names_the_sites_this_mode_syncs(client, app):
     html = page(client)
     if app.config.get("MODE") == "hosted":
-        assert "from Codeforces or AtCoder by public username" in html
+        assert "from Codeforces, AtCoder, or CryptoHack by public username" in html
     else:
-        assert "from Codeforces, AtCoder, or LeetCode by public username" in html
+        assert "from Codeforces, AtCoder, LeetCode, or CryptoHack by public username" in html
 
 
 @pytest.mark.local_only  # Hosted mode's sign-in page is tested in test_hosted.py.

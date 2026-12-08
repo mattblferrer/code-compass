@@ -766,7 +766,7 @@ def test_hosted_mode_links_and_syncs_codeforces_and_atcoder_only(hosted, monkeyp
     assert [r["site"] for r in query(hosted, user_id(hosted, "ada"), "SELECT site FROM linked_accounts")] == ["codeforces"]
     bad = client.post("/settings/accounts", data={"username:codeforces": "tourist", "username:atcoder": "bad name!"})
     assert bad.status_code == 400
-    assert "Link a Codeforces or AtCoder username" in sign_in(hosted, monkeypatch, 202, "bo").get("/sync").get_data(as_text=True)
+    assert "Link a Codeforces, AtCoder, or CryptoHack username" in sign_in(hosted, monkeypatch, 202, "bo").get("/sync").get_data(as_text=True)
 
 
 # --- R-25: demo history for a new account ---
@@ -974,7 +974,7 @@ def test_the_sign_in_page_shows_what_codecompass_does(hosted):
         assert f">{heading}</h2>" in page, heading
     assert page.count('class="preview"') == 4
     assert page.count("Sign in with GitHub") == 2  # At the top, and again at the end.
-    assert "sync your submissions from Codeforces or AtCoder" in page  # No LeetCode in hosted mode (R-33).
+    assert "sync your submissions from Codeforces, AtCoder, or CryptoHack" in page  # No LeetCode in hosted mode (R-33).
     # Nothing in a preview can be clicked: its links have no address.
     # Each preview ends its feature, so it runs to the next feature or to the closing section.
     previews = [chunk.split('<li class="feature"')[0].split('class="landing-end"')[0]
