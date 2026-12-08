@@ -14,7 +14,7 @@ from codecompass.core.resources import from_markdown, parse_resources
 from codecompass.db import get_db
 
 ROOT = Path(__file__).resolve().parent.parent
-CATEGORIES = {"Two Pointers": "core", "Segment Tree and Fenwick Tree": "advanced"}
+CATEGORIES = {"Two Pointers": "core", "Segment Tree and Fenwick Tree": "advanced", "Injection": "security"}
 
 
 def guide(pattern="Two Pointers", audience="interview", link="https://example.org/a", trick="", **extra):
@@ -66,6 +66,8 @@ def test_reading_the_markdown_list():
         "1. Interview · Hello Interview · [Two Pointers](https://example.org/tp) (listed)",
         "2. Competitive · USACO Guide · [More on Prefix Sums](https://example.org/ps) (difference arrays) · Trick",
         "3. Interview · LeetCode Explore · [Card](https://example.org/lc) · Needs account",
+        "### 91. Injection",
+        "1. CTF · pwn.college · [Web Security](https://example.org/ws)",
         "## Sites",
         "1. Not a guide, outside any pattern",
     ])
@@ -76,6 +78,8 @@ def test_reading_the_markdown_list():
          "link": "https://example.org/ps", "note": "difference arrays", "needs_account": "", "trick": "yes"},
         {"pattern": "Two Pointers", "audience": "interview", "site": "LeetCode Explore", "title": "Card",
          "link": "https://example.org/lc", "note": "", "needs_account": "yes", "trick": ""},
+        {"pattern": "Injection", "audience": "ctf", "site": "pwn.college", "title": "Web Security",
+         "link": "https://example.org/ws", "note": "", "needs_account": "", "trick": ""},
     ]
     with pytest.raises(ValueError, match="line 2"):
         from_markdown("### 3. Two Pointers\n1. Interview - no separators [x](https://example.org)")
@@ -103,6 +107,11 @@ def test_the_data_file_keeps_each_patterns_order():
                      guide(pattern=seg, link="https://example.org/2")], CATEGORIES)
     assert "out of order" in errors([guide(pattern=seg, link="https://example.org/1"),
                                      guide(pattern=seg, audience="competitive", link="https://example.org/2")])
+    # Security patterns: CTF guides first, then the others.
+    parse_resources([guide(pattern="Injection", audience="ctf", link="https://example.org/1"),
+                     guide(pattern="Injection", link="https://example.org/2")], CATEGORIES)
+    assert "out of order" in errors([guide(pattern="Injection", link="https://example.org/1"),
+                                     guide(pattern="Injection", audience="ctf", link="https://example.org/2")])
 
 
 # --- The pattern page ---
@@ -121,6 +130,10 @@ def test_a_pattern_page_lists_its_guides_in_order_with_labels(client, app):
     assert "<span>· Needs account</span>" in union_find and '<span class="guide-trick">· Trick</span>' in union_find
     # A note on a guide shows after its title.
     assert '<span class="guide-note">(difference arrays)</span>' in page(client, pattern_path("Intervals"))
+    # Security patterns list CTF guides first.
+    injection = page(client, pattern_path("Injection")).split('id="guides"', 1)[1].split("</section>", 1)[0]
+    assert "<span>· CTF</span>" in injection
+    assert [g["audience"] for g in app.extensions["pattern_guides"]["Injection"]][0] == "ctf"
 
 
 def test_users_add_and_remove_their_own_links_for_a_pattern(client, app):

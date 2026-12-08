@@ -384,7 +384,7 @@ Entries are drafted by AI from the source's title, link, difficulty or rating, a
 
 Before the author's review, the drafts were checked against public solutions, and a pattern was added or removed only where a solution showed it: LeetCode against the tags and named solutions in the doocs/leetcode repository, CSES against the write-ups and accepted code in public solution repositories, Codeforces against the editorials in the open-r1/codeforces dataset, and HackerRank against the accepted solutions in the TechnoBlogger14o3/HackerRank-Interview-Preparation-Kit-Solutions repository (Poisonous Plants, which it lacks, against anishLearnsToCode/hackerrank-data-structures). Each changed entry's note in `review/catalog_review.csv` names its source. OpenQuant questions were tagged from their statements and checked against the worked solution on each question's page, and Nigel Coldwell's puzzles from their questions alone. Project Euler problems were tagged from their statements and checked against public solutions: cirosantilli/project-euler-solutions, which covers every problem and checks each solution against Project Euler's answer, and, where they have the problem, nayuki/Project-Euler-solutions, igorvanloo/Project-Euler-Explained, and stbrumme/euler. The check changed 12 of the 200 entries. Project Euler's own forum is for members only, so it is not used, and neither are solutions their authors have encrypted.
 
-The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank, Project Euler, OpenQuant, and Nigel Coldwell entries, added on 2026-12-07, and the security entries (R-64), have an empty `reviewed` date until the author reviews them.
+The author reviewed the checked drafts on 2026-11-10 with a quick pass over the catalog, relying on the check against editorials and code for the individual tags. The `reviewed` column of `review/catalog_review.csv` records the date for each entry; flags such as "tags unverified" stay in place so those entries can be revisited. The HackerRank, Project Euler, OpenQuant, and Nigel Coldwell entries, added on 2026-12-07, have an empty `reviewed` date until the author reviews them. The author approved the security entries (R-64) on 2026-12-08, after the check against solutions described below.
 
 Security challenges (R-64) were first tagged from their site's category and their titles, then checked on 2026-12-08 against public solutions where they exist, or else against the challenge itself, and a pattern was changed only where that showed a different technique. Solutions and challenge files were read only for this check; nothing from them is kept.
 
@@ -471,7 +471,7 @@ Both quant sources rate their questions on a scale of 1 to 10. Levels follow the
 
 ### Security sources
 
-Each security source gives a different kind of difficulty. These starting points were drafted on 2026-12-08 for the author to confirm.
+Each security source gives a different kind of difficulty. These were drafted on 2026-12-08, and the author confirmed them the same day.
 
 CryptoHack gives each challenge points. The cutoffs split the 246 challenges with points into four levels of close to equal size, as for Project Euler. Points are stored as the rating.
 

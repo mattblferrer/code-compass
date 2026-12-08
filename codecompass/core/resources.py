@@ -10,14 +10,15 @@ from . import constants as c
 from .catalog_rows import DataFileError
 from .validation import web_link
 
-INTERVIEW, COMPETITIVE = "interview", "competitive"
-AUDIENCES = {INTERVIEW: "Interview", COMPETITIVE: "Competitive programming"}
+INTERVIEW, COMPETITIVE, CTF = "interview", "competitive", "ctf"
+AUDIENCES = {INTERVIEW: "Interview", COMPETITIVE: "Competitive programming", CTF: "CTF"}
 HEADER = ["pattern", "audience", "site", "title", "link", "note", "needs_account", "trick"]
 
 _PATTERN = re.compile(r"^### \d+\. (.+)$")
 # 1. Interview · Site · [Title](https://...) (optional note) · Needs account · Trick
+# The audience is Interview, Competitive, or CTF (capture-the-flag practice).
 _ENTRY = re.compile(
-    r"^\d+\. (Interview|Competitive) · (.+?) · \[(.+?)\]\((\S+?)\)(?: \(([^)]+)\))?"
+    r"^\d+\. (Interview|Competitive|CTF) · (.+?) · \[(.+?)\]\((\S+?)\)(?: \(([^)]+)\))?"
     r"(?P<flags>(?: · (?:Needs account|Trick))*)$"
 )
 # Marks how a link was checked; it is for the document's readers, not shown in the app.
@@ -62,11 +63,12 @@ def from_markdown(text):
 
 
 def _rank(guide, category):
-    """Where a guide may sit in its pattern's list: the pattern's own audience first (interview
-    for core, quant, and security patterns, competitive for advanced ones), then the other, then tricks."""
+    """Where a guide may sit in its pattern's list: the pattern's own audience first (competitive
+    for advanced patterns, CTF for security ones, interview for core and quant ones), then the
+    others, then tricks."""
     if guide["trick"]:
         return 2
-    first = COMPETITIVE if category == "advanced" else INTERVIEW
+    first = {"advanced": COMPETITIVE, "security": CTF}.get(category, INTERVIEW)
     return 0 if guide["audience"] == first else 1
 
 

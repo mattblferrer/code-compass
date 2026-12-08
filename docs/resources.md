@@ -1,6 +1,6 @@
 # CodeCompass Pattern Resources
 
-The curated guides for R-59, one list per pattern in the order of `docs/patterns.md`. Each line gives the audience, the site, and the guide, in the order the pattern's page shows them: interview guides first for core patterns, competitive ones first for advanced patterns, then any tricks. "Needs account" marks a site that asks for a free sign-in. A pattern with no entries shows only the user's own links.
+The curated guides for R-59, one list per pattern in the order of `docs/patterns.md`. Each line gives the audience, the site, and the guide, in the order the pattern's page shows them: interview guides first for core patterns, competitive ones first for advanced patterns, CTF ones first for security patterns, then any tricks. "Needs account" marks a site that asks for a free sign-in. A pattern with no entries shows only the user's own links.
 
 ## What gets listed
 
@@ -8,9 +8,9 @@ The curated guides for R-59, one list per pattern in the order of `docs/patterns
 - **Teaches the pattern.** An explanation of when and how the pattern applies, preferably with worked examples or practice problems. A bare problem statement does not count.
 - **At most six per pattern**, choosing the clearest over the most complete.
 - **Tricks.** A guide whose main topic is something else but that teaches a technique useful for the pattern (for example, a sparse table for prefix sums, or the Euler tour for tree queries) is marked "Trick" and listed after the pattern's main guides.
-- **Audience.** "Interview" is written for coding interviews or general learning. "Competitive" is written for contests and usually goes further.
+- **Audience.** "Interview" is written for coding interviews or general learning. "Competitive" is written for contests and usually goes further. "CTF" is written for capture-the-flag practice, the security challenges of R-64.
 
-Links were checked by opening them on 2026-11-22. Entries marked "listed" were read from the site's own index; the page itself was not opened. Codeforces and LeetCode block automated checks, so the author checked their pages by hand on the same day. Their entries link to the course or catalog page and name the lesson or card to open there, because the individual lesson and card addresses have not been checked. A maintainer script run by hand (not part of the app, which never fetches these links, R-03) reports links that stop working.
+Links were checked by opening them on 2026-11-22, and the security patterns' on 2026-12-08. Entries marked "listed" were read from the site's own index; the page itself was not opened. Codeforces and LeetCode block automated checks, so the author checked their pages by hand on the same day. Their entries link to the course or catalog page and name the lesson or card to open there, because the individual lesson and card addresses have not been checked. A maintainer script run by hand (not part of the app, which never fetches these links, R-03) reports links that stop working.
 
 ## Sites
 
@@ -27,6 +27,13 @@ Links were checked by opening them on 2026-11-22. Entries marked "listed" were r
 | LeetCode Explore | https://leetcode.com/explore/learn/ | Interactive cards per data structure. Needs account. |
 | javascript.info | https://javascript.info/ | Free JavaScript tutorial. |
 | MDN Web Docs | https://developer.mozilla.org/ | Free JavaScript reference. |
+| CryptoHack | https://cryptohack.org/courses/ | Free courses built from its challenges; each lesson explains a concept before its challenge. Reading needs no account; solving needs a free one. |
+| pwn.college | https://pwn.college/ | Free. Each module page introduces its topic and links its lecture slides; solving needs a free account. |
+| PortSwigger Web Security Academy | https://portswigger.net/web-security | Free topic pages for each web vulnerability; the labs need a free account. |
+| ir0nstone's notes | https://ir0nstone.gitbook.io/notes | Free binary exploitation notes with worked examples. |
+| Nightmare | https://guyinatuxedo.github.io/ | Free binary exploitation and reversing course built on CTF challenges. |
+| ROP Emporium | https://ropemporium.com/ | Free return-oriented programming exercises with a beginners' guide. |
+| CTF Field Guide | https://trailofbits.github.io/ctf/ | Trail of Bits' free guide to CTF categories. |
 
 ## Core patterns
 
@@ -370,6 +377,144 @@ Links were checked by opening them on 2026-11-22. Entries marked "listed" were r
 3. Interview · javascript.info · [Prototypal inheritance](https://javascript.info/prototype-inheritance)
 4. Interview · MDN Web Docs · [Closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures)
 
+## Security patterns
+
+CTF guides come first: written for capture-the-flag practice, as on CryptoHack and pwn.college. PortSwigger's topic pages and the other general references follow as Interview guides. These links were checked by opening them on 2026-12-08.
+
+### 74. Encodings and Classical Ciphers
+1. CTF · CryptoHack · [Introduction to CryptoHack](https://cryptohack.org/courses/intro/course_details/)
+2. CTF · pwn.college · [Cryptography](https://pwn.college/intro-to-cybersecurity/cryptography/)
+
+### 75. XOR and Stream Ciphers
+1. CTF · CryptoHack · [Introduction to CryptoHack](https://cryptohack.org/courses/intro/course_details/) (the XOR lessons)
+2. CTF · CryptoHack · [Symmetric Cryptography](https://cryptohack.org/courses/symmetric/course_details/) (the stream cipher lessons)
+3. CTF · pwn.college · [Cryptography](https://pwn.college/intro-to-cybersecurity/cryptography/)
+
+### 76. Block Cipher Modes and Padding
+1. CTF · CryptoHack · [Symmetric Cryptography](https://cryptohack.org/courses/symmetric/course_details/)
+2. CTF · pwn.college · [Cryptography](https://pwn.college/intro-to-cybersecurity/cryptography/)
+3. Interview · Robert Heaton · [The Padding Oracle Attack](https://robertheaton.com/2013/07/29/padding-oracle-attack/)
+
+### 77. Modular Arithmetic and RSA
+1. CTF · CryptoHack · [Modular Arithmetic](https://cryptohack.org/courses/modular/course_details/)
+2. CTF · CryptoHack · [Public-Key Cryptography](https://cryptohack.org/courses/public-key/course_details/) (the RSA lessons)
+3. Interview · Stanford · [Twenty Years of Attacks on the RSA Cryptosystem](https://crypto.stanford.edu/~dabo/pubs/papers/RSA-survey.pdf) (Dan Boneh, PDF)
+4. Competitive · cp-algorithms · [Chinese Remainder Theorem](https://cp-algorithms.com/algebra/chinese-remainder-theorem.html) · Trick
+
+### 78. Diffie-Hellman and Elliptic Curves
+1. CTF · CryptoHack · [Public-Key Cryptography](https://cryptohack.org/courses/public-key/course_details/) (the Diffie-Hellman lessons)
+2. CTF · CryptoHack · [Elliptic Curves](https://cryptohack.org/courses/elliptic/course_details/)
+3. Interview · Andrea Corbellini · [Elliptic Curve Cryptography: a gentle introduction](https://andrea.corbellini.blog/2015/05/17/elliptic-curve-cryptography-a-gentle-introduction/)
+4. Competitive · cp-algorithms · [Discrete Logarithm](https://cp-algorithms.com/algebra/discrete-log.html) · Trick
+
+### 79. Hashes and MACs
+1. CTF · pwn.college · [Cryptography](https://pwn.college/intro-to-cybersecurity/cryptography/)
+2. Interview · SkullSecurity · [Everything you need to know about hash length extension attacks](https://www.skullsecurity.org/2012/everything-you-need-to-know-about-hash-length-extension-attacks)
+3. Interview · PortSwigger Web Security Academy · [JWT attacks](https://portswigger.net/web-security/jwt) · Trick
+
+### 80. Lattices and Advanced Crypto
+1. Interview · IACR ePrint · [A Gentle Tutorial for Lattice-Based Cryptanalysis](https://eprint.iacr.org/2023/032)
+
+### 81. Randomness and PRNGs
+1. Interview · Lexfo · [Breaking PHP's mt_rand() with 2 values and no bruteforce](https://blog.lexfo.fr/php-mt-rand-prediction.html)
+
+### 82. Stack Overflows and ROP
+1. CTF · ir0nstone's notes · [Stack](https://ir0nstone.gitbook.io/notes/binexp/stack)
+2. CTF · ir0nstone's notes · [Return-Oriented Programming](https://ir0nstone.gitbook.io/notes/binexp/stack/return-oriented-programming)
+3. CTF · ROP Emporium · [Beginners' guide](https://ropemporium.com/guide.html)
+4. CTF · Nightmare · [Nightmare](https://guyinatuxedo.github.io/)
+5. CTF · pwn.college · [Program Security](https://pwn.college/program-security/program-security/)
+6. CTF · pwn.college · [Return Oriented Programming](https://pwn.college/program-security/return-oriented-programming/)
+
+### 83. Format Strings
+1. CTF · ir0nstone's notes · [Format String Bug](https://ir0nstone.gitbook.io/notes/binexp/stack/format-string)
+2. CTF · pwn.college · [Format String Exploits](https://pwn.college/software-exploitation/format-string-exploits/)
+
+### 84. Heap Exploitation
+1. CTF · pwn.college · [Dynamic Allocator Misuse](https://pwn.college/program-security/dynamic-allocator-misuse/)
+2. CTF · pwn.college · [Dynamic Allocator Exploitation](https://pwn.college/software-exploitation/dynamic-allocator-exploitation/)
+3. CTF · ir0nstone's notes · [Heap](https://ir0nstone.gitbook.io/notes/binexp/heap)
+4. CTF · GitHub · [how2heap](https://github.com/shellphish/how2heap)
+5. Interview · Azeria Labs · [Heap Exploitation Part 1: Understanding the Glibc Heap Implementation](https://azeria-labs.com/heap-exploitation-part-1-understanding-the-glibc-heap-implementation/)
+
+### 85. Shellcode and Sandboxes
+1. CTF · pwn.college · [Program Security](https://pwn.college/program-security/program-security/)
+2. CTF · ir0nstone's notes · [Shellcode](https://ir0nstone.gitbook.io/notes/binexp/stack/shellcode)
+3. CTF · pwn.college · [Sandboxing](https://pwn.college/system-security/sandboxing/)
+4. CTF · pwn.college · [Program Exploitation](https://pwn.college/program-security/program-exploitation/)
+
+### 86. Race Conditions
+1. CTF · pwn.college · [Race Conditions](https://pwn.college/system-security/race-conditions/)
+2. Interview · PortSwigger Web Security Academy · [Race conditions](https://portswigger.net/web-security/race-conditions)
+
+### 87. Kernel Exploitation
+1. CTF · pwn.college · [Kernel Security](https://pwn.college/system-security/kernel-security/)
+2. CTF · Midas's Blog · [Learning Linux Kernel Exploitation - Part 1](https://lkmidas.github.io/posts/20210123-linux-kernel-pwn-part-1/)
+
+### 88. Static Reversing
+1. CTF · pwn.college · [Reverse Engineering](https://pwn.college/intro-to-cybersecurity/reverse-engineering/)
+2. CTF · pwn.college · [Reverse Engineering](https://pwn.college/program-security/reverse-engineering/)
+3. Interview · beginners.re · [Reverse Engineering for Beginners](https://beginners.re/)
+
+### 89. Dynamic Analysis and Debugging
+1. CTF · pwn.college · [Reverse Engineering](https://pwn.college/program-security/reverse-engineering/) (the dynamic tools lecture)
+2. Interview · GDB documentation · [Debugging with GDB](https://sourceware.org/gdb/current/onlinedocs/gdb.html/)
+
+### 90. Obfuscation and Bytecode
+1. CTF · pwn.college · [Reverse Engineering](https://pwn.college/program-security/reverse-engineering/) (the Yan85 virtual machine)
+2. Interview · Python documentation · [dis: Disassembler for Python bytecode](https://docs.python.org/3/library/dis.html)
+
+### 91. Injection
+1. CTF · pwn.college · [Web Security](https://pwn.college/intro-to-cybersecurity/web-security/)
+2. Interview · PortSwigger Web Security Academy · [SQL injection](https://portswigger.net/web-security/sql-injection)
+3. Interview · PortSwigger Web Security Academy · [OS command injection](https://portswigger.net/web-security/os-command-injection)
+4. Interview · PortSwigger Web Security Academy · [Server-side template injection](https://portswigger.net/web-security/server-side-template-injection)
+5. Interview · PortSwigger Web Security Academy · [NoSQL injection](https://portswigger.net/web-security/nosql-injection)
+6. Interview · PortSwigger Web Security Academy · [Web LLM attacks](https://portswigger.net/web-security/llm-attacks)
+
+### 92. Cross-Site Scripting and Client-Side
+1. CTF · pwn.college · [Web Security](https://pwn.college/intro-to-cybersecurity/web-security/)
+2. Interview · PortSwigger Web Security Academy · [Cross-site scripting](https://portswigger.net/web-security/cross-site-scripting)
+3. Interview · PortSwigger Web Security Academy · [Cross-site request forgery (CSRF)](https://portswigger.net/web-security/csrf)
+4. Interview · PortSwigger Web Security Academy · [DOM-based vulnerabilities](https://portswigger.net/web-security/dom-based)
+5. Interview · PortSwigger Web Security Academy · [Cross-origin resource sharing (CORS)](https://portswigger.net/web-security/cors)
+
+### 93. Authentication and Access Control
+1. CTF · pwn.college · [Access Control](https://pwn.college/intro-to-cybersecurity/access-control/)
+2. Interview · PortSwigger Web Security Academy · [Authentication vulnerabilities](https://portswigger.net/web-security/authentication)
+3. Interview · PortSwigger Web Security Academy · [Access control vulnerabilities](https://portswigger.net/web-security/access-control)
+4. Interview · PortSwigger Web Security Academy · [JWT attacks](https://portswigger.net/web-security/jwt)
+5. Interview · PortSwigger Web Security Academy · [OAuth 2.0 authentication vulnerabilities](https://portswigger.net/web-security/oauth)
+
+### 94. Server-Side Request and File Bugs
+1. CTF · pwn.college · [Web Security](https://pwn.college/intro-to-cybersecurity/web-security/)
+2. Interview · PortSwigger Web Security Academy · [Server-side request forgery (SSRF)](https://portswigger.net/web-security/ssrf)
+3. Interview · PortSwigger Web Security Academy · [Path traversal](https://portswigger.net/web-security/file-path-traversal)
+4. Interview · PortSwigger Web Security Academy · [XML external entity (XXE) injection](https://portswigger.net/web-security/xxe)
+5. Interview · PortSwigger Web Security Academy · [File upload vulnerabilities](https://portswigger.net/web-security/file-upload)
+6. Interview · PortSwigger Web Security Academy · [Insecure deserialization](https://portswigger.net/web-security/deserialization)
+
+### 95. File Formats and Steganography
+1. CTF · CTF Field Guide · [Forensics](https://trailofbits.github.io/ctf/forensics/) (file formats and steganography)
+
+### 96. Network Captures
+1. CTF · pwn.college · [Intercepting Communication](https://pwn.college/intro-to-cybersecurity/intercepting-communication/)
+2. CTF · CTF Field Guide · [Forensics](https://trailofbits.github.io/ctf/forensics/) (packet capture analysis)
+3. Interview · Wireshark · [Wireshark User's Guide](https://www.wireshark.org/docs/wsug_html_chunked/)
+
+### 97. Disk and Memory Forensics
+1. CTF · CTF Field Guide · [Forensics](https://trailofbits.github.io/ctf/forensics/) (disk images and memory dumps)
+2. Interview · Volatility 3 · [Volatility 3 documentation](https://volatility3.readthedocs.io/en/latest/)
+
+### 98. Linux and Command Line
+1. CTF · pwn.college · [Linux Luminarium](https://pwn.college/linux-luminarium/)
+2. Interview · LinuxCommand.org · [Learning the shell](https://linuxcommand.org/lc3_learning_the_shell.php)
+3. Interview · LinuxCommand.org · [The Linux Command Line](https://linuxcommand.org/tlcl.php) (free book)
+
+### 99. Scripting and Automation
+1. CTF · pwntools documentation · [Getting Started](https://docs.pwntools.com/en/stable/intro.html)
+2. CTF · GitHub · [pwntools-tutorial](https://github.com/Gallopsled/pwntools-tutorial)
+3. CTF · CryptoHack · [Introduction to CryptoHack](https://cryptohack.org/courses/intro/course_details/) (the Great Snakes and Network Attacks lessons)
 ## Still missing
 
-Data Structure Design has only a trick and no main guide, and Strings has no interview-level guide beyond the Tech Interview Handbook. Codeforces EDU and LeetCode Explore entries should link straight to their lesson or card once those addresses are checked.
+Data Structure Design has only a trick and no main guide, and Strings has no interview-level guide beyond the Tech Interview Handbook. Codeforces EDU and LeetCode Explore entries should link straight to their lesson or card once those addresses are checked. Among security patterns, Lattices and Advanced Crypto and Randomness and PRNGs have one guide each, and the forensics patterns rely on one chapter of the CTF Field Guide. CTF 101 (ctf101.org), which covers every category for beginners, answered with a server error on 2026-12-08 and should be checked again. The quant patterns have no guides yet.

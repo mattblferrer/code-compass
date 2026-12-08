@@ -22,6 +22,9 @@ STRONG = ["Arrays and Hashing", "Two Pointers", "Sorting", "Strings", "Binary Se
 MIDDLE = ["Sliding Window", "Stack", "Linked List", "Prefix Sums", "Heap", "Tree Traversal", "Intervals"]
 WEAK = ["1-D Dynamic Programming", "Graph Traversal", "Greedy", "Backtracking and Brute Force", "Trie"]
 TOUCHED = ["Union-Find", "Topological Sort"]  # One or two attempts, so they show "not enough data".
+# A few weeks of CTF practice (R-64), made up separately so the coding history above stays the same.
+SECURITY = {"Encodings and Classical Ciphers": 0.7, "XOR and Stream Ciphers": 0.5, "Injection": 0.4}
+SECURITY_DAYS = 21
 NOTES = ["Missed an edge case with an empty input.", "Took a while to see the pattern.",
          "Clean first try.", "Needed the hint about the ordering.", "Off-by-one at the end."]
 
@@ -122,6 +125,31 @@ def simulate(problems, today, seed=SEED):
     return attempts
 
 
+def simulate_security(problems, today, seed=SEED):
+    """Return a few made-up security attempts from the last three weeks, oldest first.
+
+    `problems` are catalog problems with only security patterns, as for `simulate`. The attempts
+    use their own random numbers, so adding them leaves the coding history unchanged.
+    """
+    rng = random.Random(seed + 1)
+    start = add_days(today, -SECURITY_DAYS)
+    queues = {name: sorted((p for p in problems if name in p["patterns"] and p["difficulty"] == "easy"),
+                           key=lambda p: p["position"]) for name in SECURITY}
+    attempts, used = [], set()
+    for offset in range(0, SECURITY_DAYS, 2):
+        name = rng.choice(list(SECURITY))
+        problem = next((p for p in queues[name] if p["id"] not in used), None)
+        if problem is None:
+            continue
+        used.add(problem["id"])
+        attempts.append({
+            "problem_id": problem["id"], "date": add_days(start, offset + rng.choice([0, 1])),
+            "outcome": _outcome(rng, SECURITY[name]), "time_seconds": None, "notes": None,
+            "review_of_problem_id": None,
+        })
+    return attempts
+
+
 # What build replaces, or would collide with once it numbers attempts from 1 again: an account
 # holding any of these is not loaded with the demo in hosted mode, so nothing of the user's is lost.
 REPLACED = ("attempts", "sibling_suggestions", "not_now", "hint_reveals", "pattern_preferences",
@@ -140,7 +168,8 @@ def build(conn, today, seed=SEED):
     """Replace all practice data in `conn` with the demo history.
 
     The made-up user has no advanced patterns turned on, so like the app
-    (R-32) they only meet catalog problems whose patterns are all core.
+    (R-32) they only meet catalog problems whose patterns are all core, apart
+    from a few weeks of security challenges (R-64) with the setting left off.
     """
     patterns = {}
     for row in conn.execute(
@@ -148,17 +177,21 @@ def build(conn, today, seed=SEED):
            JOIN patterns pt ON pt.id = pp.pattern_id ORDER BY pt.list_position"""
     ):
         patterns.setdefault(row["problem_id"], []).append((row["name"], row["category"]))
-    problems = []
+    problems, security = [], []
     rows = conn.execute(
         "SELECT id, catalog_position, difficulty FROM problems WHERE catalog_position IS NOT NULL"
     ).fetchall()
     for row in rows:
         tagged = patterns.get(row["id"], [])
-        if not tagged or any(category != "core" for _, category in tagged):
+        kinds = {category for _, category in tagged}
+        if kinds not in ({"core"}, {"security"}):
             continue
-        problems.append({"id": row["id"], "position": row["catalog_position"],
-                         "difficulty": row["difficulty"], "patterns": [name for name, _ in tagged]})
-    attempts = simulate(problems, today, seed)
+        (problems if kinds == {"core"} else security).append({
+            "id": row["id"], "position": row["catalog_position"],
+            "difficulty": row["difficulty"], "patterns": [name for name, _ in tagged]})
+    # Sorting is stable, so a day's coding attempts keep their order, ahead of its security one.
+    attempts = sorted(simulate(problems, today, seed) + simulate_security(security, today, seed),
+                      key=lambda a: a["date"])
     with conn:
         for table in ("attempts", "sibling_suggestions", "not_now", "hint_reveals", "pattern_preferences"):
             conn.execute(f"DELETE FROM {table}")
