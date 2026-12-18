@@ -821,7 +821,7 @@ def test_redirects_to_another_site_are_refused():
     assert same.full_url == "https://atcoder.jp/users/Practice_User/history/json"
 
 
-def test_verdicts_are_coloured(client, app, sites):
+def test_verdicts_are_colored(client, app, sites):
     link(client, codeforces="practice_user")
     page = sync(client)
     assert page.count('<span class="verdict ac">Accepted</span>') == 4

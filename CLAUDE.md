@@ -11,7 +11,7 @@ Activate the virtual environment first with `.venv\Scripts\activate`.
 
 ## Stack
 
-Python, Flask, server-rendered Jinja templates, SQLite through the standard `sqlite3` module, a hand-written stylesheet (`codecompass/static/css/app.css`) using system fonts, and small amounts of vanilla JavaScript, tested with pytest. Do not add a front-end or CSS framework, build step, or ORM. Ask before adding a dependency. Hosted mode's dependencies (Authlib, and later PostgreSQL's driver and a production server) are installed only for hosted mode; local mode needs only Flask.
+Python, Flask, server-rendered Jinja templates, SQLite through the standard `sqlite3` module, a hand-written stylesheet (`codecompass/static/css/app.css`) using system fonts, and small amounts of vanilla JavaScript, tested with pytest. Do not add a front-end or CSS framework, build step, or ORM. Ask before adding a dependency. Hosted mode's dependencies (PostgreSQL's driver and connection pool, Authlib, and requests) are installed only for hosted mode; local mode needs only Flask.
 
 ## Code rules
 
@@ -23,6 +23,8 @@ Python, Flask, server-rendered Jinja templates, SQLite through the standard `sql
 - **Time taken and the user's contest ratings never affect** scores, review dates, or recommendations (R-26, R-34). A problem's rating from its source site is used only to set its difficulty level (`docs/rules.md`), which the rules then use.
 - **Every user's data is their own (R-52).** Local mode keeps one user per SQLite file. Hosted mode gives each account its own PostgreSQL schema holding the user tables, with the catalog, reserve, and patterns shared; custom problems are shared rows marked with their owner, so every query on `problems` must filter by owner. Tests check routes with two accounts.
 - `schema.sql` runs on every app start, so its statements must be safe to rerun.
+
+- **US English** in code, docs, and the app's text ("practice" as a verb too). Titles of problems and guides stay as their sites write them.
 
 ## Testing rules
 

@@ -91,8 +91,8 @@
       <dl class="year-stats">
         <div><dt>Problems solved</dt><dd>{{ s.solved }}</dd></div>
         <div><dt>Attempts</dt><dd>{{ s.attempts }}</dd></div>
-        <div><dt>Days practised</dt><dd>{{ s.days }}</dd></div>
-        <div><dt>Solved per day practised</dt><dd>{{ s.average }}</dd></div>
+        <div><dt>Days practiced</dt><dd>{{ s.days }}</dd></div>
+        <div><dt>Solved per day practiced</dt><dd>{{ s.average }}</dd></div>
         <div class="wide"><dt>Busiest weekday</dt><dd>{% if s.busiest %}{{ s.busiest }} <small>{{ s.busiest_attempts }} {{ "attempt" if s.busiest_attempts == 1 else "attempts" }}</small>{% else %}None yet{% endif %}</dd></div>
       </dl>
     </div>
@@ -135,7 +135,7 @@
     <p class="empty">No attempts match these filters. <a href="{{ url_for('main.history', year=cal.year) }}#filters">Clear filters</a></p>
   {% elif days %}
     {# One table, a row group per day, so the columns stay aligned and screen readers
-       hear each day as a group. The marks repeat the outcome in shape and colour. #}
+       hear each day as a group. The marks repeat the outcome in shape and color. #}
     <div class="table-wrap log">
       <table>
         <thead><tr><th>Problem</th><th>Source</th><th>Difficulty</th><th>Outcome</th><th>Time</th><th><span class="visually-hidden">Edit</span></th></tr></thead>
@@ -154,7 +154,7 @@
                   {% if a.review %}<span class="tag review-tag">Review</span>{% endif %}
                 </td>
                 <td class="source-cell">{{ a.site }}</td>
-                {# The same coloured pill as Practice next on the dashboard. #}
+                {# The same colored pill as Practice next on the dashboard. #}
                 <td class="level-cell"><span class="mark level-{{ a['difficulty']|replace(' ', '-') }}">{{ a['difficulty']|capitalize }}</span></td>
                 <td class="outcome-cell"><span class="o-mark o-{{ a['outcome'] }}" aria-hidden="true"></span>{{ a['outcome']|outcome }}</td>
                 <td class="time-cell">{{ a['time_seconds']|clock }}</td>

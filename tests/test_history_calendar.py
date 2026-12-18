@@ -28,7 +28,7 @@ def test_every_solved_outcome_counts_and_not_solved_does_not():
     ])
     assert totals["2026-03-02"]["solved"] == 3 and totals["2026-03-02"]["attempts"] == 4
     assert totals["2026-03-02"][c.NOT_SOLVED] == 1
-    assert totals["2026-03-04"]["solved"] == 0  # A day with only failed tries is practised, not solved.
+    assert totals["2026-03-04"]["solved"] == 0  # A day with only failed tries is practiced, not solved.
 
 
 def test_shades_follow_the_thresholds():
@@ -91,7 +91,7 @@ def test_history_shows_the_calendar_and_the_years_stats(client):
     page = client.get("/history").get_data(as_text=True)
     assert "Problems solved, past 12 months" in page
     assert '<dt>Problems solved</dt><dd>2</dd>' in page and '<dt>Attempts</dt><dd>3</dd>' in page
-    assert '<dt>Days practised</dt><dd>2</dd>' in page and '<dt>Solved per day practised</dt><dd>1.0</dd>' in page
+    assert '<dt>Days practiced</dt><dd>2</dd>' in page and '<dt>Solved per day practiced</dt><dd>1.0</dd>' in page
     # Today's square links to today in the list and says what happened.
     assert f'href="#day-{today.isoformat()}"' in page and f'id="day-{today.isoformat()}"' in page
     assert ": 1 solved (1 alone), 1 not solved" in page

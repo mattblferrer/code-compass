@@ -232,7 +232,7 @@ Saving or dismissing several sync items at once keeps a row here so Undo can rev
 | `url` | Text | An http or https link; CodeCompass never fetches it |
 | `label` | Text | Optional name shown instead of the link |
 
-The curated guides beside them are not stored in the database. They are the same for every user, so the app reads `data/resources.csv` (built from `docs/resources.md`) once when it starts and keeps them in memory. Its columns are `pattern`, `audience` (`interview` or `competitive`), `site`, `title`, `link`, `note` (shown after the title), and `needs_account` and `trick` (`yes` or empty).
+The curated guides beside them are not stored in the database. They are the same for every user, so the app reads `data/resources.csv` (built from `docs/resources.md`) once when it starts and keeps them in memory. Its columns are `pattern`, `audience` (`interview`, `competitive`, or `ctf`), `site`, `title`, `link`, `note` (shown after the title), and `needs_account` and `trick` (`yes` or empty).
 
 ## Deleting all data (R-39)
 

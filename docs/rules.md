@@ -182,6 +182,18 @@ The due problem is Medium, with the patterns Tree Traversal and 1-D Dynamic Prog
 
 Problem 120 is suggested. If the user dismisses it, problem 80 is suggested next.
 
+## Active patterns (R-15, R-32, R-62, R-64)
+
+Core patterns are always active. An advanced, quant, or security pattern is active when any of these is true:
+
+- The setting for its kind is on.
+- It is marked as a target, which activates only that pattern.
+- The interview in focus has it.
+
+An inactive pattern supplies no new problems and appears on the dashboard only once it has at least one attempt. Attempts on it are still saved and count toward its score, and its due reviews are unaffected.
+
+**Quant and security lists.** A problem with at least one quant pattern is a quant problem, one with at least one security pattern is a security problem, and no problem has both. Each kind has its own recommendation list and current difficulty level, shown on the dashboard and the logging form while any of its patterns is active or one of its reviews is due.
+
 ## Recommendation tie-breaks (R-13, R-15, R-32)
 
 R-13 sets the order of the slots. These rules decide what fills each one.
@@ -206,7 +218,7 @@ Pattern-list order is the order of `docs/patterns.md`.
 
 ### Current difficulty level
 
-When two levels tie for the most common difficulty in the last 10 attempts (R-13), the harder level is used.
+The current level is the most common difficulty in the last 10 attempts, the harder one on a tie. It moves up one level when at least 3 of the last 5 attempts at that level were solved alone, and down one level when at least 3 of them were not solved. With no attempts, it is the starting difficulty chosen in settings, easy by default. With the very hard setting off, it stops at hard.
 
 ### Choosing a problem within a pattern
 
@@ -620,6 +632,16 @@ A company is found by its name ignoring case and surrounding spaces, or by an al
 - **Goal:** a whole number from 0 to 100 (`MAX_WEEKLY_GOAL`), set in settings; 0 or blank means no goal, and nothing is shown.
 - **Shown:** the dashboard shows this week's count against the goal, and the History calendar marks every week whose count reached it.
 
+## Accounts (R-51)
+
+Hosted mode only. The values are provisional, in `core/constants.py`.
+
+- **Usernames** are unique ignoring case.
+- **Passwords** have at least 12 characters, with no rules on which kinds of characters they use. Resetting a forgotten one with the owner's command (`docs/deploying.md`) signs the account out everywhere.
+- **Sessions** end after 30 days without use.
+- **The cap** is 50 accounts by default. The site's owner can set another number when the app starts, without changing the code. Once it is reached, inactive accounts can still sign in, like any other.
+- **Which accounts count:** every account except one with no attempts that was last used 30 or more days ago. Signing in makes it count again.
+
 ## Sync and lookup sources (R-03, R-33, R-34, R-35)
 
 CodeCompass contacts only these sources, and only when the user starts a sync or a lookup. All requests are in `codecompass/remote.py`. They are plain requests with an honest User-Agent, with no logins, passwords, or cookies, and a username is the public one shown on the site.
@@ -645,11 +667,12 @@ CodeCompass contacts only these sources, and only when the user starts a sync or
 
 ### Sync items (R-33)
 
-- **First sync:** the whole submission history, read a page at a time until the source has no more. For LeetCode this is the roughly 20 recent submissions it shows. A changed username starts with a first sync again.
+- **First sync:** a username's whole submission history, read a page at a time until the source has no more. For LeetCode this is the roughly 20 recent submissions it shows. A changed username starts with a first sync again.
 - **Later syncs:** submissions since the previous sync, less 24 hours, so submissions a source records late are still found. An item already listed, confirmed, or dismissed is never listed again.
+- **Matching:** an item is matched to a problem by its link, except for CryptoHack (above). For one that matches none, Codeforces tags are mapped to patterns where possible, and the user supplies any level or pattern still missing.
 - **One item per problem per day,** by the user's local date. It counts as accepted if any submission that day was accepted.
 - **Failed tries before a solve:** a day with no accepted submission is dropped when the problem was accepted on a later day, so the failed tries and the solve are one item, dated the day of the solve. This also removes such an item still waiting for an outcome when a later sync finds the solve; one already confirmed or dismissed stays as it is.
 - **Separate solves:** accepted submissions on different days are separate items. A day with no accepted submission after the last solve is still listed, and offers "not solved."
 - **Several at once:** items selected together are saved oldest first, as if confirmed one by one. An item the chosen outcome does not fit stays listed, and the message gives the reason: a problem new to CodeCompass that still needs its level or patterns, a revealed hint (it cannot be "solved alone"), or an accepted submission (it cannot be "not solved"). **Auto-classify**, chosen by the user for selected items, saves each accepted item as "solved alone" and each other item as "not solved", with the same reasons for leaving an item listed. Undo, offered for up to one day, removes the attempts the batch saved and the custom problems it added that nothing else uses, marks any hint those attempts used as unused again, and lists the items again.
-- **Progress:** while a sync runs, each site shows the submissions read so far and how far back they reach. The bar fills by the share of the time to cover that has been read: for Codeforces, from now back to the previous sync, and for AtCoder, from the previous sync (or the first submission, on a first sync) up to now. A first Codeforces sync has no known end, and LeetCode and CryptoHack are one request each, so their bars show activity instead of a share.
+- **Progress:** while a sync runs, each site shows the submissions read so far and how far back they reach. The bar fills by the share of the time to cover that has been read: for Codeforces, from now back to the previous sync, and for AtCoder, from the previous sync (or the first submission, on a first sync) up to now. A first Codeforces sync has no known end, and LeetCode and CryptoHack are one request each, so their bars show activity instead of a share. In hosted mode, a sync advances while any CodeCompass page of that account is open, and its progress also shows its place in the queue (R-54).
 - **Skipped:** Codeforces gym contests, which are not in the problem set.

@@ -11,7 +11,7 @@ bp = Blueprint("pwa", __name__)
 
 # The navy of the header and the mark (app.css --band, favicon.svg).
 THEME_COLOR = "#163d7a"
-BACKGROUND = "#f6f7f9"  # The light theme's page colour (app.css --bg).
+BACKGROUND = "#f6f7f9"  # The light theme's page color (app.css --bg).
 
 
 @bp.route("/manifest.webmanifest")

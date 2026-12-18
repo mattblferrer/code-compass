@@ -16,7 +16,7 @@ SAMPLES = 4  # Samples per pixel along each side, for smooth edges.
 
 
 def _rotate(x, y, degrees):
-    """(x, y) turned by `degrees` around the mark's centre (16, 16), as in favicon.svg."""
+    """(x, y) turned by `degrees` around the mark's center (16, 16), as in favicon.svg."""
     a = math.radians(degrees)
     dx, dy = x - 16, y - 16
     return 16 + dx * math.cos(a) - dy * math.sin(a), 16 + dx * math.sin(a) + dy * math.cos(a)

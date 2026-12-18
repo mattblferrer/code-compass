@@ -53,7 +53,7 @@ def _shared_where(conn):
 
 
 def _shared_problems(conn):
-    """The catalog and reserve problems with their patterns (about 15,000), read once per process
+    """The catalog and reserve problems with their patterns (about 17,400), read once per process
     and again only when the catalog's version changes. Every change to them gives a new random
     version (catalog.load; in hosted mode also a trigger), so a version seen before means the
     same rows. The dicts are shared by every request, so nothing may change them."""
@@ -87,7 +87,7 @@ class Snapshot:
         )]
         self.pattern_info = {p["name"]: p for p in self.patterns}
         # Scores and due reviews need only the attempted problems. The whole catalog and
-        # reserve (about 15,000 problems) loads on first use of self.problems, which only
+        # reserve (about 17,400 problems) loads on first use of self.problems, which only
         # recommendations and sibling choice need; saving an attempt does not.
         self._known = _load_problems(conn, "WHERE {column} IN (SELECT problem_id FROM attempts)")
         self._all_problems = None

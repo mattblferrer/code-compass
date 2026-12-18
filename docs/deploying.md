@@ -44,7 +44,7 @@ CodeCompass asks Google for the account's ID and name only: no email, and nothin
 
 ## 3. Load the catalog once (from your laptop)
 
-The first start loads about 11,000 problems (the catalog and reserve) into the database, which can take longer than a request may run on Vercel's free plan. Load them once from the laptop instead. In PowerShell, in the project folder with the virtual environment active:
+The first start loads about 17,400 problems (the catalog and reserve) into the database, which can take longer than a request may run on Vercel's free plan. Load them once from the laptop instead. In PowerShell, in the project folder with the virtual environment active:
 
 ```
 pip install -r requirements.txt
@@ -83,7 +83,7 @@ Changing the secret key signs everyone out. Changing the database string points 
 ## Limits to know
 
 - **Accounts:** at most 50 accounts count toward the cap, unless `CODECOMPASS_MAX_ACCOUNTS` sets another number (step 4; redeploy after changing it). An account with no attempts, last used 30 or more days ago (`INACTIVE_ACCOUNT_DAYS` in `core/constants.py`), does not count, but it is not deleted and can still sign in, after which it counts again, so the number counted can rise above the cap. Once the cap is reached, new accounts are refused and existing ones still sign in. Free plans have usage limits, so watch Vercel's and Neon's usage pages as testers join, and raise the cap only as far as they allow.
-- **Sync:** Codeforces and AtCoder only; LeetCode stays in local mode (R-33). A sync runs in steps of up to 8 seconds while any CodeCompass page of that account is open, and pauses when they are all closed (R-54). Requests to each site are spaced across every account, so syncs wait their turn when several run at once.
+- **Sync:** Codeforces, AtCoder, and CryptoHack; LeetCode stays in local mode (R-33). A sync runs in steps of up to 8 seconds while any CodeCompass page of that account is open, and pauses when they are all closed (R-54). Requests to each site are spaced across every account, so syncs wait their turn when several run at once.
 - **Uploads:** Vercel refuses requests over about 4.5 MB. Backups from either mode hold only the problems their records use, and the restore form compresses them with gzip before sending, so they are far under the limit. A backup saved by an older local version holds the whole catalog, about 4 MB, but compressed it is about 1 MB.
 - **First visit after a pause:** Neon pauses an idle database, so the first page after a quiet spell takes a few seconds longer.
 - **Vercel's free plan** is for non-commercial use.

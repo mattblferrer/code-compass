@@ -3680,7 +3680,7 @@ table.sortable th[aria-sort="descending"] .sort-arrow::after {
   color: var(--due);
 }
 
-/* Filter bars (History, Sync): small labelled fields in a row that wraps. */
+/* Filter bars (History, Sync): small labeled fields in a row that wraps. */
 .filters {
   display: flex;
   flex-wrap: wrap;

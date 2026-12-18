@@ -4,7 +4,13 @@
 
 CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. After each problem, you log how it went: solved alone, solved with hints, solved after viewing the solution, or not solved. From that, it shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
 
-It comes with a catalog of over 2,000 problems from LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler, and, for quant interviews, probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, or LeetCode by username.
+It comes with a catalog of almost 4,000 problems:
+
+- **Coding:** problems from LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler.
+- **Quant:** probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles.
+- **Security:** capture-the-flag challenges from CryptoHack, Cryptopals, PortSwigger's Web Security Academy, and pwn.college.
+
+The quant and security patterns are off until you turn them on in Settings, and each gets its own list of suggestions. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, LeetCode, or CryptoHack by username (LeetCode only on your own computer).
 
 You can run it on your own computer, where it works offline and keeps your data in one file, or as a website where each person signs in to their own account.
 
@@ -109,6 +115,8 @@ The check script is the only code that visits the guides. The app never fetches 
 - `codecompass/core/`: scoring, scheduling, and recommendation logic as plain functions, with no Flask imports
 - `codecompass/state.py`: reads the database and runs the rules for the dashboard
 - `codecompass/views.py`: routes
+- `codecompass/queries.py`: the database reads and writes the routes share
+- `codecompass/sync.py` and `codecompass/remote.py`: syncing, and the only code that contacts practice sites
 - `codecompass/db.py` and `codecompass/schema.sql`: SQLite connection and tables
 - `codecompass/pg.py`, `schema_pg_shared.sql`, and `schema_pg_user.sql`: the website's PostgreSQL connection, shared tables, and per-account tables
 - `codecompass/auth.py` and `codecompass/limits.py`: the website's sign-in (GitHub, Google, and username and password), form tokens, and limits
@@ -119,4 +127,5 @@ The check script is the only code that visits the guides. The app never fetches 
 - `codecompass/demo.py`: the demo data
 - `codecompass/templates/`: Jinja templates
 - `codecompass/static/css/app.css`: the stylesheet, using system fonts so the app works offline
+- `codecompass/static_files.py`: a version in each static file's address, so browsers keep it until it changes
 - `codecompass/pwa.py`, `static/js/service_worker.js`, and `static/icons/`: installing the app on a phone or computer (R-63). After changing the mark in `static/favicon.svg`, redraw the icons with `python scripts/make_app_icons.py`

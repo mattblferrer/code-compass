@@ -98,8 +98,8 @@ def week_progress(totals, today, goal):
 
 
 def stats(totals, first, last):
-    """Totals for the days first..last: problems solved, attempts, days practised, solves per
-    day practised (one decimal), and the weekday with the most attempts (None without any)."""
+    """Totals for the days first..last: problems solved, attempts, days practiced, solves per
+    day practiced (one decimal), and the weekday with the most attempts (None without any)."""
     shown = {d: t for d, t in totals.items() if first <= d <= last}
     solved = sum(t["solved"] for t in shown.values())
     attempts = sum(t["attempts"] for t in shown.values())
