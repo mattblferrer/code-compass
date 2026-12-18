@@ -14,7 +14,7 @@ from . import sync as syncing
 from .core.sync import (CRYPTOHACK_UNMATCHED, LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome,
                         batch_skip, new_problem_details, outcome_choices, rating_changes, skip_message)
 from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole
-from .core.exchange import COLUMNS, export_rows, plan_import, references
+from .core.exchange import COLUMNS, export_rows, plan_import, read_rows, references
 from .core import companies as presets
 from .core import filters, ordering, progress
 from .core.dates import countdown, days_between, friendly_date, full_date, short_date
@@ -69,6 +69,14 @@ def today():
 
 def now_seconds():
     return int(time.time())
+
+
+def row_id(text):
+    """A row's id from a form or the address. Anything else, such as a number too long to be
+    one, raises ValueError, which Flask's `get(..., type=row_id)` reads as no id."""
+    if not is_whole(text):
+        raise ValueError("not a row id")
+    return int(text)
 
 
 @bp.before_request
@@ -150,8 +158,8 @@ def attempt_form(template, form, errors, picked=None, **extra):
         check_messages={
             "date_format": VALIDATION_MESSAGES["date_format"], "date_future": VALIDATION_MESSAGES["date_future"],
             "time": VALIDATION_MESSAGES["time"], "outcome": VALIDATION_MESSAGES["outcome"],
-            "unknown": picker.MESSAGES["unknown"], "ambiguous": picker.MESSAGES["ambiguous"],
         },
+        max_seconds=c.MAX_STORED_NUMBER,
         sites=SITES,
         id_hints=ID_HINTS,
         outcomes=c.OUTCOMES,
@@ -189,6 +197,14 @@ def search_problems():
     """Title search for the problem picker (R-38). Reads only the local database."""
     conn = get_db()
     return jsonify(without_hidden_levels(conn, picker.search(conn, request.args.get("q", ""))))
+
+
+@bp.route("/problems/check")
+def check_problem():
+    """What saving the log form would say about a typed title: the message, or null when it names
+    one problem. The form asks as the field is left, so the answer is always the one saving gives."""
+    _, error = picker.resolve(get_db(), {"problem": request.args.get("title", "")})
+    return jsonify({"message": error["message"] if error else None})
 
 
 @bp.route("/problems/find")
@@ -392,7 +408,7 @@ def reveal_hint(problem_id):
 def not_now(problem_id):
     conn = get_db()
     queries.get_problem(conn, problem_id) or abort(404)
-    review_of = request.form.get("review_of", type=int)
+    review_of = request.form.get("review_of", type=row_id)
     suggestion_id = ""
     with conn:
         not_now_id = conn.execute(
@@ -435,8 +451,8 @@ def review_queue():
 def undo_not_now():
     """Reverse a "not now" (R-29): show the problem again, and restore a dismissed sibling."""
     conn = get_db()
-    not_now_id = request.form.get("not_now_id", type=int)
-    suggestion_id = request.form.get("suggestion_id", type=int)
+    not_now_id = request.form.get("not_now_id", type=row_id)
+    suggestion_id = request.form.get("suggestion_id", type=row_id)
     with conn:
         if not_now_id:
             conn.execute("DELETE FROM not_now WHERE id = ?", (not_now_id,))
@@ -469,7 +485,7 @@ def log_attempt():
     conn = get_db()
     if request.method == "GET":
         form = {"date": today()}
-        chosen = request.args.get("problem", type=int)
+        chosen = request.args.get("problem", type=row_id)
         if chosen and queries.get_problem(conn, chosen):
             form["problem"] = picker.label_for(conn, chosen)
             form["problem_id"] = str(chosen)
@@ -1124,9 +1140,8 @@ def import_csv():
     if error:
         return render_template("import.html", result={"error": error}, columns=COLUMNS), 400
     conn = get_db()
-    reader = csv.DictReader(io.StringIO(text))
-    rows = list(reader)
-    plan = plan_import(rows, reader.fieldnames, queries.problems_matching(conn, *references(rows)),
+    rows, header = read_rows(text)
+    plan = plan_import(rows, header, queries.problems_matching(conn, *references(rows)),
                        queries.all_attempts(conn), {p["name"]: p["category"] for p in queries.patterns(conn)}, today(),
                        hinted=queries.unused_hints(conn))
     if plan["error"]:
@@ -1199,11 +1214,20 @@ def sync_page():
 SAFE_QUERY = re.compile(r"^[\w%=&.+\-]*$")
 
 
+def sync_filters():
+    """The sync page's query string, which its forms and links carry as "next", so saving,
+    dismissing, or opening an item's details keeps the same view. Only a plain one is accepted."""
+    query = request.values.get("next", "")
+    return query if SAFE_QUERY.match(query) else ""
+
+
+def sync_page_url():
+    query = sync_filters()
+    return url_for("main.sync_page") + (f"?{query}" if query else "")
+
+
 def back_to_sync():
-    """The sync page with the filters it was opened with (the form's "next"), so saving
-    or dismissing keeps the same view. Only a plain query string is accepted."""
-    query = request.form.get("next", "")
-    return redirect(url_for("main.sync_page") + ("?" + query if query and SAFE_QUERY.match(query) else ""))
+    return redirect(sync_page_url())
 
 
 @bp.route("/profile")
@@ -1506,6 +1530,7 @@ def sync_item_page(item, details, patterns, hint, chosen, form, errors, status=2
         "sync_item.html", item=item, details=details, patterns=patterns, hint=hint, chosen=chosen, form=form,
         errors=errors, levels=c.LEVELS, choices=outcome_choices(item["accepted"]), outcome_labels=OUTCOME_LABELS,
         outcome_definitions=OUTCOME_DEFINITIONS, sites=SITES, leetcode_notice=LEETCODE_NOTICE,
+        back=sync_filters(), back_url=sync_page_url(),
     ), status
 
 

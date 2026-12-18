@@ -5,6 +5,8 @@ plan_import decides what an imported file adds. The columns are listed in
 docs/data_model.md. Import rows use the same validators as the logging form
 and the custom-problem form (R-05, R-02).
 """
+import csv
+import io
 from collections.abc import Mapping
 
 from . import constants as c
@@ -27,6 +29,8 @@ REASONS = {
     "review_of": "review_of matches no single problem.",
     "duplicate": "Duplicate of an attempt already saved.",
     "missing_columns": "The file needs the columns date, title, and outcome.",
+    "unreadable": "This row could not be read, and it may have taken in the rows below it. Look for a quotation mark "
+                  "that is never closed, fix it, and import the file again; rows already saved are not added twice.",
 }
 
 
@@ -95,15 +99,35 @@ class _Index:
         return ("ambiguous", None) if keys else ("none", None)
 
 
+def read_rows(text):
+    """(rows, header) of a CSV file's text: dicts keyed by the header, with None for a row that
+    cannot be read, such as one whose opening quotation mark is never closed. The rows around
+    it are still read."""
+    reader, rows = csv.DictReader(io.StringIO(text)), []
+    try:
+        header = reader.fieldnames
+    except csv.Error:
+        return [], None
+    while True:
+        try:
+            rows.append(next(reader))
+        except StopIteration:
+            return rows, header
+        except csv.Error:
+            rows.append(None)
+
+
 def _normalized(rows):
-    return [{(k or "").strip().lower(): (v or "").strip() for k, v in raw.items() if k is not None} for raw in rows]
+    """The rows with column names in lowercase and every value trimmed; None stays None."""
+    return [raw and {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items() if k is not None}
+            for raw in rows]
 
 
 def references(rows):
     """(canonical links, lower-case titles) that the rows name, in their problem or review_of
     columns, so the caller can load just the problems an import could match."""
     links, titles = set(), set()
-    for row in _normalized(rows):
+    for row in filter(None, _normalized(rows)):
         refs = [(row.get("title", ""), row.get("link", ""))]
         review = row.get("review_of", "")
         if review.lower().startswith(("http://", "https://")):
@@ -125,7 +149,8 @@ def _attempt_key(problem, date, outcome, seconds, notes, review_of):
 def plan_import(rows, header, problems, attempts, pattern_names, today, hinted=frozenset()):
     """Decide what an imported file adds (R-19, R-20).
 
-    `rows` are dicts from the file, keyed by `header` (the file's column names).
+    `rows` are dicts from the file, keyed by `header` (the file's column names), with None for
+    a row that could not be read (`read_rows` gives both).
     `problems` maps an id to a dict with title and link; `attempts` are the saved
     attempts. `hinted` holds the problems with a revealed, unused beginner hint: as
     on the logging form, the next attempt on one cannot be "solved alone" (R-27).
@@ -152,7 +177,7 @@ def plan_import(rows, header, problems, attempts, pattern_names, today, hinted=f
     # First pass: the custom problems this file can create, so that a review_of
     # pointing at one created further down the file still matches.
     candidates = {}
-    for row in rows:
+    for row in filter(None, rows):
         title, link = row.get("title", ""), row.get("link", "")
         patterns = [p.strip() for p in row.get("patterns", "").split(";") if p.strip()]
         if not title or not row.get("difficulty") or not patterns or index.match(title, link)[0] != "none":
@@ -167,6 +192,9 @@ def plan_import(rows, header, problems, attempts, pattern_names, today, hinted=f
 
     created = []
     for number, row in enumerate(rows, start=2):
+        if row is None:
+            plan["skipped"].append((number, REASONS["unreadable"]))
+            continue
         title, link = row.get("title", ""), row.get("link", "")
 
         reasons = []

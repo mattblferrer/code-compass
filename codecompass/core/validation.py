@@ -47,14 +47,14 @@ def _text(data, key):
 
 
 def parse_minutes(text):
-    """Seconds from a positive number of minutes, or None if invalid."""
+    """Seconds from a positive number of minutes, or None if invalid or too large to store."""
     try:
-        minutes = float(text)
+        seconds = float(text) * 60
     except ValueError:
         return None
-    if not minutes > 0 or minutes == float("inf"):
+    if not 0 < seconds <= c.MAX_STORED_NUMBER:
         return None
-    return max(1, round(minutes * 60))
+    return max(1, round(seconds))
 
 
 def validate_attempt(data, today, problem_id, hint_revealed=False):
@@ -92,7 +92,7 @@ def validate_attempt(data, today, problem_id, hint_revealed=False):
     seconds = None
     timer = _text(data, "time_seconds")
     minutes = _text(data, "time_minutes")
-    if is_whole(timer) and int(timer) >= 1 and minutes == format_minutes(int(timer)):
+    if is_whole(timer) and 1 <= int(timer) <= c.MAX_STORED_NUMBER and minutes == format_minutes(int(timer)):
         # The timer's exact seconds, unless the minutes were changed by hand.
         seconds = int(timer)
     elif minutes:
@@ -128,11 +128,14 @@ def validate_problem(data, patterns, pattern_names):
         # A link to a known site is stored in that site's form, so it can be found by ID (R-38).
         found = from_link(link)
         link = found[1] if found else link
-    # A rating comes only from a lookup (R-35); AtCoder estimates can be negative.
+    # A rating comes only from a lookup (R-35); AtCoder estimates can be negative. Anything else
+    # is left out, since the problem does not need one.
     rating_text = _text(data, "rating")
     try:
         rating = int(rating_text) if rating_text else None
     except ValueError:
+        rating = None
+    if rating is not None and abs(rating) > c.MAX_STORED_NUMBER:
         rating = None
     values = {"title": title, "difficulty": difficulty, "patterns": chosen, "link": link or None, "rating": rating}
     return values, errors

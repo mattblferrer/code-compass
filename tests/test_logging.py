@@ -2,7 +2,7 @@
 import pytest
 
 from codecompass.core import constants as c
-from codecompass.core.validation import MESSAGES, format_minutes, validate_attempt
+from codecompass.core.validation import MESSAGES, format_minutes, validate_attempt, validate_problem
 from codecompass.db import get_db
 from codecompass.views import today
 
@@ -62,7 +62,7 @@ def test_time_in_minutes_saved_as_seconds(minutes, timer, seconds):
     assert values["time_seconds"] == seconds
 
 
-@pytest.mark.parametrize("minutes", ["0", "-5", "abc", "inf"])
+@pytest.mark.parametrize("minutes", ["0", "-5", "abc", "inf", "nan", "1e300", "1e308", "9" * 20])
 def test_invalid_time_names_the_field(minutes):
     _, errors = validate_attempt(good(time_minutes=minutes), TODAY, 1)
     assert errors == {"time": MESSAGES["time"]}
@@ -140,6 +140,22 @@ def test_invalid_attempt_is_not_saved(client, app):
     for key in ("problem", "outcome", "date_future"):
         assert MESSAGES[key] in page
     assert attempts(app) == []
+
+
+def test_numbers_too_large_to_store_are_refused_not_an_error(client, app):
+    data = {"problem": "Two Sum (Test list)", "outcome": c.SOLVED_ALONE, "time_minutes": "1e300"}
+    page = client.post("/log", data=data)
+    assert page.status_code == 400 and MESSAGES["time"] in page.get_data(as_text=True)
+    values, errors = validate_problem({"title": "Big", "difficulty": "easy", "rating": "9" * 20}, ["Stack"], {"Stack"})
+    assert errors == {} and values["rating"] is None
+    huge = "9" * 20
+    for path in (f"/problems/{huge}", f"/attempts/{huge}/edit", f"/sync/items/{huge}", f"/problems/{huge}/context"):
+        assert client.get(path).status_code == 404, path
+    assert client.get(f"/log?problem={huge}").status_code == 200  # As with any problem that is not there.
+    with app.app_context():
+        pid = get_db().execute("SELECT id FROM problems WHERE title = 'Two Sum'").fetchone()[0]
+    assert client.post(f"/problems/{pid}/not-now", data={"review_of": huge}).status_code == 302
+    assert client.post("/not-now/undo", data={"not_now_id": huge, "suggestion_id": huge}).status_code == 302
 
 
 def test_future_date_uses_local_today(client, app):

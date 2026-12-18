@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 import pytest
 
-from codecompass import create_app
+from codecompass import create_app, queries
 from codecompass.core import constants as c
 from codecompass.core.problem_refs import from_id, from_link, short_id
 from codecompass.db import get_db
@@ -133,6 +133,17 @@ def test_search_puts_catalog_before_reserve_and_prefix_first(rclient):
     results = rclient.get("/problems/search?q=hunt").get_json()
     assert [r["label"] for r in results] == ["Treasure Hunt (Codeforces 1A)", "Treasure Hunt (Codeforces 2A)"]
     assert all(r["reserve"] for r in results)
+
+
+def test_search_puts_the_exact_title_first(app, client):
+    """However many titles start the same way, one that matches in full is in the list."""
+    with app.app_context():
+        for i in range(c.SEARCH_LIMIT + 3):
+            queries.add_custom_problem(get_db(), {"title": f"King {i}", "link": None, "difficulty": "easy",
+                                                  "patterns": ["Greedy"]})
+        queries.add_custom_problem(get_db(), {"title": "KING", "link": None, "difficulty": "easy", "patterns": ["Greedy"]})
+    results = client.get("/problems/search?q=king").get_json()
+    assert len(results) == c.SEARCH_LIMIT and results[0]["label"] == "KING (custom)"
 
 
 def test_search_by_pasted_link(rclient):

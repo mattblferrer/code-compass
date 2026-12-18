@@ -128,6 +128,19 @@ def test_ten_rows_with_three_invalid(client, app):
     assert len(records_for(app)) == 7
 
 
+def test_a_row_that_cannot_be_read_is_reported_and_the_rest_are_imported(client, app):
+    """A quotation mark never closed takes in the rows after it until the CSV reader's limit."""
+    text = make_csv([{"date": "2026-02-01", "title": "Two Sum", "outcome": "Solved alone"}])
+    text += '2026-02-02,Two Sum,,,,,Solved alone,,"never closed,\n' + "filler\n" * 20000
+    text += "2026-02-03,Two Sum,,,,,Solved alone,1e300,,\n2026-02-04,Two Sum,,,,,Solved alone,5,,\n"
+    response = upload(client, text)
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "<td>3</td>" in page and "quotation mark that is never closed" in page
+    assert "time_minutes: Enter the time as a positive number of minutes." in page
+    assert [r[0] for r in records_for(app)] == ["2026-02-01", "2026-02-04"]
+
+
 def test_link_wins_and_shared_titles_need_a_link(client, app):
     with app.app_context():
         queries.add_custom_problem(get_db(), {"title": "Two Sum", "link": "https://example.org/my-two-sum",

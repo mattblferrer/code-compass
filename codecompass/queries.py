@@ -40,12 +40,13 @@ def problems_titled_prefix(conn, text):
 
 
 def search_problems(conn, text, limit):
-    """Problems whose title contains `text`, titles starting with it first."""
+    """Problems whose title contains `text`: the exact title first, then titles starting with it."""
     pattern = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     return conn.execute(
         f"""SELECT {PICKER_COLUMNS} FROM problems WHERE title LIKE ? ESCAPE '\\'
-            ORDER BY substr(lower(title), 1, length(?)) != lower(?), {PICKER_ORDER} LIMIT ?""",
-        (pattern, text, text, limit),
+            ORDER BY lower(title) != lower(?), substr(lower(title), 1, length(?)) != lower(?), {PICKER_ORDER}
+            LIMIT ?""",
+        (pattern, text, text, text, limit),
     ).fetchall()
 
 

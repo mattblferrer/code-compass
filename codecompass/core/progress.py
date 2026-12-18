@@ -13,14 +13,12 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 
 
 def is_date(text):
-    """Whether `text` is a real date written as YYYY-MM-DD."""
-    if len(text) != 10:
-        return False
+    """Whether `text` is a real date written as YYYY-MM-DD. Python also reads other ISO forms,
+    such as 2026-W01-1, which would not compare with stored dates."""
     try:
-        date.fromisoformat(text)
+        return date.fromisoformat(text).isoformat() == text
     except ValueError:
         return False
-    return True
 
 
 def day_totals(attempts):

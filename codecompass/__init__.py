@@ -3,12 +3,22 @@ import re
 from pathlib import Path
 
 from flask import Flask
+from werkzeug.routing import IntegerConverter
 
 from . import auth, catalog, db, demo, pwa, views
 
 
+class RowIdConverter(IntegerConverter):
+    """A whole number in an address, as `<int:...>`. One too large for a database id matches no
+    page, so it is not found like any other missing row."""
+
+    def __init__(self, url_map):
+        super().__init__(url_map, max=2**63 - 1)
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
+    app.url_map.converters["int"] = RowIdConverter
     if os.environ.get("CODECOMPASS_MODE", "local") != "hosted":
         # Local mode keeps its database here. A hosted server's files may be read-only.
         Path(app.instance_path).mkdir(parents=True, exist_ok=True)

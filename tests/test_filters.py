@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from codecompass.core import constants as c
 from codecompass.core import filters
-from codecompass.db import get_db
+from codecompass.core.progress import is_date
 
 PARENS = "Valid Parentheses (Test list)"  # Easy, Stack.
 TEMPS = "Daily Temperatures (Test list)"  # Medium, Monotonic Stack and Queue; Stack.
@@ -30,6 +30,13 @@ def titles(client, query=""):
 
 
 # --- Plain rules ---
+
+def test_only_dates_written_as_stored_filter():
+    """Python reads other ISO forms too, which would compare wrongly with stored dates."""
+    assert is_date("2026-03-01")
+    for text in ("2026-W01-1", "20260301", "2026-02-30", "2026-3-1", "", "2026-03-01T00:00"):
+        assert not is_date(text), text
+
 
 def test_unknown_filters_are_dropped():
     args = {"outcome": "nonsense", "difficulty": "hard", "site": "Mars", "pattern": "Stack", "start": "2026-02-30",

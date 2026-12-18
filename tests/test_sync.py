@@ -896,6 +896,23 @@ def test_saving_from_a_filtered_list_returns_to_it(client, app, sites):
     assert response.headers["Location"] == "/sync"  # Anything but a plain query is ignored.
 
 
+def test_an_items_details_page_returns_to_the_filtered_list(client, app, sites):
+    link(client, codeforces="practice_user")
+    sync(client)
+    page = client.get("/sync?needs=yes").get_data(as_text=True)
+    item = items(app)[("71/A", next(day for key, day in items(app) if key == "71/A"))]["id"]
+    assert f'href="/sync/items/{item}?next=needs%3Dyes"' in page
+    details = client.get(f"/sync/items/{item}?next=needs%3Dyes").get_data(as_text=True)
+    assert 'name="next" value="needs=yes"' in details and 'href="/sync?needs=yes">Back to sync' in details
+    data = {"details": "1", "outcome": c.SOLVED_ALONE, "difficulty": "easy", "next": "needs=yes"}
+    refused = client.post(f"/sync/items/{item}", data=data)  # No pattern chosen yet.
+    assert refused.status_code == 400 and 'name="next" value="needs=yes"' in refused.get_data(as_text=True)
+    saved = client.post(f"/sync/items/{item}", data={**data, "patterns": ["Strings"]})
+    assert saved.headers["Location"] == "/sync?needs=yes"
+    unsafe = client.get("/sync/items/1?next=//evil.example")
+    assert "evil.example" not in unsafe.get_data(as_text=True)
+
+
 # --- Code review fixes ---
 
 def test_codeforces_paging_stops_when_a_page_brings_nothing_new(client, app, sites, monkeypatch):

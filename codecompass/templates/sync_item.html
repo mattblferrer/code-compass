@@ -30,6 +30,7 @@
 
   <div class="workbench-main">
   <form method="post" class="sheet" novalidate>{{ csrf_field() }}
+    <input type="hidden" name="next" value="{{ back }}">
     {% if details %}
       <input type="hidden" name="details" value="1">
       <label>
@@ -83,7 +84,7 @@
       {{ error("date") }}
     </fieldset>
     <button type="submit">Save attempt</button>
-    <a class="button quiet" href="{{ url_for('main.sync_page') }}">Back to sync</a>
+    <a class="button quiet" href="{{ back_url }}">Back to sync</a>
   </form>
   </div>
   </div>

@@ -55,11 +55,11 @@
   }
 
   // Minutes are read as the server reads them, with Python's float(): "5", "5.", "1e1",
-  // and "1_0" all count, and the number must be positive and finite.
+  // and "1_0" all count, and the number must be positive and small enough to store.
   function checkTime() {
     var text = minutes.value.trim();
     var n = Number(text.replace(/(\d)_(?=\d)/g, "$1"));
-    var ok = !text || (isFinite(n) && n > 0);
+    var ok = !text || (n > 0 && n * 60 <= Number(form.getAttribute("data-max-seconds")));
     return report("time", minutes, minutes.closest("label"), ok ? null : messages.time);
   }
 
@@ -68,8 +68,7 @@
     return report("outcome", outcomes[0], outcomeSet, picked ? null : messages.outcome);
   }
 
-  // A typed title the picker did not match: ask the same search the list uses whether
-  // exactly one problem has that title or label, as saving would.
+  // A typed title the picker did not match: ask the server what saving it would say.
   var pending = 0;
   function checkProblem() {
     var text = search.value.trim();
@@ -78,17 +77,10 @@
       report("problem", search, picker, null);
       return;
     }
-    fetch(form.getAttribute("data-search-url") + "?q=" + encodeURIComponent(text), { headers: { "Accept": "application/json" } })
+    fetch(form.getAttribute("data-check-url") + "?title=" + encodeURIComponent(text), { headers: { "Accept": "application/json" } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-      .then(function (results) {
-        if (ticket !== pending || chosen.value) return;
-        var lower = text.toLowerCase();
-        var byLabel = results.filter(function (r) { return r.label.toLowerCase() === lower; });
-        var byTitle = results.filter(function (r) { return r.label.toLowerCase().indexOf(lower + " (") === 0; });
-        var message = null;
-        if (!byLabel.length && byTitle.length > 1) message = messages.ambiguous;
-        else if (!byLabel.length && !byTitle.length) message = messages.unknown;
-        report("problem", search, picker, message);
+      .then(function (answer) {
+        if (ticket === pending && !chosen.value) report("problem", search, picker, answer.message);
       })
       .catch(function () { /* The check on save still runs. */ });
   }

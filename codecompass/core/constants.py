@@ -75,6 +75,10 @@ MAX_NOTE_LENGTH = 20000
 MAX_LINK_LENGTH = 2000
 MAX_LINK_LABEL = 200
 
+# The largest whole number every database column can hold (PostgreSQL's INTEGER, in hosted
+# mode). A time in seconds or a rating past it is not a real one, so it is refused, not stored.
+MAX_STORED_NUMBER = 2**31 - 1
+
 # Pattern guides (R-59): the most curated guides one pattern lists, tricks included.
 MAX_GUIDES_PER_PATTERN = 6
 

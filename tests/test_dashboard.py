@@ -429,7 +429,15 @@ def test_log_form_carries_the_servers_own_messages_for_checks_as_you_go(client):
     messages = json.loads(html_lib.unescape(attrs.split('data-messages="')[1].split('"')[0]))
     assert messages["date_future"] == MESSAGES["date_future"]
     assert messages["time"] == MESSAGES["time"] and messages["outcome"] == MESSAGES["outcome"]
-    assert messages["unknown"].startswith(MESSAGES["problem"])
+
+
+def test_the_title_check_answers_as_saving_would(client):
+    """Leaving the search box asks the server, so an exact title is never called unknown."""
+    check = lambda title: client.get("/problems/check", query_string={"title": title}).get_json()["message"]  # noqa: E731
+    assert check("two sum") is None and check("Two Sum (Test list)") is None
+    assert check("No Such Problem").startswith(MESSAGES["problem"])
+    refused = client.post("/log", data={"problem": "No Such Problem", "outcome": "solved_alone"})
+    assert refused.status_code == 400 and check("No Such Problem") in refused.get_data(as_text=True)
 
 
 def test_practice_next_shows_where_each_problem_is_from(client, app):

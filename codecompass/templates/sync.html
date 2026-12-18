@@ -109,7 +109,7 @@
                 New to CodeCompass, so it is added as a custom problem when you confirm.
                 {% if not missing %}
                   {{ item.details.difficulty|capitalize }}; {{ item.details.patterns|join(", ") }}.
-                  <a href="{{ url_for('main.sync_item', item_id=item['id']) }}">Change</a>
+                  <a href="{{ url_for('main.sync_item', item_id=item['id'], next=back or none) }}">Change</a>
                 {% endif %}
               </small>
             {% endif %}
@@ -117,7 +117,7 @@
           </div>
           <div class="sync-actions">
             {% if missing %}
-              <a class="button" href="{{ url_for('main.sync_item', item_id=item['id']) }}">Choose the {{ "level and patterns" if not item.details.difficulty and not item.details.patterns else ("level" if not item.details.difficulty else "patterns") }}</a>
+              <a class="button" href="{{ url_for('main.sync_item', item_id=item['id'], next=back or none) }}">Choose the {{ "level and patterns" if not item.details.difficulty and not item.details.patterns else ("level" if not item.details.difficulty else "patterns") }}</a>
             {% else %}
               <form method="post" action="{{ url_for('main.sync_item', item_id=item['id']) }}" class="sync-outcomes">{{ csrf_field() }}
                 <input type="hidden" name="next" value="{{ back }}">
