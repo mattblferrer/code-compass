@@ -33,7 +33,7 @@
           <form method="post" action="{{ step_url }}">{{ csrf_field() }}<button type="submit">Continue syncing</button></form>
         </noscript>
       {% endif %}
-      <p class="small">Fetches submissions since the last sync (your whole history on a first sync) and the rating history. Nothing becomes an attempt until you choose an outcome. Ratings are on your <a href="{{ url_for('main.profile') }}">profile</a>. <a href="{{ url_for('main.settings') }}#accounts">Change usernames</a></p>
+      <p class="small">Fetches what is new since the last sync, or your whole history the first time, and your ratings for your <a href="{{ url_for('main.profile') }}">profile</a>. <a href="{{ url_for('main.settings') }}#accounts">Change usernames</a></p>
     </section>
   {% else %}
     <p class="empty">No account is linked. <a href="{{ url_for('main.settings') }}#accounts">Link a {{ sync_names }} username in settings</a> to sync your submissions and ratings.</p>
@@ -45,9 +45,9 @@
 
   {# With no account linked and nothing waiting, there is nothing to list. #}
   {% if accounts or waiting %}
-  <h2>Waiting for an outcome</h2>
+  <h2 class="after-card">Waiting for an outcome{% if waiting %} <small>{{ waiting }}</small>{% endif %}</h2>
   {% if waiting %}
-    <p class="small">Sites show that you submitted, not how much help you had. Choose what happened for each one, or select several and choose once; "Had external help" covers hints, AI chat, discussion posts, or a full solution.</p>
+    <p class="small">A site shows that you submitted, not how much help you had, so nothing counts until you say what happened. "Had external help" covers hints, AI chat, discussion posts, or a full solution.</p>
 
     {% call pick.fold(filters) %}
     <form method="get" action="{{ url_for('main.sync_page') }}#filters" class="filters" aria-label="Filter waiting submissions">
@@ -68,12 +68,13 @@
       <p class="empty">No waiting submissions match these filters. <a href="{{ url_for('main.sync_page') }}#filters">Clear filters</a></p>
     {% else %}
     {# The checkboxes on each item belong to this form through their form attribute, since
-       each item has its own forms too. js/sync_batch.js adds Select all and the count. #}
+       each item has its own forms too. js/sync_batch.js adds Select all and the count, and
+       shows the actions once something is selected. #}
     <form method="post" action="{{ url_for('main.batch_sync_items') }}" id="batch-form" class="batch-bar" aria-label="Selected items">{{ csrf_field() }}
       <input type="hidden" name="next" value="{{ back }}">
       <div class="batch-pick">
         <label class="select-all" hidden><input type="checkbox" id="select-all"> Select all</label>
-        <span class="batch-count" id="batch-count" aria-live="polite">Select items to save several at once.</span>
+        <span class="batch-count" id="batch-count" aria-live="polite">Select several to choose once for all of them.</span>
       </div>
       <div class="batch-actions">
         <button type="submit" name="action" value="solved_alone" title="{{ outcome_definitions['solved_alone'] }}">Solved alone</button>
@@ -103,7 +104,7 @@
                  aria-label="Select {{ item['title'] }}, {{ item['date'] }}">
           <div class="sync-head">
             {% if item['problem_link']|web_link %}<a href="{{ item['problem_link']|web_link }}" rel="noreferrer" target="_blank"><strong>{{ item['title'] }}</strong></a>{% else %}<strong>{{ item['title'] }}</strong>{% endif %}
-            <span class="meta">{{ sites[item['site']] }} · {{ item['date']|when }} · <span class="verdict {{ 'ac' if item['accepted'] else 'wa' }}">{{ "Accepted" if item['accepted'] else "No accepted submission" }}</span></span>
+            <p class="facts"><span>{{ sites[item['site']] }}</span> <span>{{ item['date']|when }}</span> <span class="verdict {{ 'ac' if item['accepted'] else 'wa' }}">{{ "Accepted" if item['accepted'] else "No accepted submission" }}</span></p>
             {% if item.details %}
               <small>
                 New to CodeCompass, so it is added as a custom problem when you confirm.
@@ -117,12 +118,12 @@
           </div>
           <div class="sync-actions">
             {% if missing %}
-              <a class="button" href="{{ url_for('main.sync_item', item_id=item['id'], next=back or none) }}">Choose the {{ "level and patterns" if not item.details.difficulty and not item.details.patterns else ("level" if not item.details.difficulty else "patterns") }}</a>
+              <a class="button small quiet" href="{{ url_for('main.sync_item', item_id=item['id'], next=back or none) }}">Choose the {{ "level and patterns" if not item.details.difficulty and not item.details.patterns else ("level" if not item.details.difficulty else "patterns") }}</a>
             {% else %}
               <form method="post" action="{{ url_for('main.sync_item', item_id=item['id']) }}" class="sync-outcomes">{{ csrf_field() }}
                 <input type="hidden" name="next" value="{{ back }}">
                 {% if not item.hint %}
-                  <button type="submit" name="outcome" value="solved_alone" title="{{ outcome_definitions['solved_alone'] }}">Solved alone</button>
+                  <button type="submit" name="outcome" value="solved_alone" class="small quiet" title="{{ outcome_definitions['solved_alone'] }}">Solved alone</button>
                 {% endif %}
                 <details class="external-help dismissable">
                   <summary>Had external help</summary>
@@ -137,7 +138,7 @@
                   </div>
                 </details>
                 {% if 'not_solved' in item.choices %}
-                  <button type="submit" name="outcome" value="not_solved" class="quiet" title="{{ outcome_definitions['not_solved'] }}">Not solved</button>
+                  <button type="submit" name="outcome" value="not_solved" class="small quiet" title="{{ outcome_definitions['not_solved'] }}">Not solved</button>
                 {% endif %}
               </form>
             {% endif %}

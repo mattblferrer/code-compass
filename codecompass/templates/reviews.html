@@ -18,7 +18,7 @@
       <h2 id="due-heading">Due now <small>{{ queue.due|length }}</small></h2>
       {% if queue.due %}
         {% if queue.due|rejectattr('sibling')|rejectattr('none_left')|list %}
-          <p class="small-print">Try instead names a similar problem to review in place of the original. A dash means one is picked when the review reaches the dashboard.</p>
+          <p class="small-print">Under Try instead is a similar problem that counts as the review. A dash means one is picked when the review reaches the dashboard.</p>
         {% endif %}
         <div class="table-wrap plain">
           <table class="queue">
@@ -45,7 +45,8 @@
                     {% endif %}
                   </td>
                   <td class="queue-actions">
-                    <a class="button small" href="{{ url_for('main.log_attempt', problem=(r.sibling or p)['id']) }}">Log attempt</a>
+                    {# Oldest first, so the one to do next is the one that stands out. #}
+                    <a class="button small{{ ' quiet' if not loop.first }}" href="{{ url_for('main.log_attempt', problem=(r.sibling or p)['id']) }}">Log attempt</a>
                   </td>
                 </tr>
               {% endfor %}

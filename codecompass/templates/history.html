@@ -109,6 +109,7 @@
   </section>
 
   {% if total %}
+    <h2 class="after-card">Attempts <small>{{ total }}</small></h2>
     {# Filters apply to the list below; the calendar always shows every attempt. #}
     {% call pick.fold(filters) %}
     <form method="get" action="{{ url_for('main.history') }}#filters" class="filters" aria-label="Filter attempts">

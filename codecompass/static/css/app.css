@@ -709,6 +709,13 @@ td {
   vertical-align: top;
 }
 
+/* Dates, spans, and a row's button read as one piece, so the title gives way instead. */
+.date-cell,
+.interval-cell,
+.queue-actions {
+  white-space: nowrap;
+}
+
 tr:last-child td {
   border-bottom: 0;
 }
@@ -1553,13 +1560,31 @@ label > small.notice {
   font-weight: 400;
 }
 
-.sync-accounts ul {
+/* The linked accounts and the button that syncs them share a row. */
+.sync-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+}
+
+.sync-accounts > p,
+.sync-accounts > .sync-progress {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.sync-accounts > p {
+  color: var(--muted);
+}
+
+.sync-accounts > ul {
   list-style: none;
-  margin: 0 0 1rem;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem 2rem;
 }
 
 .sync-accounts small {
@@ -1567,23 +1592,27 @@ label > small.notice {
   color: var(--muted);
 }
 
+/* One list, a line between its rows. */
 .sync-items {
   list-style: none;
   margin: 0 0 2rem;
   padding: 0;
-  display: grid;
-  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
 }
 
 .sync-item {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding: 0.9rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  gap: 0.6rem 1.5rem;
+  padding: 0.8rem 1rem;
+}
+
+.sync-item + .sync-item {
+  border-top: 1px solid var(--rule);
 }
 
 .sync-head {
@@ -1591,7 +1620,7 @@ label > small.notice {
   min-width: 0;
 }
 
-.sync-head .meta,
+.sync-head .facts,
 .sync-head small {
   display: block;
   color: var(--muted);
@@ -1605,15 +1634,13 @@ label > small.notice {
 .sync-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: center;
   gap: 0.5rem;
 }
 
+/* The outcome buttons and Dismiss are separate forms, laid out as one row. */
 .sync-outcomes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: 0.5rem;
+  display: contents;
 }
 
 details.external-help > summary {
@@ -1625,6 +1652,12 @@ details.external-help > summary {
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
+  line-height: 1.3;
+}
+
+.sync-outcomes details.external-help > summary {
+  padding: 0.3rem 0.7rem;
+  font-size: var(--step--1);
 }
 
 details.external-help > summary::-webkit-details-marker {
@@ -2437,8 +2470,9 @@ dialog.confirm-dialog[open] {
   to { opacity: 1; transform: none; }
 }
 
-/* Sync: select several items and choose once (R-33). The bar stays in reach below the
-   header while scrolling a long list. */
+/* Sync: select several items and choose once (R-33). With nothing selected it is a plain
+   line above the list; with something, a bar that stays in reach below the header while
+   scrolling. Both are as tall, so selecting the first item moves nothing. */
 .batch-bar {
   position: sticky;
   top: calc(var(--header-height) + 0.5rem);
@@ -2448,12 +2482,24 @@ dialog.confirm-dialog[open] {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem 1rem;
-  margin: 0 0 0.75rem;
-  padding: 0.6rem 0.8rem;
+  min-height: 3.75rem;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 1rem;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.batch-bar.idle {
+  position: static;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.batch-bar.idle .batch-actions {
+  display: none;
 }
 
 .batch-pick {
@@ -2491,8 +2537,7 @@ dialog.confirm-dialog[open] {
   gap: 0.5rem;
 }
 
-.batch-actions button:disabled,
-.batch-actions details.disabled > summary {
+.batch-actions button:disabled {
   opacity: 0.45;
   cursor: default;
   pointer-events: none;
@@ -2507,10 +2552,8 @@ dialog.confirm-dialog[open] {
 }
 
 .sync-item:has(> .pick:checked) {
-  border-color: var(--data);
   box-shadow: inset 3px 0 0 var(--data);
 }
-
 
 /* The checkbox sits beside the title at any width, rather than wrapping onto its own line. */
 .sync-item:has(> .pick) {
@@ -2521,29 +2564,44 @@ dialog.confirm-dialog[open] {
 .sync-item > .pick {
   position: absolute;
   left: 1rem;
-  top: 1.05rem;
+  top: 0.95rem;
   margin: 0;
 }
 
-/* On a phone the bar keeps to two short rows, so it covers little of the list while pinned. */
+/* On a phone the bar keeps one short line at the top, and the actions sit above the tab
+   bar, within thumb reach. */
 @media (max-width: 40rem) {
   .batch-bar {
-    gap: 0.4rem;
-    padding: 0.5rem 0.6rem;
+    min-height: 2.75rem;
   }
 
-  .batch-count:not(.picked) {
+  .batch-bar.idle .batch-count {
     display: none;
   }
 
   .batch-actions {
+    position: fixed;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: calc(var(--tab-height) + env(safe-area-inset-bottom, 0px) + 0.6rem);
     gap: 0.35rem;
+    padding: 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: calc(var(--radius) * 1.5);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
   }
 
   .batch-actions button,
   .batch-actions details.external-help > summary {
-    padding: 0.35rem 0.6rem;
+    padding: 0.45rem 0.6rem;
     font-size: var(--step--1);
+  }
+
+  .batch-actions details.external-help > .help-menu {
+    top: auto;
+    bottom: calc(100% + 0.4rem);
+    transform-origin: calc(100% - 2rem) 100%;
   }
 }
 
@@ -3634,6 +3692,13 @@ h2.after-card {
   margin-top: 2.25rem;
 }
 
+h2.after-card small {
+  margin-left: 0.35rem;
+  font-family: var(--font);
+  font-weight: 400;
+  color: var(--muted);
+}
+
 /* Sortable table headers: the whole label is the button, and an arrow shows the current sort. */
 table.sortable th a.sort {
   display: inline-flex;
@@ -3760,7 +3825,7 @@ table.sortable th[aria-sort="descending"] .sort-arrow::after {
   }
 }
 
-/* The Filters button only matters on a phone; wider screens always show the bar. */
+/* The Filters button, with the bar under it while it is open. */
 .filter-fold > summary {
   list-style: none;
   display: inline-block;
@@ -3769,16 +3834,6 @@ table.sortable th[aria-sort="descending"] .sort-arrow::after {
 
 .filter-fold > summary::-webkit-details-marker {
   display: none;
-}
-
-.filter-fold[open] > summary {
-  margin-bottom: 0.5rem;
-}
-
-@media (min-width: 40.01rem) {
-  .filter-fold > summary {
-    display: none;
-  }
 }
 
 /* Weekly goal (R-43): progress on the dashboard, and a mark under weeks that reached it. */

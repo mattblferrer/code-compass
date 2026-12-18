@@ -458,8 +458,11 @@ def test_edit_page_shows_the_problem_but_not_practice_next(client, app):
 def test_phone_tab_bar_has_the_main_pages_and_more(client):
     html = page(client, "/settings")
     bar = html.split('<nav class="tab-bar"')[1].split("</nav>")[0]
-    for label in ("Dashboard", "Log", "History", "More", "Interviews", "Sync", "Profile", "Settings"):
-        assert f"<span>{label}</span>" in bar or f">{label}</a>" in bar
+    tabs, more = bar.split('<details class="tab-more')
+    assert [label for label in ("Dashboard", "Reviews", "Log", "History") if f"<span>{label}</span>" in tabs] == [
+        "Dashboard", "Reviews", "Log"]
+    for label in ("History", "Progress", "Interviews", "Sync", "Profile", "Settings", "Help"):
+        assert f">{label}</a>" in more
     # A page under More marks More as the current tab, and itself inside the sheet.
     assert '<summary aria-current="page">' in bar
     assert 'aria-current="page">Settings</a>' in bar
@@ -624,6 +627,14 @@ def test_review_queue_lists_due_and_upcoming_reviews(client, app):
     # No sibling is chosen just by opening the queue.
     assert query(app, "SELECT * FROM sibling_suggestions") == []
     assert 'href="/reviews"' in page(client)
+
+
+def test_review_queue_highlights_only_the_oldest_reviews_button(client):
+    log(client, PARENS, 30)
+    log(client, TWO_SUM, 25)
+    due = page(client, "/reviews").split('id="due-heading"')[1].split('id="upcoming-heading"')[0]
+    assert due.count(">Log attempt</a>") == 2 and due.count('class="button small quiet"') == 1
+    assert due.index('class="button small"') < due.index('class="button small quiet"')
 
 
 def test_review_queue_swaps_a_sibling_and_stays(client, app):
