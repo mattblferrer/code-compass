@@ -11,7 +11,7 @@ def page(client, path):
 
 
 def setting_texts(html):
-    """Each setting's short help on a page, by key, with spacing evened out."""
+    """Each setting's help on a page, by key, with spacing evened out."""
     found = re.findall(r'data-setting="([^"]+)">(.*?)</(?:small|p|dd)>', html, re.S)
     return {key: " ".join(text.split()) for key, text in found}
 
@@ -22,11 +22,14 @@ def test_the_guide_lists_every_shortcut(client):
         assert keys in html, keys
 
 
-def test_every_setting_has_the_same_text_on_both_pages_and_links_to_itself(client):
+def test_every_setting_has_a_line_on_its_page_that_opens_its_help_and_links_to_itself(client):
     settings, guide = page(client, "/settings"), page(client, "/help")
     on_settings, in_guide = setting_texts(settings), setting_texts(guide)
     assert len(on_settings) == 13  # R-61 added Hide details until solved, R-62 Quant patterns, R-64 Security patterns.
-    assert in_guide == on_settings  # Every setting, word for word.
+    assert set(in_guide) == set(on_settings)
+    for key, line in on_settings.items():
+        assert 0 < len(line) <= 100, key
+        assert in_guide[key].startswith(line + " "), key  # The same words, then the details.
     # Each setting's link in the guide opens a place that exists on the settings page.
     anchors = set(re.findall(r'href="/settings#([^"]+)"', guide))
     assert {"setting-starting_difficulty", "setting-weekly_goal", "sites", "pattern-goals", "accounts",
@@ -54,9 +57,9 @@ def test_the_guides_numbers_follow_the_rules(client, monkeypatch):
     html = page(client, "/help")
     for text in ("until it has 4 attempts", "halves over 90 days", "hides a new problem for 5 days",
                  "more than 200 days ago", "<th scope=\"row\">Solved alone</th><td>21 days</td>",
-                 "up to 3 recommendation slots"):
+                 "Up to 3 recommendation slots"):
         assert text in html, text
-    assert "up to 3 recommendation slots" in page(client, "/settings")
+    assert "Up to 3 recommendation slots" in page(client, "/settings")
 
 
 def test_the_guide_fits_the_mode_and_loads_nothing_from_outside(client, app):

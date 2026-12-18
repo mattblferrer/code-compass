@@ -716,7 +716,8 @@ td {
   white-space: nowrap;
 }
 
-tr:last-child td {
+tr:last-child td,
+tbody tr:last-child th {
   border-bottom: 0;
 }
 
@@ -1398,30 +1399,67 @@ details.hint[open] > summary {
   outline-color: var(--bg);
 }
 
-/* Settings (R-13, R-32, R-36): a grid of section cards.
-   Recommendations and Sites side by side, pattern goals across both columns. */
-.settings-grid {
+/* Settings (R-13, R-32, R-36): one card per group, beside the list of groups on wide screens. */
+.settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
+  gap: 1.25rem;
 }
 
-@media (min-width: 64rem) {
-  .settings-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .settings-grid > .wide,
-  .settings-grid > .settings-save {
-    grid-column: 1 / -1;
-  }
-}
-
-.settings-card legend {
-  font-family: var(--font-display);
+.settings-card legend,
+.settings-card h2 {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-family: var(--font-brand);
   font-size: var(--step-1);
-  margin-bottom: 0.75rem;
+}
+
+.settings-card p {
+  margin: 0 0 0.75rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+/* One setting: its name with a line on what it does, and its control at the end of the row. */
+label.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+label.setting + label.setting {
+  border-top: 1px solid var(--rule);
+}
+
+label.setting:last-child {
+  padding-bottom: 0;
+}
+
+.setting small {
+  display: block;
+  font-size: var(--step--1);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.setting small.field-error {
+  color: var(--due);
+}
+
+.setting input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--data);
+}
+
+.settings-card label.setting select,
+.settings-card label.setting input[type="number"] {
+  width: 9rem;
+  margin-top: 0;
 }
 
 .settings-card fieldset {
@@ -1467,10 +1505,6 @@ details.hint[open] > summary {
   justify-content: flex-end;
 }
 
-form.accounts {
-  margin-top: 1.5rem;
-}
-
 .account-fields {
   display: grid;
   gap: 0 1.25rem;
@@ -1479,7 +1513,7 @@ form.accounts {
 
 @media (min-width: 48rem) {
   .account-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1494,11 +1528,14 @@ table.goals select {
 }
 
 table.sites label {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
   margin: 0;
-  font-weight: 400;
+}
+
+table.sites input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--data);
 }
 
 /* Interviews (R-15) */
@@ -2390,6 +2427,15 @@ button.danger,
   background: var(--hard);
   border-color: var(--hard);
   color: var(--surface);
+}
+
+.button.danger.quiet {
+  background: var(--surface);
+  color: var(--hard);
+}
+
+.button.danger.quiet:hover {
+  background: var(--hard-bg);
 }
 
 .danger-panel {
@@ -3665,7 +3711,7 @@ a.cell:focus-visible {
 
 /* Settings save as they change; this says where saving stands. */
 .autosave-status {
-  margin: 0;
+  margin: 0 0 1rem;
   font-size: var(--step--1);
   color: var(--muted);
 }
@@ -4106,10 +4152,6 @@ kbd {
 }
 
 /* Backup and restore (R-46). */
-.backup-panel {
-  margin-top: 1.5rem;
-}
-
 .backup-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4432,8 +4474,9 @@ kbd {
   font-size: var(--step--1);
 }
 
-/* --- Help guide (R-58): the basics, shortcuts, and every setting on one page --- */
-.help-contents ul {
+/* --- Help guide (R-58): the basics, shortcuts, and every setting on one page ---
+   A page's contents list, here and on Settings: a row of links, or a column beside it. */
+.contents ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -4442,7 +4485,7 @@ kbd {
   list-style: none;
 }
 
-.help-contents a {
+.contents a {
   display: inline-block;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--rule);
@@ -4452,7 +4495,7 @@ kbd {
   text-decoration: none;
 }
 
-.help-contents a:hover {
+.contents a:hover {
   border-color: var(--data);
 }
 
@@ -4518,39 +4561,39 @@ table.help-intervals td {
 .help-group,
 .help-terms > div,
 .settings-card,
-.settings-card label[id] {
+.settings-card .setting {
   scroll-margin-top: 5rem;
 }
 
 .help-group:target,
 .help-terms > div:target,
 .settings-card:target,
-.settings-card label[id]:target {
+.settings-card .setting:target {
   outline: 2px solid var(--data);
   outline-offset: 4px;
   border-radius: var(--radius);
 }
 
-/* Wide screens: the contents stay in view beside the guide. */
+/* Wide screens: the contents stay in view beside the page. */
 @media (min-width: 64rem) {
-  .help-layout {
+  .with-contents {
     display: grid;
     grid-template-columns: 12rem minmax(0, 52rem);
     gap: 2rem;
     align-items: start;
   }
 
-  .help-contents {
+  .contents {
     position: sticky;
     top: 5rem;
   }
 
-  .help-contents ul {
+  .contents ul {
     flex-direction: column;
     gap: 0.15rem;
   }
 
-  .help-contents a {
+  .contents a {
     display: block;
     padding: 0.35rem 0.75rem;
     border-color: transparent;
@@ -4558,7 +4601,11 @@ table.help-intervals td {
     font-size: var(--step-0);
   }
 
-  .help-contents a:hover {
+  .contents .autosave-status {
+    padding: 0 0.75rem;
+  }
+
+  .contents a:hover {
     border-color: transparent;
     background: var(--track);
   }

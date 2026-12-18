@@ -46,7 +46,7 @@ def test_saving_every_setting(client, app):
     assert 'name="show:cses:core" value="1" checked' not in page
     assert 'name="show:cses:advanced" value="1" checked' in page
     # Patterns with a goal are listed before the folded Other patterns, so an advanced target shows.
-    goals = page.split("Pattern goals")[1].split("</fieldset>")[0]
+    goals = page.split('id="pattern-goals"')[1].split("</fieldset>")[0]
     shown = goals.split("<details")[0]
     assert 'name="pref:Tree DP"' in shown and 'name="pref:Tree DP"' not in goals.split("<details")[1]
 

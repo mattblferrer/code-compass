@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_form.html" import error, invalid with context %}
 {% from "_page.html" import page_head %}
-{% from "_setting_help.html" import setting_help with context %}
+{% from "_setting_help.html" import setting_texts, setting_groups with context %}
 {% block title %}Settings - CodeCompass{% endblock %}
 {% macro goal_rows(rows) %}
   {% for p in rows %}
@@ -18,83 +18,64 @@
     </tr>
   {% endfor %}
 {% endmacro %}
+{% macro line(key) %}<small data-setting="{{ key }}">{{ setting_texts[key][0] }}</small>{% endmacro %}
+{# A setting that is on or off: its name and what it does, with the checkbox at the end of the row. #}
+{% macro switch(key, name) %}
+        <label class="setting" id="setting-{{ key }}">
+          <span>{{ name }}{{ line(key) }}</span>
+          <input type="checkbox" name="{{ key }}" value="1" {% if current[key] == '1' %}checked{% endif %}>
+        </label>
+{% endmacro %}
 {% block content %}
-  {% call page_head("Settings", "Choose what CodeCompass recommends, the accounts it syncs, and what it keeps. Press ? anywhere for keyboard shortcuts.") %}
+  {% call page_head("Settings", "What CodeCompass recommends, the accounts it syncs, and what it keeps.") %}
+    <a class="button quiet small" href="{{ url_for('main.help_page', _anchor='settings') }}">Help with settings</a>
+  {% endcall %}
+  <div class="with-contents">
+  <nav class="contents" aria-label="On this page">
+    <ul>
+      {% for group, anchor, _ in setting_groups %}<li><a href="#{{ anchor }}">{{ group }}</a></li>{% endfor %}
+    </ul>
     {# Shown by js/settings_autosave.js, which saves each change as it is made. #}
     <p class="autosave-status" id="autosave-status" role="status" hidden></p>
-    <a class="button quiet" href="{{ url_for('main.help_page', _anchor='settings') }}">Help with settings</a>
-  {% endcall %}
-  <form method="post" class="settings-grid" id="settings-form" novalidate>{{ csrf_field() }}
+  </nav>
+
+  <div class="settings">
+  <form method="post" class="settings" id="settings-form" novalidate>{{ csrf_field() }}
     <div class="panel settings-card" id="recommendations">
       <fieldset>
         <legend>Recommendations</legend>
-        <label id="setting-starting_difficulty">
-          Starting difficulty
+        <label class="setting" id="setting-starting_difficulty">
+          <span>Starting difficulty{{ line("starting_difficulty") }}{{ error("starting_difficulty") }}</span>
           <select name="starting_difficulty" {{ invalid("starting_difficulty") }}>
             {% for level in levels %}
               <option value="{{ level }}" {% if current.starting_difficulty == level %}selected{% endif %}>{{ level|capitalize }}</option>
             {% endfor %}
           </select>
-          <small data-setting="starting_difficulty">{{ setting_help("starting_difficulty") }}</small>
-          {{ error("starting_difficulty") }}
         </label>
-        <label class="choice" id="setting-advanced_on">
-          <input type="checkbox" name="advanced_on" value="1" {% if current.advanced_on == '1' %}checked{% endif %}>
-          <span>
-            Advanced patterns
-            <small data-setting="advanced_on">{{ setting_help("advanced_on") }}</small>
-          </span>
-        </label>
-        <label class="choice" id="setting-quant_on">
-          <input type="checkbox" name="quant_on" value="1" {% if current.quant_on == '1' %}checked{% endif %}>
-          <span>
-            Quant patterns
-            <small data-setting="quant_on">{{ setting_help("quant_on") }}</small>
-          </span>
-        </label>
-        <label class="choice" id="setting-security_on">
-          <input type="checkbox" name="security_on" value="1" {% if current.security_on == '1' %}checked{% endif %}>
-          <span>
-            Security patterns
-            <small data-setting="security_on">{{ setting_help("security_on") }}</small>
-          </span>
-        </label>
-        <label class="choice" id="setting-reviews_on">
-          <input type="checkbox" name="reviews_on" value="1" {% if current.reviews_on == '1' %}checked{% endif %}>
-          <span>
-            Review problems
-            <small data-setting="reviews_on">{{ setting_help("reviews_on") }}</small>
-          </span>
-        </label>
-        <label class="choice" id="setting-very_hard_on">
-          <input type="checkbox" name="very_hard_on" value="1" {% if current.very_hard_on == '1' %}checked{% endif %}>
-          <span>
-            Very hard problems
-            <small data-setting="very_hard_on">{{ setting_help("very_hard_on") }}</small>
-          </span>
-        </label>
-        <label class="choice" id="setting-hide_details">
-          <input type="checkbox" name="hide_details" value="1" {% if current.hide_details == '1' %}checked{% endif %}>
-          <span>
-            Hide details until solved
-            <small data-setting="hide_details">{{ setting_help("hide_details") }}</small>
-          </span>
-        </label>
-        <label id="setting-weekly_goal">
-          Weekly goal
+        {{ switch("advanced_on", "Advanced patterns") }}
+        {{ switch("quant_on", "Quant patterns") }}
+        {{ switch("security_on", "Security patterns") }}
+        {{ switch("very_hard_on", "Very hard problems") }}
+      </fieldset>
+    </div>
+    <div class="panel settings-card" id="practice">
+      <fieldset>
+        <legend>Practice</legend>
+        {{ switch("reviews_on", "Review problems") }}
+        {{ switch("hide_details", "Hide details until solved") }}
+        <label class="setting" id="setting-weekly_goal">
+          <span>Weekly goal{{ line("weekly_goal") }}{{ error("weekly_goal") }}</span>
           <input type="number" name="weekly_goal" min="0" max="{{ limits.max_weekly_goal }}" step="1" inputmode="numeric"
                  value="{{ current.weekly_goal if current.weekly_goal != '0' else '' }}" placeholder="No goal"
                  {{ invalid("weekly_goal") }}>
-          <small data-setting="weekly_goal">{{ setting_help("weekly_goal") }}</small>
-          {{ error("weekly_goal") }}
         </label>
       </fieldset>
     </div>
     <div class="panel settings-card" id="sites">
       <fieldset>
         <legend>Sites</legend>
-        <p class="small" data-setting="sites">{{ setting_help("sites") }}</p>
-        <div class="table-wrap">
+        <p>{{ line("sites") }}</p>
+        <div class="table-wrap plain">
           <table class="sites">
             <thead><tr><th scope="col">Site</th>{% for kind in kinds %}<th scope="col">{{ kind|capitalize }} problems</th>{% endfor %}</tr></thead>
             <tbody>
@@ -106,7 +87,6 @@
                       <label>
                         <input type="checkbox" name="show:{{ site }}:{{ kind }}" value="1" {% if (site, kind) not in current.hidden %}checked{% endif %}>
                         <span class="visually-hidden">Show {{ label }} {{ kind }} problems</span>
-                        Shown
                       </label>
                     </td>
                   {% endfor %}
@@ -117,10 +97,10 @@
         </div>
       </fieldset>
     </div>
-    <div class="panel settings-card wide" id="pattern-goals">
+    <div class="panel settings-card" id="pattern-goals">
       <fieldset>
         <legend>Pattern goals</legend>
-        <p class="small" data-setting="pattern_goals">{{ setting_help("pattern_goals") }}</p>
+        <p>{{ line("pattern_goals") }}</p>
         {{ error("preferences") }}
         {# The patterns with a goal come first; the rest wait under Other patterns. #}
         {% set with_goal = patterns|selectattr('name', 'in', current.preferences)|list %}
@@ -156,10 +136,10 @@
   </form>
 
   {# R-33: only a public username per site. No password or cookie is ever asked for (R-03). #}
-  <form method="post" action="{{ url_for('main.link_accounts') }}" class="panel settings-card accounts" id="accounts" novalidate>{{ csrf_field() }}
+  <form method="post" action="{{ url_for('main.link_accounts') }}" class="panel settings-card" id="accounts" novalidate>{{ csrf_field() }}
     <fieldset>
       <legend>Linked accounts</legend>
-      <p class="small" data-setting="accounts">{{ setting_help("accounts") }}</p>
+      <p>{{ line("accounts") }}</p>
       <div class="account-fields">
       {% for site, label in sync_sites %}
         {% set described = (['leetcode-notice'] if site == 'leetcode' else []) + (['username-' ~ site ~ '-error'] if account_errors.get(site) else []) %}
@@ -177,25 +157,29 @@
     <button type="submit">Save linked accounts</button>
   </form>
 
-  {# R-39: asks first, in a dialog (or on its own page without JavaScript), and can be undone. #}
   {# R-46: one file with everything, and restoring from it with Undo. #}
-  <section class="panel settings-card backup-panel" id="backup" aria-labelledby="backup-heading">
+  <section class="panel settings-card" id="backup" aria-labelledby="backup-heading">
     <h2 id="backup-heading">Backup</h2>
-    <p class="small" data-setting="backup">{{ setting_help("backup") }}</p>
+    <p>{{ line("backup") }}</p>
     <div class="backup-actions">
-      <a class="button" href="{{ url_for('main.download_backup') }}">Download a backup</a>
+      <a class="button quiet" href="{{ url_for('main.download_backup') }}">Download a backup</a>
       <a class="button quiet" href="{{ url_for('main.restore_backup') }}" data-dialog="restore-dialog">Restore from a backup…</a>
     </div>
   </section>
+
+  {# R-39: asks first, in a dialog (or on its own page without JavaScript), and can be undone. #}
+  <section class="panel settings-card" id="delete-all" aria-labelledby="delete-all-heading">
+    <h2 id="delete-all-heading">Delete all data</h2>
+    <p>{{ line("erase") }}</p>
+    <a class="button quiet danger" href="{{ url_for('main.erase_data') }}" data-dialog="erase-dialog">Delete all data…</a>
+  </section>
+  </div>
+  </div>
+
   <dialog id="restore-dialog" class="confirm-dialog" aria-labelledby="restore-heading">
     {% with in_dialog = true %}{% include "_restore_confirm.html" %}{% endwith %}
   </dialog>
 
-  <section class="panel settings-card danger-panel" id="delete-all" aria-labelledby="delete-all-heading">
-    <h2 id="delete-all-heading">Delete all data</h2>
-    <p class="small" data-setting="erase">{{ setting_help("erase") }}</p>
-    <a class="button danger" href="{{ url_for('main.erase_data') }}" data-dialog="erase-dialog">Delete all data…</a>
-  </section>
   <dialog id="erase-dialog" class="confirm-dialog" aria-labelledby="erase-heading">
     {% with in_dialog = true %}{% include "_erase_confirm.html" %}{% endwith %}
   </dialog>

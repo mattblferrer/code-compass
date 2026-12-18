@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_page.html" import page_head %}
 {% from "_shortcuts.html" import shortcut_list %}
-{% from "_setting_help.html" import setting_help, setting_groups with context %}
+{% from "_setting_help.html" import setting_texts, setting_groups with context %}
 {% from "_guides.html" import guide_list %}
 {% block title %}Help - CodeCompass{% endblock %}
 {#- The help guide (R-58). Each setting's text and the shortcut list are shared with the
@@ -11,8 +11,8 @@
 {% block content %}
   {{ page_head("Help", "How CodeCompass works, what each setting does, and the keyboard shortcuts.") }}
 
-  <div class="help-layout">
-  <nav class="help-contents" aria-label="On this page">
+  <div class="with-contents">
+  <nav class="contents" aria-label="On this page">
     <ul>
       {% for anchor, label in topics %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}
     </ul>
@@ -137,7 +137,7 @@
             {% for key, name in entries %}
               <div id="help-{{ key }}">
                 <dt><a href="{{ url_for('main.settings', _anchor='setting-' ~ key) }}">{{ name }}</a></dt>
-                <dd data-setting="{{ key }}">{{ setting_help(key) }}</dd>
+                <dd data-setting="{{ key }}">{{ setting_texts[key]|join(" ") }}</dd>
               </div>
             {% endfor %}
           </dl>
@@ -146,7 +146,7 @@
           {% set key = entries[0][0] %}
           <div class="help-group" id="help-{{ key }}">
             <h3><a href="{{ url_for('main.settings', _anchor=anchor) }}">{{ group }}</a></h3>
-            <p class="help-note" data-setting="{{ key }}">{{ setting_help(key) }}</p>
+            <p class="help-note" data-setting="{{ key }}">{{ setting_texts[key]|join(" ") }}</p>
           </div>
         {% endif %}
       {% endfor %}

@@ -1,43 +1,43 @@
-{# Each setting's short help, in one place (R-58): the settings page shows it under the
-   setting, and the help page in its guide to settings, so the two never disagree. Numbers
+{# Each setting's help, in one place (R-58): (what it does in a line, the rest). The settings
+   page shows the line, and the help page shows both, so the two never disagree. Numbers
    from the rules come from core/constants.py, through `limits`. Import "with context". #}
-{% macro setting_help(key) -%}
-  {%- if key == "starting_difficulty" -%}
-    Used until you have logged attempts; after that, your level follows your recent results.
-  {%- elif key == "advanced_on" -%}
-    Recommend problems from all advanced patterns, such as segment trees and flows. When off, an advanced pattern is still used if you mark it as a target, and your attempts on any pattern always count.
-  {%- elif key == "quant_on" -%}
-    Recommend probability, statistics, and brainteaser questions for quant interviews, in a list and at a level of their own. When off, a quant pattern is still used if you mark it as a target, and your attempts on any pattern always count.
-  {%- elif key == "security_on" -%}
-    Recommend capture-the-flag (CTF) challenges for security interviews, such as cryptography, web, and binary exploitation, in a list and at a level of their own. When off, a security pattern is still used if you mark it as a target, and your attempts on any pattern always count.
-  {%- elif key == "reviews_on" -%}
-    Bring back problems you have attempted, at growing intervals, before new ones. When off, every recommendation is a new problem and nothing is shown as due; review dates are still kept, so turning this on again picks up where they are.
-  {%- elif key == "very_hard_on" -%}
-    Include very hard problems in recommendations. When off, they are left out, target patterns included, except as the review sibling of a very hard problem. Logging and scores are unaffected.
-  {%- elif key == "hide_details" -%}
-    Hide the patterns, data structures, difficulty, and review links of problems you have not solved yet, so recommendations do not give away how to solve them. Each problem can show its details, but your next attempt on it then counts as solved with hints.
-  {%- elif key == "weekly_goal" -%}
-    Problems solved a week, Monday to Sunday, in any way: alone, with hints, or after the solution. The dashboard shows the week's progress, and History marks weeks that reached it. Leave blank for no goal.
-  {%- elif key == "sites" -%}
-    Choose which sites recommendations may use, separately for core and advanced problems. A problem with any advanced pattern counts as advanced. Hidden sites still keep their due reviews, scores, and logging.
-  {%- elif key == "pattern_goals" -%}
-    A target pattern gets up to {{ limits.target_slots }} recommendation slots after due reviews. A mastered pattern is offered new problems only when no other pattern has any. Neither changes a score, and due reviews are unaffected.
-  {%- elif key == "accounts" -%}
-    Link a public username to sync your submissions and contest ratings. CodeCompass contacts a site only when you press Sync now on the <a href="{{ url_for('main.sync_page') }}">sync page</a>. Leave a field blank to unlink that site.
-  {%- elif key == "backup" -%}
-    Download everything (attempts, interviews, custom problems, notes, settings, goals, and synced data) as one file, and restore it on this or another computer. Restoring replaces what is here, and can be undone.
-  {%- elif key == "erase" -%}
-    Start over by deleting your attempts, interviews, custom problems, settings, and synced data. The built-in problem list stays. You are asked first, and can undo it until you save something new.
-  {%- endif -%}
-{%- endmacro %}
+{% set still_used = "When off, %s pattern is still used if you mark it as a target, and your attempts on any pattern always count." %}
+{% set setting_texts = {
+  "starting_difficulty": ("Used until you have logged attempts.", "After that, your level follows your recent results."),
+  "advanced_on": ("Recommend problems from advanced patterns, such as segment trees and flows.",
+    still_used|format("an advanced")),
+  "quant_on": ("Recommend probability, statistics, and brainteaser questions for quant interviews.",
+    "They come in a list and at a level of their own. " ~ still_used|format("a quant")),
+  "security_on": ("Recommend capture-the-flag (CTF) challenges for security interviews.",
+    "They cover topics such as cryptography, web, and binary exploitation, in a list and at a level of their own. " ~ still_used|format("a security")),
+  "very_hard_on": ("Include them in recommendations.",
+    "When off, they are left out, target patterns included, except as the review sibling of a very hard problem. Logging and scores are unaffected."),
+  "reviews_on": ("Bring back problems you have attempted, at growing intervals.",
+    "Due reviews come before new problems. When off, every recommendation is a new problem and nothing is shown as due; review dates are still kept, so turning this on again picks up where they are."),
+  "hide_details": ("Hide the patterns and difficulty of problems you have not solved yet.",
+    "Their data structures and review links are hidden too, so recommendations do not give away how to solve them. Each problem can show its details, but your next attempt on it then counts as solved with hints."),
+  "weekly_goal": ("Problems to solve a week, Monday to Sunday. Leave blank for no goal.",
+    "Solving in any way counts: alone, with hints, or after the solution. The dashboard shows the week's progress, and History marks weeks that reached it."),
+  "sites": ("The sites recommendations may use.",
+    "Core and advanced problems are chosen separately, and a problem with any advanced pattern counts as advanced. Hidden sites still keep their due reviews, scores, and logging."),
+  "pattern_goals": ("Up to " ~ limits.target_slots ~ " recommendation slots go to target patterns. Mastered patterns wait until the others run out.",
+    "Target problems come after due reviews, and a mastered pattern is offered new problems only when no other pattern has any. Neither goal changes a score, and due reviews are unaffected."),
+  "accounts": ("Public usernames, read only when you press Sync now. Leave one blank to unlink it.",
+    'The <a href="%s">sync page</a> brings in your submissions and contest ratings.'|safe|format(url_for("main.sync_page"))),
+  "backup": ("Everything here as one file, to restore on this or another computer.",
+    "The file holds your attempts, interviews, custom problems, notes, settings, goals, and synced data. Restoring replaces what is here, and can be undone."),
+  "erase": ("Delete your attempts, interviews, custom problems, settings, and synced data.",
+    "The built-in problem list stays. You are asked first, and can undo it until you save something new."),
+} %}
 
 {# The settings the help page explains, grouped as on the settings page: (group, anchor on
    the settings page, [(key, name)]). A group with one entry is a setting of its own. #}
 {% set setting_groups = [
   ("Recommendations", "recommendations", [
-    ("starting_difficulty", "Starting difficulty"), ("advanced_on", "Advanced patterns"),
-    ("quant_on", "Quant patterns"), ("security_on", "Security patterns"), ("reviews_on", "Review problems"), ("very_hard_on", "Very hard problems"), ("hide_details", "Hide details until solved"),
-    ("weekly_goal", "Weekly goal")]),
+    ("starting_difficulty", "Starting difficulty"), ("advanced_on", "Advanced patterns"), ("quant_on", "Quant patterns"),
+    ("security_on", "Security patterns"), ("very_hard_on", "Very hard problems")]),
+  ("Practice", "practice", [
+    ("reviews_on", "Review problems"), ("hide_details", "Hide details until solved"), ("weekly_goal", "Weekly goal")]),
   ("Sites", "sites", [("sites", "Sites")]),
   ("Pattern goals", "pattern-goals", [("pattern_goals", "Pattern goals")]),
   ("Linked accounts", "accounts", [("accounts", "Linked accounts")]),
