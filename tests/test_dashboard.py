@@ -11,6 +11,7 @@ from codecompass.db import get_db
 PARENS = "Valid Parentheses (Test list)"
 TEMPS = "Daily Temperatures (Test list)"
 TWO_SUM = "Two Sum (Test list)"
+PATTERNS = 'id="patterns-heading"'  # What comes before it on the dashboard is about what to practice.
 
 
 def ago(days):
@@ -44,7 +45,7 @@ def query(app, sql, *args):
 def test_new_user_dashboard(client):
     html = page(client)
     assert "reviews are due" not in html and "review is due" not in html
-    assert html.count('class="tile unstarted"') == 28  # Every core pattern, and no advanced ones.
+    assert html.count('<li class="unstarted">') == 28  # Every core pattern, and no advanced ones.
     assert "FFT and NTT" not in html
     assert "New pattern for you" in html and "Show beginner hint" in html
 
@@ -82,7 +83,7 @@ def test_sibling_attempt_completes_the_review(client, app):
                             "review_of_problem_id": pid(app, "Valid Parentheses")}
     html = page(client)
     assert "review is due" not in html
-    assert "<dt>Review streak</dt><dd>1 day</dd>" in html
+    assert "Review streak: 1 day<" in html
     original = page(client, f"/problems/{pid(app, 'Valid Parentheses')}")
     review = original.split('id="review-heading"')[1]
     assert "<dt>Next review</dt>" in review and f'datetime="{(date.today() + timedelta(days=28)).isoformat()}"' in review
@@ -105,7 +106,7 @@ def test_not_now_hides_a_new_problem(client, app):
     two_sum = pid(app, "Two Sum")
     assert "Two Sum" in page(client)
     client.post(f"/problems/{two_sum}/not-now")
-    assert "Two Sum" not in page(client).split("<h2>Patterns</h2>")[0]
+    assert "Two Sum" not in page(client).split(PATTERNS)[0]
     assert query(app, "SELECT problem_id FROM not_now") == [{"problem_id": two_sum}]
 
 
@@ -211,7 +212,7 @@ def test_an_old_review_waits_while_a_recent_one_is_due(client, app):
     html = page(client)
     assert "1 review is due" in html
     assert "Review of Valid Parentheses" in html
-    assert "Two Sum" not in html.split("<h2>Patterns</h2>")[0]
+    assert "Two Sum" not in html.split(PATTERNS)[0]
     # No sibling is chosen for the review that waits.
     assert query(app, "SELECT due_problem_id FROM sibling_suggestions") == [{"due_problem_id": pid(app, "Valid Parentheses")}]
     body = client.get("/reviews.ics").get_data(as_text=True)
@@ -222,7 +223,7 @@ def test_an_old_review_is_served_when_nothing_recent_is_due(client, app):
     log(client, TWO_SUM, 200)
     html = page(client)
     assert "1 review is due" in html
-    assert "Due for another try" in html and "Two Sum" in html.split("<h2>Patterns</h2>")[0]
+    assert "Due for another try" in html and "Two Sum" in html.split(PATTERNS)[0]
     assert "SUMMARY:Review: Two Sum" in client.get("/reviews.ics").get_data(as_text=True)
 
 
@@ -255,7 +256,7 @@ def test_with_reviews_off_only_new_problems_are_recommended(client, app):
     html = page(client)
     assert "review is due" not in html and "Review of" not in html and "Due for another try" not in html
     assert "Review streak" not in html and "Review missed" not in html
-    assert 'class="tag review"' not in html.split("<h2>Patterns</h2>")[0]
+    assert 'class="due"' not in html and 'class="due-count"' not in html
     assert "BEGIN:VEVENT" not in client.get("/reviews.ics").get_data(as_text=True)
     assert "<dt>Next review</dt>" not in page(client, f"/problems/{pid(app, 'Valid Parentheses')}")
     assert query(app, "SELECT * FROM sibling_suggestions") == []
@@ -298,8 +299,52 @@ def test_pattern_map_groups_by_family(client):
     assert "FFT and NTT" not in html
 
 
-def test_difficulty_pills_are_colored(client):
-    assert 'class="mark level-easy"' in page(client)
+def test_each_recommendation_shows_its_level(client):
+    assert '<span class="level level-easy">Easy</span>' in page(client)
+
+
+# --- What the dashboard puts first (R-18, R-62) ---
+
+def test_the_dashboard_starts_with_one_problem_and_lists_the_rest(client, app):
+    log(client, PARENS, 30)  # Due, so its sibling Daily Temperatures comes first.
+    html = page(client)
+    start = html.split('id="today"')[1].split("</section>")[0]
+    rest = html.split('id="next-panel"')[1].split("</section>")[0]
+    assert "Daily Temperatures" in start and "Review of Valid Parentheses" in start and "due 16 days ago" not in rest
+    # Its page on the site is the main button; logging comes second.
+    assert '<a class="button big" href="https://example.com/temps" target="_blank" rel="noopener">Open problem</a>' in start
+    assert f'<a class="button big quiet" href="/log?problem={pid(app, "Daily Temperatures")}">Log attempt</a>' in start
+    assert ">Not now</button>" in start
+    # The first problem is not repeated, and every other one can be opened, logged, and set aside.
+    assert "Daily Temperatures" not in rest
+    rows = rest.count('class="title"')
+    assert rows == 2 and "Two Sum" in rest and "Course Schedule" in rest
+    assert rest.count(">Log</a>") == rest.count(">Open problem</a>") == rest.count(">Not now</button>") == rows
+
+
+def test_a_first_problem_without_a_web_page_is_logged(client, app):
+    response = client.post("/problems/new", data={"title": "On paper", "link": "", "difficulty": "easy",
+                                                  "patterns": ["Stack"]})
+    assert response.status_code == 302
+    log(client, "On paper (custom)", 30)  # Due. Its siblings are set aside, so it is the review itself.
+    page(client)
+    for title in ("Valid Parentheses", "Daily Temperatures"):
+        client.post(f"/problems/{pid(app, title)}/not-now", data={"review_of": pid(app, "On paper")})
+        page(client)
+    start = page(client).split('id="today"')[1].split("</section>")[0]
+    assert "On paper" in start and "Open problem" not in start
+    assert f'<a class="button big" href="/log?problem={pid(app, "On paper")}">Log attempt</a>' in start
+
+
+def test_the_weakest_patterns_are_listed_weakest_first(client):
+    assert "Weakest patterns" not in page(client)  # Nothing is scored yet.
+    for title, outcome in ((PARENS, c.SOLVED_ALONE), (TWO_SUM, c.NOT_SOLVED), ("Course Schedule (Codeforces)", c.SOLVED_WITH_HINTS)):
+        for days in (9, 6, 3):
+            log(client, title, days, outcome)
+    html = page(client)
+    weakest = html.split('id="weakest-heading"')[1].split("</section>")[0]
+    assert weakest.index("Arrays and Hashing") < weakest.index("Topological Sort") < weakest.index("Stack")
+    assert "3 of 28 scored" in html
 
 
 def test_score_history_on_pattern_page(client):
@@ -338,7 +383,7 @@ def test_undo_not_now_for_a_new_problem(client, app):
                        follow_redirects=True).get_data(as_text=True)
     assert "Recommendation restored." in html
     assert query(app, "SELECT * FROM not_now") == []
-    assert "Two Sum" in html.split('aria-labelledby="patterns-heading"')[0]
+    assert "Two Sum" in html.split(PATTERNS)[0]
 
 
 def test_undo_restores_the_same_sibling(client, app):
@@ -442,10 +487,12 @@ def test_the_title_check_answers_as_saving_would(client):
 
 def test_practice_next_shows_where_each_problem_is_from(client, app):
     """The test catalog links to example.com, so each problem's site shows as that address."""
-    dashboard = page(client).split('id="next-panel"')[1]
-    assert dashboard.count('<span class="source">example.com</span>') == len(dashboard.split('class="title"')) - 1
+    html = page(client)
+    start, rest = html.split('id="today"')[1].split("</section>")[0], html.split('id="next-panel"')[1]
+    assert "<span>example.com</span>" in start
+    assert rest.count("<span>example.com</span>") == rest.count('class="title"') > 0
     log_page = page(client, "/log").split('id="practice-heading"')[1]
-    assert '<span class="source">example.com</span>' in log_page
+    assert "<span>example.com</span>" in log_page
     card = page(client, f"/problems/{pid(app, 'Two Sum')}/context")
     assert '<span class="source">example.com</span>' in card
 
@@ -554,7 +601,7 @@ def test_not_now_lasts_seven_days(client, app, monkeypatch):
 
     two_sum = pid(app, "Two Sum")
     client.post(f"/problems/{two_sum}/not-now")
-    shown = lambda: "Two Sum" in page(client).split("<h2>Patterns</h2>")[0]
+    shown = lambda: "Two Sum" in page(client).split(PATTERNS)[0]
     assert not shown()
     for days, expected in ((6, False), (7, True)):
         later = (date.today() + timedelta(days=days)).isoformat()

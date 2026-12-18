@@ -24,22 +24,6 @@
     <p class="landing-go"><a class="button" href="{{ url_for('main.dashboard') }}">Continue to your dashboard</a></p>
   {% endif %}
 {% endmacro %}
-{% macro tile(name, score=none, change=0, attempts=0) %}
-  {% if score is not none %}
-    <li class="tile scored" style="--fill: {{ (score * 0.45)|round(1) }}%"><a>
-      <span class="tile-name">{{ name }}</span>
-      <span class="tile-value"><strong>{{ score }}</strong>{% if change %}<span class="change {{ 'up' if change > 0 else 'down' }}">{{ "%+d"|format(change)|replace("-", "−") }}</span>{% endif %}</span>
-  {% elif attempts %}
-    <li class="tile started"><a>
-      <span class="tile-name">{{ name }}</span>
-      <span class="tile-value">{{ attempts }} of 3 attempts</span>
-  {% else %}
-    <li class="tile unstarted"><a>
-      <span class="tile-name">{{ name }}</span>
-      <span class="tile-value">Not started</span>
-  {% endif %}
-  </a></li>
-{% endmacro %}
 {% block content %}
   <div class="landing">
     <section class="landing-hero" aria-labelledby="signin-heading">
@@ -61,18 +45,14 @@
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
-          <div class="bands">
-            <span class="band-weak" style="--share: 16.7%"></span>
-            <span class="band-developing" style="--share: 16.7%"></span>
-            <span class="band-strong" style="--share: 33.3%"></span>
-          </div>
-          <ul class="tiles">
-            {{ tile("Two Pointers", 84, 6) }}
-            {{ tile("Binary Search", 71, 3) }}
-            {{ tile("Stack", 55) }}
-            {{ tile("Sliding Window", 38, -5) }}
-            {{ tile("Graph Traversal", attempts=2) }}
-            {{ tile("Trie") }}
+          <ol class="weakest">
+            {% for name, score in (("Sliding Window", 38), ("Stack", 55), ("Binary Search", 71), ("Two Pointers", 84)) %}
+              <li><a>{{ name }}</a><span class="score-bar"><i style="width: {{ score }}%"></i></span><strong>{{ score }}</strong></li>
+            {% endfor %}
+          </ol>
+          <ul class="scores">
+            <li><a>Graph Traversal</a><span class="no-score">2 of 3 attempts</span></li>
+            <li class="unstarted"><a>Trie</a><span class="no-score">Not started</span></li>
           </ul>
         </div>
       </li>
@@ -84,15 +64,10 @@
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
-          <div class="today due">
-            <div class="today-text">
-              <p class="preview-heading">2 reviews are due</p>
-              <p class="start">Start with <a>Koko Eating Bananas</a>. Review of Search In Rotated Sorted Array, due today.</p>
-              <dl class="stats facts">
-                <div><dt>Review streak</dt><dd>6 days</dd></div>
-                <div><dt>This week</dt><dd>4 of 7 solved</dd></div>
-              </dl>
-            </div>
+          <div class="start-here">
+            <p class="start-status"><span class="due-count">2 reviews are due</span><span>Review streak: 6 days</span></p>
+            <p class="preview-heading">Koko Eating Bananas</p>
+            <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Review of Search In Rotated Sorted Array</span> <span class="due">due today</span></p>
           </div>
         </div>
       </li>
@@ -104,22 +79,13 @@
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
-          <ol class="next">
-            <li><div>
-              <a class="title">Longest Substring Without Repeating Characters</a>
-              <span class="source">LeetCode</span><span class="mark level-medium">Medium</span>
-              <p class="reason">Sliding Window: score 38, last practiced 12 days ago</p>
-            </div></li>
-            <li><div>
-              <a class="title">Number of Islands</a>
-              <span class="source">LeetCode</span><span class="mark level-medium">Medium</span>
-              <p class="reason">Graph Traversal: not enough data yet</p>
-            </div></li>
-            <li><div>
-              <a class="title">Course Schedule</a>
-              <span class="source">CSES</span><span class="mark level-easy">Easy</span>
-              <p class="reason">Target pattern: Topological Sort</p>
-            </div></li>
+          <ol class="rows">
+            <li><a class="title">Longest Substring Without Repeating Characters</a>
+              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Sliding Window: score 38, last practiced 12 days ago</span></p></li>
+            <li><a class="title">Number of Islands</a>
+              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Graph Traversal: not enough data yet</span></p></li>
+            <li><a class="title">Course Schedule</a>
+              <p class="facts"><span>CSES</span> <span class="level level-easy">Easy</span> <span>Target pattern: Topological Sort</span></p></li>
           </ol>
         </div>
       </li>

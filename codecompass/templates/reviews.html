@@ -18,7 +18,7 @@
       <h2 id="due-heading">Due now <small>{{ queue.due|length }}</small></h2>
       {% if queue.due %}
         {% if queue.due|rejectattr('sibling')|rejectattr('none_left')|list %}
-          <p class="small-print">Try instead names a similar problem to review in place of the original. A dash means one is picked when the review reaches Practice next.</p>
+          <p class="small-print">Try instead names a similar problem to review in place of the original. A dash means one is picked when the review reaches the dashboard.</p>
         {% endif %}
         <div class="table-wrap plain">
           <table class="queue">
@@ -41,7 +41,7 @@
                     {% elif r.none_left %}
                       <span class="context-muted">No other sibling left; review it itself</span>
                     {% else %}
-                      <span class="context-muted" title="Picked when this review reaches Practice next">–</span>
+                      <span class="context-muted" title="Picked when this review reaches the dashboard">–</span>
                     {% endif %}
                   </td>
                   <td class="queue-actions">

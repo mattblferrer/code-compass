@@ -154,7 +154,6 @@
                   {% if a.review %}<span class="tag review-tag">Review</span>{% endif %}
                 </td>
                 <td class="source-cell">{{ a.site }}</td>
-                {# The same colored pill as Practice next on the dashboard. #}
                 <td class="level-cell"><span class="mark level-{{ a['difficulty']|replace(' ', '-') }}">{{ a['difficulty']|capitalize }}</span></td>
                 <td class="outcome-cell"><span class="o-mark o-{{ a['outcome'] }}" aria-hidden="true"></span>{{ a['outcome']|outcome }}</td>
                 <td class="time-cell">{{ a['time_seconds']|clock }}</td>

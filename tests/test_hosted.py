@@ -1034,9 +1034,9 @@ def test_data_moves_from_local_mode_to_an_account_and_back(hosted, monkeypatch, 
     conn = _as(hosted, user_id(hosted, "ada"))
     assert records(conn) == original
     conn.close()
-    # Scores and due dates match: the dashboard's pattern tiles and review count are the same.
-    tiles = lambda html: re.findall(r'class="tile[^"]*".*?</li>', html, re.S)  # noqa: E731
-    assert tiles(client.get("/").get_data(as_text=True)) == tiles(local_dashboard)
+    # Scores and due dates match: the dashboard's scores and review count are the same.
+    shown = lambda html: re.findall(r'<ul class="scores">.*?</ul>|reviews? (?:is|are) due', html, re.S)  # noqa: E731
+    assert len(shown(local_dashboard)) > 1 and shown(client.get("/").get_data(as_text=True)) == shown(local_dashboard)
     assert "Acme" in client.get("/interviews").get_data(as_text=True)
 
     back = local_create_app({"TESTING": True, "DATABASE": str(tmp_path / "back.sqlite"), "CATALOG_PATH": catalog_path,

@@ -58,9 +58,10 @@ def save(client, **settings):
 
 
 def panels(client):
-    """The dashboard's coding list and quant list (None when the quant list is not shown)."""
+    """The dashboard's coding list, with the problem it starts with, and its quant list (None
+    when the quant list is not shown)."""
     html = client.get("/").get_data(as_text=True)
-    coding = html.split('id="next-panel"', 1)[1].split("</section>", 1)[0]
+    coding = "".join(html.split(f'id="{part}"', 1)[1].split("</section>", 1)[0] for part in ("today", "next-panel"))
     quant = html.split('id="quant-panel"', 1)[1].split("</section>", 1)[0] if 'id="quant-panel"' in html else None
     return html, coding, quant
 
@@ -79,7 +80,7 @@ def test_turning_quant_on_gives_it_a_list_of_its_own(client):
     assert any(title in quant for title in QUANT_TITLES)
     assert not any(title in quant for title in ("Two Sum", "Valid Parentheses", "Daily Temperatures"))
     assert not any(title in coding for title in QUANT_TITLES)
-    assert "Counting and Symmetry" in html and "quant</span>" not in html.split('id="quant-panel"')[0]
+    assert "Counting and Symmetry" in html and "(quant)</h3>" in html
 
 
 def test_the_quant_level_comes_only_from_quant_attempts(client):
@@ -105,7 +106,7 @@ def test_a_quant_target_shows_the_list_with_the_switch_off(client):
 def test_a_due_quant_review_goes_in_the_quant_list(client):
     log(client, "Pirate Loot (OpenQuant)", 30)
     _, coding, quant = panels(client)
-    assert quant is not None and "Pirate Loot" in quant and "Review" in quant
+    assert quant is not None and "Pirate Loot" in quant and "Due for another try" in quant
     assert "Pirate Loot" not in coding
 
 

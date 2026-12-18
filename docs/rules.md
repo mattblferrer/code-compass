@@ -581,7 +581,7 @@ Interviews never change a score. Because only today's patterns supply new proble
 
 ## Interview prep plan (R-44)
 
-The plan names patterns for each day, not problems, so it does not go stale. Once the interview is within the focus window (14 days), Practice next picks new problems from today's patterns in the plan (R-15), so the plan and the list agree. All values are provisional, in `core/constants.py`.
+The plan names patterns for each day, not problems, so it does not go stale. Once the interview is within the focus window (14 days), the dashboard's list picks new problems from today's patterns in the plan (R-15), so the plan and the list agree. All values are provisional, in `core/constants.py`.
 
 - **Patterns:** the interview's own patterns, or, when it names none, the 4 weakest active patterns (`PLAN_WEAKEST`). Weakest first: patterns showing "not enough data" before scored ones, then by score, ties in pattern-list order, with mastered patterns after all others (R-32).
 - **Coding, quant, and security:** coding, quant (R-62), and security (R-64) patterns each have a plan of their own, so each list keeps the interview's focus: the interview's own patterns of that kind, or, only when it names no pattern at all, the 4 weakest active patterns of that kind. An interview that names patterns of only some kinds gives the other lists no plan. Each day of the plan names the patterns of every kind it has.

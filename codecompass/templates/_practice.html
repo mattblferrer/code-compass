@@ -1,0 +1,66 @@
+{# How a recommended problem looks and what can be done with it, on the dashboard. #}
+{% from "_hint.html" import reveal_form, revealed_hint %}
+{# The parts of the dashboard that change when a problem is set aside or a hint is shown (enhance.js). #}
+{% set SWAP = "#today, #next-panel, #quant-panel, #security-panel, #messages" %}
+{# One quiet line: where the problem is from, its level, why it was picked, and when it was due. #}
+{% macro facts(r) %}
+  {% set p = r['problem'] %}
+  <p class="facts">
+    <span>{{ p['link']|site }}</span>
+    {% if not r['details_hidden'] %}<span class="level level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
+    <span>{{ r['reason'] }}</span>
+    {% if r['due'] %}<span class="due">due {{ r['due']|when|replace("Today", "today") }}</span>{% endif %}
+  </p>
+{% endmacro %}
+{% macro not_now(r) %}
+  {% if r['kind'] == 'new' or r['is_sibling'] %}
+    <form method="post" action="{{ url_for('main.not_now', problem_id=r['problem']['id']) }}" class="inline" data-swap="{{ SWAP }}">{{ csrf_field() }}
+      {% if r['is_sibling'] %}<input type="hidden" name="review_of" value="{{ r['original']['id'] }}">{% endif %}
+      <button type="submit" class="text">Not now</button>
+    </form>
+  {% endif %}
+{% endmacro %}
+{% macro show_hint(r) %}
+  {% if not r['hint'] %}{{ reveal_form(r['problem'], r['hint_eligible'], url_for('main.dashboard'), SWAP, r['details_hidden']) }}{% endif %}
+{% endmacro %}
+{# The buttons under the problem to start with. Opening it comes first; one with no page to open is logged. #}
+{% macro start_actions(r) %}
+  {% set p = r['problem'] %}
+  {% set link = p['link']|web_link %}
+  <div class="start-actions">
+    {% if link %}<a class="button big" href="{{ link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
+    <a class="button big{{ ' quiet' if link }}" href="{{ url_for('main.log_attempt', problem=p['id']) }}">Log attempt</a>
+    {{ not_now(r) }}
+    {{ show_hint(r) }}
+  </div>
+  {% if r['hint'] %}{{ revealed_hint(p, r['hint']) }}{% endif %}
+{% endmacro %}
+{# The problems after the first: each one a title, its facts, and Log; the rest waits in a menu. #}
+{% macro practice_rows(items) %}
+  <ol class="rows">
+    {% for r in items %}
+      {% set p = r['problem'] %}
+      {% set link = p['link']|web_link %}
+      <li>
+        <div>
+          <a class="title" href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
+          {{ facts(r) }}
+        </div>
+        <a class="button small quiet" href="{{ url_for('main.log_attempt', problem=p['id']) }}" aria-label="Log an attempt on {{ p['title'] }}">Log</a>
+        {% if link or r['kind'] == 'new' or r['is_sibling'] or (not r['hint'] and (r['hint_eligible'] or r['details_hidden'])) %}
+          <details class="row-menu dismissable">
+            <summary aria-label="More for {{ p['title'] }}">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>
+            </summary>
+            <div class="menu">
+              {% if link %}<a href="{{ link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
+              {{ not_now(r) }}
+              {{ show_hint(r) }}
+            </div>
+          </details>
+        {% endif %}
+        {% if r['hint'] %}{{ revealed_hint(p, r['hint']) }}{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}

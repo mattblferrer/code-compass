@@ -1,123 +1,48 @@
 {% extends "base.html" %}
-{% from "_hint.html" import hint_block %}
+{% from "_practice.html" import facts, practice_rows, start_actions %}
 {% block title %}Dashboard - CodeCompass{% endblock %}
 {% set day_labels = {"review": "Review done", "practice": "Practice only", "missed": "Review missed", "quiet": "No practice"} %}
-{% macro change_label(change) %}
-  {% if change is not none and change != 0 %}
-    <span class="change {{ 'up' if change > 0 else 'down' }}" title="Change since 14 days ago">{{ "%+d"|format(change)|replace("-", "−") }}</span>
-  {% endif %}
-{% endmacro %}
-{% macro tile(p) %}
+{% macro score_row(p) %}
   {% set s = p['score'] %}
-  {% if s is not none %}
-    <li class="tile scored" style="--fill: {{ (s * 0.45)|round(1) }}%">
-  {% elif p['attempts'] %}
-    <li class="tile started">
-  {% else %}
-    <li class="tile unstarted">
-  {% endif %}
-    <a href="{{ url_for('main.pattern', name=p['name']) }}">
-      <span class="tile-name">{{ p['name'] }}</span>
-      <span class="tile-value">
-        {% if s is not none %}
-          <strong>{{ "%.0f"|format(s) }}</strong>{{ change_label(p['change']) }}
-        {% elif p['attempts'] %}
-          {{ p['attempts'] }} of 3 attempts
-        {% else %}
-          Not started
-        {% endif %}
-        {% if p['target'] or p['mastered'] or p['category'] != 'core' %}
-          <span class="tile-tags">
-            {% if p['target'] %}target{% endif %}
-            {% if p['mastered'] %}marked mastered{% endif %}
-            {% if p['category'] != 'core' %}{{ p['category'] }}{% endif %}
-          </span>
-        {% endif %}
+  <li class="{{ 'unstarted' if not p['attempts'] else ('started' if s is none else ('scored weak' if s < low_score else 'scored')) }}">
+    <a href="{{ url_for('main.pattern', name=p['name']) }}">{{ p['name'] }}</a>
+    {% if p['target'] or p['mastered'] or p['category'] == 'advanced' %}
+      <span class="score-tags">
+        {%- if p['target'] %}target {% endif %}
+        {%- if p['mastered'] %}marked mastered {% endif %}
+        {%- if p['category'] == 'advanced' %}advanced{% endif -%}
       </span>
-    </a>
+    {% endif %}
+    {% if s is not none %}<strong>{{ "%.0f"|format(s) }}</strong>
+    {% elif p['attempts'] %}<span class="no-score">{{ p['attempts'] }} of {{ min_attempts }} attempts</span>
+    {% else %}<span class="no-score">Not started</span>{% endif %}
   </li>
-{% endmacro %}
-{% macro next_list(items) %}
-    <ol class="next">
-      {% for r in items %}
-        {% set p = r['problem'] %}
-        <li>
-          <div>
-            <a class="title" href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
-            <span class="source">{{ p['link']|site }}</span>
-            {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
-            {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
-            <p class="reason">{{ r['reason'] }}{% if r['due'] %}<span class="due-inline"> · due {{ r['due']|when }}</span>{% endif %}</p>
-            <div class="actions">
-              <a class="button small" href="{{ url_for('main.log_attempt', problem=p['id']) }}">Log attempt</a>
-              {% if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' %}
-                {% if p['link']|web_link %}<a class="button small quiet" href="{{ p['link']|web_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
-              {% endif %}
-              {% if r['kind'] == 'new' or r['is_sibling'] %}
-                <form method="post" action="{{ url_for('main.not_now', problem_id=p['id']) }}" class="inline" data-swap="#today, #next-panel, #quant-panel, #security-panel, #messages">{{ csrf_field() }}
-                  {% if r['is_sibling'] %}<input type="hidden" name="review_of" value="{{ r['original']['id'] }}">{% endif %}
-                  <button type="submit" class="text">Not now</button>
-                </form>
-              {% endif %}
-              {{ hint_block(p, r['hint_eligible'], r['hint'], url_for('main.dashboard'), "#today, #next-panel, #quant-panel, #security-panel, #messages", r['details_hidden']) }}
-            </div>
-          </div>
-          {% if r['due'] %}
-            <p class="due-date"><small>Due</small> {{ r['due']|when }}</p>
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ol>
 {% endmacro %}
 {% block content %}
   {% set scored = patterns|selectattr('score', 'ne', none)|sort(attribute='score')|list %}
-  {% set started = patterns|selectattr('score', 'none')|selectattr('attempts')|list %}
-  {% set unstarted = patterns|selectattr('score', 'none')|rejectattr('attempts')|list %}
-  {% set strong = scored|selectattr('score', 'ge', 70)|list %}
-  {% set weak = scored|selectattr('score', 'lt', 40)|list %}
-  {% set developing = scored|length - strong|length - weak|length %}
-  {% set total = patterns|length or 1 %}
-  {% set first = recommendations[0] if recommendations else none %}
+  <h1 class="visually-hidden">Dashboard</h1>
 
-  <section id="today" class="today {{ 'due' if due_count }}" aria-labelledby="today-heading" {% if due_count %}role="status"{% endif %}>
-    <div class="today-text">
-      <h1 id="today-heading">
-        {% if due_count %}
-          {{ due_count }} {{ "review is" if due_count == 1 else "reviews are" }} due
-        {% elif first %}
-          Ready for your next problem
-        {% else %}
-          Nothing to practice yet
-        {% endif %}
-      </h1>
-      {% if first %}
-        <p class="start">Start with <a href="{{ url_for('main.problem', problem_id=first['problem']['id']) }}">{{ first['problem']['title'] }}</a>. {{ first['reason'] }}{% if first['due'] %}, due {{ first['due']|when }}{% endif %}.</p>
-      {% else %}
-        <p class="start">Add problems to the catalog or <a href="{{ url_for('main.new_problem') }}">add a custom problem</a> to get recommendations.</p>
-      {% endif %}
-      <dl class="stats facts">
-        {% if reviews_on %}<div><dt>Review streak</dt><dd>{{ streak }} {{ "day" if streak == 1 else "days" }}</dd></div>{% endif %}
-        <div><dt>Current level</dt><dd>{{ level|capitalize }}</dd></div>
-        {% if quant_level %}<div><dt>Quant level</dt><dd>{{ quant_level|capitalize }}</dd></div>{% endif %}
-        {% if security_level %}<div><dt>Security level</dt><dd>{{ security_level|capitalize }}</dd></div>{% endif %}
-        <div><dt>Patterns scored</dt><dd>{{ scored|length }} of {{ patterns|length }}</dd></div>
-        {% if week %}
-          {# R-43: this week's problems solved against the weekly goal. #}
-          <div class="week-goal{{ ' met' if week.met }}"><dt>This week</dt>
-            <dd>{{ week.solved }} of {{ week.goal }} solved{% if week.met %} <span class="goal-mark" aria-label="goal met">✓</span>{% endif %}
-              <progress max="1" value="{{ week.share }}" aria-label="Weekly goal progress"></progress></dd></div>
-        {% endif %}
-      </dl>
-      {% if due_count %}<p class="facts-link"><a href="{{ url_for('main.reviews_calendar') }}">Add review dates to your calendar (.ics)</a></p>{% endif %}
-      {% if sync_pending %}
-        <p class="focus-note"><a href="{{ url_for('main.sync_page') }}">{{ sync_pending }} synced {{ "submission" if sync_pending == 1 else "submissions" }}</a> {{ "waits" if sync_pending == 1 else "wait" }} for an outcome.</p>
-      {% endif %}
-      {% if interview %}
-        <p class="focus-note">Focused on your <a href="{{ url_for('main.interviews') }}">interview</a> with {{ interview['companies']|join(" and ") }} on {{ interview['date']|short_day }}.</p>
-      {% endif %}
-    </div>
+  {# One thing to do: the first problem, with what is due above it and everything else below. #}
+  <section id="today" class="start-here" aria-labelledby="today-heading">
+    {% if not new_user and reviews_on %}
+      <p class="start-status">
+        <span role="status">{% if due_count %}<a class="due-count" href="{{ url_for('main.review_queue') }}">{{ due_count }} {{ "review is" if due_count == 1 else "reviews are" }} due</a>{% endif %}</span>
+        <span>Review streak: {{ streak }} {{ "day" if streak == 1 else "days" }}</span>
+      </p>
+    {% endif %}
     {% if first %}
-      <a class="button big" href="{{ url_for('main.log_attempt', problem=first['problem']['id']) }}">Log attempt</a>
+      <h2 id="today-heading"><span class="visually-hidden">Practice next: </span><a href="{{ url_for('main.problem', problem_id=first['problem']['id']) }}">{{ first['problem']['title'] }}</a></h2>
+      {{ facts(first) }}
+      {{ start_actions(first) }}
+    {% else %}
+      <h2 id="today-heading">Nothing to practice yet</h2>
+      <p class="facts">Problems appear here once the catalog has entries, or after "not now" periods end. You can also <a href="{{ url_for('main.new_problem') }}">add a custom problem</a>.</p>
+    {% endif %}
+    {% if sync_pending %}
+      <p class="start-note"><a href="{{ url_for('main.sync_page') }}">{{ sync_pending }} synced {{ "submission" if sync_pending == 1 else "submissions" }}</a> {{ "waits" if sync_pending == 1 else "wait" }} for an outcome.</p>
+    {% endif %}
+    {% if interview %}
+      <p class="start-note">Focused on your <a href="{{ url_for('main.interviews') }}">interview</a> with {{ interview['companies']|join(" and ") }} on {{ interview['date']|short_day }}.</p>
     {% endif %}
   </section>
 
@@ -152,94 +77,97 @@ flask --app codecompass run</code></pre>
     </section>
   {% endif %}
 
-  <section class="activity" aria-labelledby="activity-heading">
-    <h2 id="activity-heading" class="visually-hidden">Last 8 weeks</h2>
-    <ol class="days">
-      {% for d in activity %}
-        <li class="{{ d['status'] }}" title="{{ d['date'] }}: {{ day_labels[d['status']] }}">
-          <span class="visually-hidden">{{ d['date'] }}: {{ day_labels[d['status']] }}</span>
-        </li>
-      {% endfor %}
-    </ol>
-    <div class="activity-key">
-      <span>{{ activity[0]['date']|short_day }}</span>
-      <ul>
-        {% if reviews_on %}
-          <li class="review">Review done</li>
-          <li class="practice">Practice only</li>
-          <li class="missed">Review missed</li>
-        {% else %}
-          <li class="practice">Practiced</li>
+  <div class="dash-grid">
+    <div class="up-next">
+      <div class="up-next-head">
+        <h2>Up next</h2>
+        {% if lists|length > 1 %}
+          {# Each kind of problem in use has its own list (R-62, R-64), shown one at a time (app.css). #}
+          <div class="segmented" role="radiogroup" aria-label="Which list to show">
+            {% for l in lists %}
+              <label><input type="radio" name="list" value="{{ l['id'] }}" {% if loop.first %}checked{% endif %}><span>{{ l['name'] }}</span></label>
+            {% endfor %}
+          </div>
         {% endif %}
-      </ul>
-      <span>Today</span>
+      </div>
+      {% for l in lists %}
+        <section id="{{ l['id'] }}-panel" aria-label="{{ l['name'] }} problems">
+          {% set rest = l['problems']|rejectattr('problem.id', 'equalto', first['problem']['id'] if first else none)|list %}
+          {% if rest %}
+            {{ practice_rows(rest) }}
+          {% else %}
+            <p class="empty">{{ "Nothing more" if l['problems'] else "Nothing" }} to recommend right now. {{ l['name'] }} problems appear here when their patterns have some left, or after "not now" periods end.</p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+
+    <aside class="dash-side" aria-label="Where you stand">
+      {% if scored %}
+        <section aria-labelledby="weakest-heading">
+          <h2 id="weakest-heading">Weakest patterns</h2>
+          <ol class="weakest">
+            {% for p in scored[:weakest_shown] %}
+              <li><a href="{{ url_for('main.pattern', name=p['name']) }}">{{ p['name'] }}</a>
+                <span class="score-bar" aria-hidden="true"><i style="width: {{ p['score']|round(1) }}%"></i></span>
+                <strong>{{ "%.0f"|format(p['score']) }}</strong></li>
+            {% endfor %}
+          </ol>
+        </section>
+      {% endif %}
+      {% if not new_user %}
+        <section aria-labelledby="activity-heading">
+          <h2 id="activity-heading">Last 8 weeks</h2>
+          <ol class="days">
+            {% for d in activity %}
+              <li class="{{ d['status'] }}" title="{{ d['date'] }}: {{ day_labels[d['status']] }}">
+                <span class="visually-hidden">{{ d['date'] }}: {{ day_labels[d['status']] }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          <ul class="days-key">
+            {% if reviews_on %}
+              <li class="review">Review done</li>
+              <li class="practice">Practice only</li>
+              <li class="missed">Review missed</li>
+            {% else %}
+              <li class="practice">Practiced</li>
+            {% endif %}
+          </ul>
+        </section>
+      {% endif %}
+      <dl class="side-facts">
+        {% if week %}
+          {# R-43: this week's problems solved against the weekly goal. #}
+          <div class="week-goal{{ ' met' if week.met }}"><dt>This week</dt>
+            <dd>{{ week.solved }} of {{ week.goal }} solved{% if week.met %} <span class="goal-mark" aria-label="goal met">✓</span>{% endif %}
+              <progress max="1" value="{{ week.share }}" aria-label="Weekly goal progress"></progress></dd></div>
+        {% endif %}
+        {% for l in lists %}
+          <div><dt>{{ "Current" if l['id'] == "next" else l['name'] }} level</dt><dd>{{ l['level']|capitalize }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% if due_count %}<p class="side-link"><a href="{{ url_for('main.reviews_calendar') }}">Add review dates to your calendar (.ics)</a></p>{% endif %}
+    </aside>
+  </div>
+
+  <section class="all-patterns" aria-labelledby="patterns-heading">
+    <h2 id="patterns-heading">All patterns <small>{{ scored|length }} of {{ patterns|length }} scored</small></h2>
+    {% set families = [] %}
+    {% for p in patterns %}{% if p['family'] not in families %}{% set _ = families.append(p['family']) %}{% endif %}{% endfor %}
+    <div class="families">
+      {% for family in families %}
+        {% set members = patterns|selectattr('family', 'eq', family)|list %}
+        <section aria-label="{{ family }}">
+          <h3>{{ family }}{% if members[0]['category'] in ('quant', 'security') %} ({{ members[0]['category'] }}){% endif %}</h3>
+          <ul class="scores">
+            {% for p in members %}{{ score_row(p) }}{% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
     </div>
   </section>
-
-  <div class="board">
-    <div class="next-column" data-scroll>
-    <section id="next-panel" class="panel lead" aria-labelledby="next-heading">
-      <h2 id="next-heading">Practice next</h2>
-      {% if recommendations %}
-        {{ next_list(recommendations) }}
-      {% else %}
-        <p class="empty">Nothing to recommend yet. Problems appear here once the catalog has entries, or after "not now" periods end.</p>
-      {% endif %}
-    </section>
-    {% if quant_recommendations is not none %}
-      {# R-62: quant problems have their own list and level, shown while quant is in use. #}
-      <section id="quant-panel" class="panel" aria-labelledby="quant-heading">
-        <h2 id="quant-heading">Quant practice <small>level {{ quant_level|capitalize }}</small></h2>
-        {% if quant_recommendations %}
-          {{ next_list(quant_recommendations) }}
-        {% else %}
-          <p class="empty">Nothing to recommend yet. Quant problems appear here once a quant pattern has catalog problems left, or after "not now" periods end.</p>
-        {% endif %}
-      </section>
-    {% endif %}
-    {% if security_recommendations is not none %}
-      {# R-64: security (CTF) problems have their own list and level, shown while security is in use. #}
-      <section id="security-panel" class="panel" aria-labelledby="security-heading">
-        <h2 id="security-heading">Security practice <small>level {{ security_level|capitalize }}</small></h2>
-        {% if security_recommendations %}
-          {{ next_list(security_recommendations) }}
-        {% else %}
-          <p class="empty">Nothing to recommend yet. Security challenges appear here once a security pattern has catalog problems left, or after "not now" periods end.</p>
-        {% endif %}
-      </section>
-    {% endif %}
-    </div>
-
-    <section class="panel" aria-labelledby="patterns-heading" data-scroll>
-      <h2 id="patterns-heading">Patterns <small>darker is stronger; change over 14 days</small></h2>
-      <div class="bands" aria-hidden="true">
-        <span class="band-weak" style="--share: {{ weak|length / total * 100 }}%"></span>
-        <span class="band-developing" style="--share: {{ developing / total * 100 }}%"></span>
-        <span class="band-strong" style="--share: {{ strong|length / total * 100 }}%"></span>
-      </div>
-      <ul class="band-legend">
-        <li style="--swatch: var(--data-low)">Under 40: {{ weak|length }}</li>
-        <li style="--swatch: var(--data-mid)">40 to 69: {{ developing }}</li>
-        <li style="--swatch: var(--data)">70 or more: {{ strong|length }}</li>
-        <li>No score yet: {{ started|length + unstarted|length }}</li>
-      </ul>
-
-      {% set families = [] %}
-      {% for p in patterns %}{% if p['family'] not in families %}{% set _ = families.append(p['family']) %}{% endif %}{% endfor %}
-      <div class="map">
-        {% for family in families %}
-          {% set members = patterns|selectattr('family', 'eq', family)|list %}
-          <section class="family" aria-label="{{ family }}">
-            <h3>{{ family }}</h3>
-            <ul class="tiles">
-              {% for p in members %}{{ tile(p) }}{% endfor %}
-            </ul>
-          </section>
-        {% endfor %}
-      </div>
-    </section>
-  </div>
 {% endblock %}
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sticky_column.js') }}"></script>
+  {% if lists|length > 1 %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
 {% endblock %}

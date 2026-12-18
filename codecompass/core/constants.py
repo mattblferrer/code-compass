@@ -85,6 +85,13 @@ MAX_GUIDES_PER_PATTERN = 6
 # Progress page (R-48): the span risers and fallers are measured over, and how many of each.
 MOVERS_DAYS = 30
 MOVERS_SHOWN = 3
+# The span of the change shown beside each pattern's current score.
+RECENT_DAYS = 14
+
+# Dashboard (R-18): how many of the weakest patterns it picks out, and the score under which
+# one is colored in the list of all patterns. Neither affects scores or recommendations.
+WEAKEST_SHOWN = 3
+LOW_SCORE = 40
 
 # Interview prep plan (R-44), provisional: patterns a day, the weakest patterns used when an
 # interview names none, and the problems-a-day target an interview starts with.

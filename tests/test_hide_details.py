@@ -109,11 +109,11 @@ def test_the_dashboard_has_no_switch_for_it(client):
 # --- What is hidden, and when it shows again ---
 
 def test_recommendations_hide_difficulty_and_patterns_of_unsolved_problems(client):
-    before = page(client).split('id="next-panel"')[1].split("</section>")[0]
-    assert 'class="mark level-easy"' in before
+    before = page(client).split('id="today"')[1].split('id="patterns-heading"')[0]
+    assert 'class="level level-easy"' in before
     hide(client)
-    panel = page(client).split('id="next-panel"')[1].split("</section>")[0]
-    assert 'class="mark level-' not in panel
+    panel = page(client).split('id="today"')[1].split('id="patterns-heading"')[0]
+    assert 'class="level level-' not in panel
     assert "Show patterns and difficulty" in panel
     assert "Show beginner hint" not in panel  # One reveal, not two.
     for name in ("Arrays and Hashing", "Stack", "Monotonic Stack", "Topological Sort"):

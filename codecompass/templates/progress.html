@@ -47,9 +47,9 @@
           {% else %}<p class="context-muted">None fell.</p>{% endif %}
         </section>
         <section class="panel side" aria-labelledby="latest-heading">
-          <h2 id="latest-heading">Scores now</h2>
+          <h2 id="latest-heading">Scores now <small>change over {{ recent_days }} days</small></h2>
           <ul class="movers legend">
-            {% for name, score in latest %}<li data-pattern="{{ name }}"><a href="{{ url_for('main.pattern', name=name) }}">{{ name }}</a><span>{{ '%.0f'|format(score) }}</span></li>{% endfor %}
+            {% for name, score, change in latest %}<li data-pattern="{{ name }}"><a href="{{ url_for('main.pattern', name=name) }}">{{ name }}</a>{% if change %}<span class="delta {{ 'up' if change > 0 else 'down' }}">{{ change|signed }}</span>{% endif %}<span>{{ '%.0f'|format(score) }}</span></li>{% endfor %}
           </ul>
         </section>
       </aside>

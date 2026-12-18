@@ -257,14 +257,13 @@ class Snapshot:
                 "category": p["category"],
                 "family": p["family"],
                 "score": self.scores.get(name, {}).get("score"),
-                "change": self.score_change(name),
                 "attempts": self.counts[name],
                 "target": name in self.targets,
                 "mastered": name in self.mastered,
             })
         return rows
 
-    def score_change(self, name, days=14):
+    def score_change(self, name, days):
         """Change in score since `days` ago, using the same rule, or None if either has no score."""
         if name not in self.scores:
             return None

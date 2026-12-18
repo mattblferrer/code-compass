@@ -2,29 +2,33 @@
    Once revealed, each pattern's guides (R-59) follow its description. When the user hides
    unsolved problems' details (R-61, `hidden`), the same reveal shows them, for any problem. #}
 {% from "_guides.html" import guide_list %}
-{% macro hint_block(problem, eligible, hint, next_url, swap, hidden=False, button_class="text") %}
-  {% if hint %}
-    <details class="hint" open data-hint-id="{{ problem['id'] }}">
-      <summary>Hint</summary>
-      <ul>
-        {% for p in hint %}
-          <li><strong>{{ p['name'] }}</strong>: {{ p['description'] }}
-            {% set guides = pattern_guides(p['name']) %}
-            {% if guides %}{{ guide_list(guides, compact=True) }}{% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-      <small>You've seen the hint, so your next attempt on this problem can't be saved as "solved alone." Reading a guide counts as help too.</small>
-    </details>
-  {% elif hidden %}
+{% macro revealed_hint(problem, hint) %}
+  <details class="hint" open data-hint-id="{{ problem['id'] }}">
+    <summary>Hint</summary>
+    <ul>
+      {% for p in hint %}
+        <li><strong>{{ p['name'] }}</strong>: {{ p['description'] }}
+          {% set guides = pattern_guides(p['name']) %}
+          {% if guides %}{{ guide_list(guides, compact=True) }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <small>You've seen the hint, so your next attempt on this problem can't be saved as "solved alone." Reading a guide counts as help too.</small>
+  </details>
+{% endmacro %}
+{# The button that reveals it, or nothing when there is no hint to offer. #}
+{% macro reveal_form(problem, eligible, next_url, swap, hidden=False, button_class="text") %}
+  {% if hidden or eligible %}
     <form method="post" action="{{ url_for('main.reveal_hint', problem_id=problem['id']) }}" class="inline" data-swap="{{ swap }}">{{ csrf_field() }}
       <input type="hidden" name="next" value="{{ next_url }}">
-      <button type="submit" class="{{ button_class }}" title="Your next attempt on this problem then counts as solved with hints">Show patterns and difficulty</button>
-    </form>
-  {% elif eligible %}
-    <form method="post" action="{{ url_for('main.reveal_hint', problem_id=problem['id']) }}" class="inline" data-swap="{{ swap }}">{{ csrf_field() }}
-      <input type="hidden" name="next" value="{{ next_url }}">
-      <button type="submit" class="{{ button_class }}">Show beginner hint</button>
+      {% if hidden %}
+        <button type="submit" class="{{ button_class }}" title="Your next attempt on this problem then counts as solved with hints">Show patterns and difficulty</button>
+      {% else %}
+        <button type="submit" class="{{ button_class }}">Show beginner hint</button>
+      {% endif %}
     </form>
   {% endif %}
+{% endmacro %}
+{% macro hint_block(problem, eligible, hint, next_url, swap, hidden=False, button_class="text") %}
+  {% if hint %}{{ revealed_hint(problem, hint) }}{% else %}{{ reveal_form(problem, eligible, next_url, swap, hidden, button_class) }}{% endif %}
 {% endmacro %}

@@ -76,9 +76,11 @@ def panel(html, name):
 
 
 def panels(client):
-    """The dashboard, and its coding, quant, and security lists (None when a list is not shown)."""
+    """The dashboard, and its coding list with the problem it starts with, and its quant and
+    security lists (None when a list is not shown)."""
     html = client.get("/").get_data(as_text=True)
-    return html, panel(html, "next"), panel(html, "quant"), panel(html, "security")
+    start = html.split('id="today"', 1)[1].split("</section>", 1)[0]
+    return html, start + panel(html, "next"), panel(html, "quant"), panel(html, "security")
 
 
 def test_security_is_off_by_default(client):
@@ -140,7 +142,7 @@ def test_a_security_target_shows_the_list_with_the_switch_off(client):
 def test_a_due_security_review_goes_in_the_security_list(client):
     log(client, "XOR Starter (CryptoHack)", 30)
     _, coding, quant, security = panels(client)
-    assert security is not None and "XOR Starter" in security and "Review" in security
+    assert security is not None and "XOR Starter" in security and "Due for another try" in security
     assert "XOR Starter" not in coding and quant is None
 
 

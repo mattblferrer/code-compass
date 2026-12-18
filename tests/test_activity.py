@@ -22,7 +22,7 @@ def test_activity_statuses():
     ]
 
 
-def test_dashboard_shows_strip_and_changes(client):
+def test_dashboard_shows_the_strip_and_progress_the_changes(client):
     def ago(n):
         return (date.today() - timedelta(days=n)).isoformat()
 
@@ -31,5 +31,8 @@ def test_dashboard_shows_strip_and_changes(client):
         client.post("/log", data={"problem": "Valid Parentheses (Test list)", "date": ago(days_ago),
                                   "outcome": outcome, "time_minutes": "", "time_seconds": "", "notes": ""})
     html = client.get("/").get_data(as_text=True)
-    assert html.count('<li class="') >= 56
-    assert 'class="change up"' in html
+    strip = html.split('<ol class="days">')[1].split("</ol>")[0]
+    assert strip.count('<li class="') == 56
+    # Each pattern's change over 14 days is on the Progress page, beside its score.
+    scores = client.get("/progress").get_data(as_text=True).split('id="latest-heading"')[1]
+    assert "change over 14 days" in scores and 'class="delta up"' in scores

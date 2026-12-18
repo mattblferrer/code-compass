@@ -632,7 +632,7 @@ def test_ratings_never_change_scores_due_dates_or_recommendations(client, app, s
         with conn:
             conn.executemany("INSERT INTO rating_history VALUES ('codeforces', 'practice_user', ?, ?, ?)",
                              [("Round A", "2026-10-02", 3500), ("Round B", "2026-10-09", 100)])
-    assert "Arrays and Hashing" in before and 'class="tile scored' in before  # A scored pattern is compared.
+    assert "Arrays and Hashing" in before and '<li class="scored' in before  # A scored pattern is compared.
     assert client.get("/").get_data(as_text=True) == before
 
 

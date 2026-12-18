@@ -1,7 +1,7 @@
 """The interview prep plan (R-44): which patterns to work on each day until an interview.
 
 Plain functions on plain data; "today" is passed in. The plan names patterns, not
-problems. Within the interview focus window, Practice next picks new problems from
+problems. Within the interview focus window, the dashboard's list picks new problems from
 today's patterns in the plan (R-15).
 """
 from . import constants as c

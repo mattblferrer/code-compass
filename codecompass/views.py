@@ -34,7 +34,7 @@ from .core.validation import (OUTCOME_DEFINITIONS, OUTCOME_LABELS, format_clock,
                               validate_accounts, validate_attempt, validate_interview, validate_link, validate_note,
                               validate_problem, validate_settings, web_link)
 from .db import get_db, hosted
-from .state import PROBLEM_KINDS, QUANT, SECURITY, Snapshot
+from .state import CODING, PROBLEM_KINDS, QUANT, SECURITY, Snapshot
 
 bp = Blueprint("main", __name__)
 bp.add_app_template_filter(signed)
@@ -217,20 +217,23 @@ def find_problem():
 def dashboard():
     conn = get_db()
     snap = Snapshot(conn, today())
+    # A list for each kind of problem in use, coding first (R-62, R-64).
+    lists = [{"id": list_id, "name": name, "problems": snap.recommendations(kind), "level": snap.level(kind)}
+             for kind, list_id, name in ((CODING, "next", "Coding"), (QUANT, "quant", "Quant"),
+                                         (SECURITY, "security", "Security"))
+             if kind == CODING or snap.shows(kind)]
     return render_template(
         "dashboard.html",
         sync_pending=syncing.pending_count(conn),
         due_count=len(snap.due_now),
         streak=snap.streak(),
-        recommendations=snap.recommendations(),
-        # The quant and security lists and levels, each shown only while in use (R-62, R-64).
-        quant_recommendations=snap.recommendations(QUANT) if snap.shows(QUANT) else None,
-        quant_level=snap.level(QUANT) if snap.shows(QUANT) else None,
-        security_recommendations=snap.recommendations(SECURITY) if snap.shows(SECURITY) else None,
-        security_level=snap.level(SECURITY) if snap.shows(SECURITY) else None,
+        lists=lists,
+        first=next((group["problems"][0] for group in lists if group["problems"]), None),
         patterns=snap.pattern_rows(),
+        min_attempts=c.MIN_ATTEMPTS,
+        weakest_shown=c.WEAKEST_SHOWN,
+        low_score=c.LOW_SCORE,
         interview=snap.interview,
-        level=snap.level(),
         activity=snap.activity(),
         reviews_on=snap.reviews_on,
         week=progress.week_progress(progress.day_totals(snap.attempts), snap.today,
@@ -261,10 +264,10 @@ def progress_page():
     snap = Snapshot(get_db(), today())
     days, series = snap.all_score_histories()
     rising, falling = snap.movers()
-    latest = sorted(((name, snap.scores[name]["score"]) for name in series if name in snap.scores),
-                    key=lambda x: -x[1])
+    latest = sorted(((name, snap.scores[name]["score"], snap.score_change(name, c.RECENT_DAYS))
+                     for name in series if name in snap.scores), key=lambda x: -x[1])
     return render_template("progress.html", chart=charts.progress_chart(days, series), latest=latest,
-                           rising=rising, falling=falling, days=c.MOVERS_DAYS,
+                           rising=rising, falling=falling, days=c.MOVERS_DAYS, recent_days=c.RECENT_DAYS,
                            min_attempts=c.MIN_ATTEMPTS)
 
 

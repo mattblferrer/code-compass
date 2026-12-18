@@ -1,20 +1,15 @@
 {% extends "base.html" %}
 {% from "_form.html" import error, invalid with context %}
 {% from "_page.html" import page_head %}
+{% from "_practice.html" import facts %}
 {% block title %}{{ "Edit attempt" if attempt else "Log an attempt" }} - CodeCompass{% endblock %}
 {% macro pick_list(items) %}
-        <ol class="next pick">
+        <ol class="rows pick">
           {% for r in items %}
-            {% set p = r['problem'] %}
             <li>
-              <div>
-                <a class="title" href="{{ url_for('main.log_attempt', problem=p['id']) }}"
-                   data-pick-id="{{ p['id'] }}" data-pick-label="{{ r['label'] }}">{{ p['title'] }}</a>
-                <span class="source">{{ p['link']|site }}</span>
-                {% if r['kind'] == 'review' %}<span class="mark review">Review</span>{% endif %}
-                {% if not r['details_hidden'] %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
-                <p class="reason">{{ r['reason'] }}</p>
-              </div>
+              <a class="title" href="{{ url_for('main.log_attempt', problem=r['problem']['id']) }}"
+                 data-pick-id="{{ r['problem']['id'] }}" data-pick-label="{{ r['label'] }}">{{ r['problem']['title'] }}</a>
+              {{ facts(r) }}
             </li>
           {% endfor %}
         </ol>

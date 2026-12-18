@@ -124,9 +124,10 @@ These features are built but are not requirements. They have no pass criteria, m
 
 | Feature | Where | What it does |
 | --- | --- | --- |
+| Start here | Dashboard | The first recommendation (R-13) stands at the top with its page on the practice site as the main button; the rest of the list follows below it. With quant or security patterns in use (R-62, R-64), each kind's list is a tab, and the browser remembers the one picked. |
 | Activity strip | Dashboard | The last 56 days, each marked review done, practice only, review missed, or no practice. With reviews off (R-41), only practice is shown. |
-| Score change | Dashboard | Each scored pattern's change over the last 14 days, by the same rule as its score (R-09). |
-| Pattern map | Dashboard | Patterns grouped by family, with target, mastered, and advanced marks. |
+| All patterns | Dashboard | Every pattern shown under R-17 grouped by family, with target, mastered, and advanced marks, and scores under 40 in color (`LOW_SCORE`). |
+| Score change | Progress | Each scored pattern's change over the last 14 days (`RECENT_DAYS`), by the same rule as its score (R-09). |
 | Undo for single deletions | History, Interviews, recommendations | Deleting an attempt or an interview can be undone for one day (`UNDO_DAYS`). "Not now" (R-29) can be undone from the message that follows it, which brings a set-aside sibling back unchanged. |
 | List filters | History, Sync | History filters by outcome, difficulty, site, pattern, dates, reviews only (hidden with reviews off), and how an attempt was logged. Sync filters by verdict, difficulty, site, pattern, new to CodeCompass, still needing details, and dates. Unknown filters in an address are dropped. |
 | Column sorting | Pattern page and other tables | Any column sorts; a sort does not carry over to another pattern. |

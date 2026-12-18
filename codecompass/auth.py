@@ -217,7 +217,7 @@ def _check_csrf():
         return render_template("form_expired.html"), 400
 
 
-# Only this site's own scripts run; styles may sit in attributes (charts and score tiles use
+# Only this site's own scripts run; styles may sit in attributes (charts and score bars use
 # them); forms post only here, or to GitHub or Google when signing in; and no site may frame the pages.
 CONTENT_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                   "connect-src 'self'; form-action 'self' https://github.com https://accounts.google.com; "
