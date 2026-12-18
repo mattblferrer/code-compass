@@ -162,9 +162,10 @@ PREFERENCES = ("target", "mastered")
 def validate_settings(data, pattern_names, sites, kinds):
     """Check the settings form (R-13, R-32, R-36).
 
-    `data` has "starting_difficulty", and "advanced_on", "quant_on" (R-62), "security_on" (R-64), "very_hard_on", and
-    "reviews_on" (R-41) and "hide_details" (R-61), each present when checked, "pref:<pattern>" set to "", "target", or "mastered" for each
-    pattern, and "show:<site>:<kind>" present for each site switch left on.
+    `data` has "starting_difficulty"; "advanced_on", "quant_on" (R-62), "security_on" (R-64),
+    "very_hard_on", "reviews_on" (R-41), and "hide_details" (R-61), each present when checked;
+    "weekly_goal" (R-43); "pref:<pattern>" set to "", "target", or "mastered" for each pattern;
+    and "show:<site>:<kind>" present for each site switch left on.
     A pattern has one preference field, so it cannot be both a target and
     mastered. Returns (values, errors).
     """

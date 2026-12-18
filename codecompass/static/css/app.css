@@ -2092,6 +2092,12 @@ button.theme-toggle:hover {
   margin-top: 0.6rem;
 }
 
+/* Numbers or a form after a sentence start a new group, so they stand off from it. */
+.panel.side .context-muted + .stats,
+.panel.side .context-muted + .link-form {
+  margin-top: 1rem;
+}
+
 /* The card answers a choice in the form, so it marks the change briefly. */
 @keyframes context-changed {
   from { background: color-mix(in srgb, var(--data) 12%, var(--surface)); }
@@ -3711,7 +3717,7 @@ a.cell:focus-visible {
 
 /* Settings save as they change; this says where saving stands. */
 .autosave-status {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: var(--step--1);
   color: var(--muted);
 }
@@ -4483,6 +4489,10 @@ kbd {
   margin: 0 0 1.25rem;
   padding: 0;
   list-style: none;
+}
+
+.contents .autosave-status {
+  margin-bottom: 1rem;
 }
 
 .contents a {

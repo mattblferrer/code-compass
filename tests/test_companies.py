@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from codecompass import catalog, queries, views
+from codecompass import catalog, queries
 from codecompass.core import companies as presets
 from codecompass.core import constants as c
 from codecompass.core.catalog_rows import DataFileError, parse_patterns
