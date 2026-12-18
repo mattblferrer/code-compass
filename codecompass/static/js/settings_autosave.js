@@ -16,6 +16,32 @@
     status.hidden = false;
   }
 
+  // Shows each refused setting's message under it, as the page does without JavaScript, and
+  // clears the last ones. Returns the names of the settings marked.
+  function mark(errors) {
+    form.querySelectorAll(".setting .field-error").forEach(function (old) { old.remove(); });
+    form.querySelectorAll('.setting [aria-invalid="true"]').forEach(function (field) {
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    });
+    var names = [];
+    Object.keys(errors).forEach(function (key) {
+      var row = document.getElementById("setting-" + key);
+      if (!row) return;
+      var text = row.querySelector("span");
+      names.push(text.firstChild.textContent.trim());
+      var message = document.createElement("small");
+      message.className = "field-error";
+      message.id = key + "-error";
+      message.textContent = errors[key];
+      text.appendChild(message);
+      var field = row.querySelector('[name="' + key + '"]');
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", message.id);
+    });
+    return names;
+  }
+
   function save() {
     if (saving) { again = true; return; }
     saving = true;
@@ -29,13 +55,16 @@
     })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {
-          if (!r.ok || !body.saved) throw new Error();
+          if (!body.saved && !body.errors) throw new Error();
+          return body.errors || {};
         });
       })
-      .then(function () {
+      .then(function (errors) {
         saving = false;
         if (again) return save();
-        say("All changes saved");
+        var refused = mark(errors);
+        if (!Object.keys(errors).length) say("All changes saved");
+        else say("Not saved. Check " + (refused.join(" and ") || "the form") + ".", true);
       })
       .catch(function () {
         saving = false;
