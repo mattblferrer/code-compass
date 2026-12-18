@@ -86,25 +86,25 @@ def upcoming_reviews(due, last, today, days):
 
 def streak_days(all_schedules, today):
     """Day records for review_streak: whether a review was due and whether one was completed."""
-    due_days, completed = set(), set()
-    end = parse(today)
+    spans, completed = [], set()  # Each span is the days one review was due, first to last.
     for own, rows in all_schedules.values():
         for index, row in enumerate(rows):
-            start = parse(row["due"])
-            if index + 1 < len(rows):
-                next_day = parse(own[index + 1]["date"])
-                if next_day < start:
-                    continue  # An early attempt came first, so this review never fell due.
-                stop = next_day
-            else:
-                stop = end
-            day = start
-            while day <= min(stop, end):
-                due_days.add(day.isoformat())
-                day += timedelta(days=1)
-        for attempt, row in zip(own, rows):
+            # A review stays due until the next attempt, which completes it, or until today. If an
+            # early attempt came first, it never fell due.
+            stop = min(own[index + 1]["date"], today) if index + 1 < len(rows) else today
+            if row["due"] <= stop:
+                spans.append((row["due"], stop))
             if row["kind"] == REVIEW:
-                completed.add(attempt["date"])
+                completed.add(own[index]["date"])
+    # Many reviews are due on the same days, so each day is visited once rather than per review.
+    due_days, reached = set(), None
+    for start, stop in sorted(spans):
+        day = parse(start if reached is None or start > reached else reached)
+        last = parse(stop)
+        while day <= last:
+            due_days.add(day.isoformat())
+            day += timedelta(days=1)
+        reached = stop if reached is None else max(reached, stop)
     days = due_days | completed
     return [{"date": d, "due": d in due_days, "completed": d in completed} for d in sorted(days)]
 

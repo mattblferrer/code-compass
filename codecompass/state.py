@@ -2,10 +2,12 @@
 
 Routes call this module; core/ never touches the database.
 """
+from bisect import bisect_right
+
 from .core import constants as c
 from .core.dates import add_days, weekly_days
 from .core.levels import current_level
-from .core.mastery import pattern_score
+from .core.mastery import pattern_score, score_series
 from .core.plan import joined_patterns, plan_patterns, today_patterns
 from .core.reasons import details_hidden, hint_eligible, is_solved, reason
 from .core.recommend import REVIEW, active_interview, recommend
@@ -156,6 +158,7 @@ class Snapshot:
                                       self.last_attempt, today) if self.reviews_on else {}
         self.attempted = {a["problem_id"] for a in self.attempts}
         self._tried = None
+        self._review_days = None
         self.not_now = {r["problem_id"] for r in conn.execute(
             "SELECT problem_id FROM not_now WHERE date > ?", (add_days(today, -c.NOT_NOW_DAYS),)
         )}
@@ -292,14 +295,13 @@ class Snapshot:
         rows = self.by_pattern[name]
         if not rows:
             return []
-        tier = self.pattern_info[name]["tier"]
         days = weekly_days(rows[0]["date"], self.today, step_days)
-        points, previous = [], None
-        for day in days:
-            earlier = [r for r in rows if r["date"] <= day]
-            new = sum(1 for r in earlier if previous is None or r["date"] > previous)
-            points.append({"date": day, "score": pattern_score(earlier, tier, day), "attempts": new, "since": previous})
-            previous = day
+        dates = [r["date"] for r in rows]
+        points, previous, counted = [], None, 0
+        for day, score in zip(days, score_series(rows, self.pattern_info[name]["tier"], days)):
+            count = bisect_right(dates, day)
+            points.append({"date": day, "score": score, "attempts": count - counted, "since": previous})
+            previous, counted = day, count
         return points
 
     def next_due(self, problem_id):
@@ -327,9 +329,8 @@ class Snapshot:
             rows = self.by_pattern[p["name"]]
             if len(rows) < c.MIN_ATTEMPTS:
                 continue
-            tier = self.pattern_info[p["name"]]["tier"]
-            scores = [pattern_score([r for r in rows if r["date"] <= day], tier, day) for day in days]
-            if any(s is not None for s in scores):
+            scores = score_series(rows, p["tier"], days)
+            if scores[-1] is not None:  # A score, once there, stays to the last point.
                 series[p["name"]] = scores
         return days, series
 
@@ -343,8 +344,7 @@ class Snapshot:
 
     def activity(self, days=56):
         """Daily review activity for the strip on the dashboard (R-30); practice only with reviews off."""
-        records = streak_days(self.schedules, self.today) if self.reviews_on else []
-        return activity(records, [a["date"] for a in self.attempts], self.today, days)
+        return activity(self._streak_days(), [a["date"] for a in self.attempts], self.today, days)
 
     def level(self, kind=CODING):
         """The current level for one kind of problem, from attempts on that kind only (R-13, R-62, R-64)."""
@@ -356,9 +356,13 @@ class Snapshot:
 
     def streak(self):
         """The review streak (R-30), or None with reviews off (R-41)."""
-        if not self.reviews_on:
-            return None
-        return review_streak(streak_days(self.schedules, self.today), self.today)
+        return review_streak(self._streak_days(), self.today) if self.reviews_on else None
+
+    def _streak_days(self):
+        """The day records the streak and the activity strip share, worked out once."""
+        if self._review_days is None:
+            self._review_days = streak_days(self.schedules, self.today) if self.reviews_on else []
+        return self._review_days
 
     # --- Sibling suggestions (R-28) ---
 

@@ -3,9 +3,11 @@
 // Pages always come from the network, as before: they hold one account's data and are never
 // cached (auth.py). When a page cannot be reached, the offline page shows instead. The app's
 // own static files (styles, scripts, icons) come from the network too, and the last copy of
-// each is kept, so the offline page has its look and a slow connection still gets them.
+// each is kept, so the offline page has its look and a slow connection still gets them. They are
+// kept by path alone: a file's address also carries a version (static_files.py), and only the
+// latest copy is wanted.
 // Change CACHE when the offline page or the files listed below change.
-var CACHE = "codecompass-v1";
+var CACHE = "codecompass-v2";
 var KEEP = [
   "/offline",
   "/static/css/app.css",
@@ -49,11 +51,11 @@ self.addEventListener("fetch", function (event) {
         .then(function (response) {
           if (response.ok) {
             var copy = response.clone();
-            caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+            caches.open(CACHE).then(function (cache) { cache.put(url.pathname, copy); });
           }
           return response;
         })
-        .catch(function () { return caches.match(request); })
+        .catch(function () { return caches.match(url.pathname); })
     );
   }
   // Anything else, such as the page parts that "Not now" swaps in, goes to the network as usual.

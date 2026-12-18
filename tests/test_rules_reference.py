@@ -10,9 +10,11 @@ import pytest
 
 from codecompass.core import constants as c
 from codecompass.core.levels import atcoder_level, codeforces_level, current_level
-from codecompass.core.mastery import pattern_score
+from codecompass.core.dates import weekly_days
+from codecompass.core.mastery import pattern_score, score_series
 from codecompass.core.plan import plan_patterns, today_patterns
-from codecompass.core.recommend import active_interview, recommend
+from codecompass.core.recommend import REVIEW, active_interview, recommend
+from codecompass.core.reviews import streak_days
 from codecompass.core.schedule import review_schedule
 from codecompass.core.siblings import choose_sibling
 from codecompass.core.streak import review_streak
@@ -39,6 +41,27 @@ def test_mastery(case):
         assert score is None
     else:
         assert score == pytest.approx(case["expected_score"], abs=0.01)
+
+
+@cases("mastery")
+def test_score_series_gives_each_days_own_score(case):
+    """The charts' one pass over the attempts gives what scoring from the start each day would."""
+    attempts = [{**a, "outcome": OUTCOME[a["outcome"]]} for a in case["attempts"]]
+    days = weekly_days(attempts[0]["date"], case["today"], 3) if attempts else [case["today"]]
+    assert score_series(attempts, case["tier"], days) == [
+        pattern_score([a for a in attempts if a["date"] <= day], case["tier"], day) for day in days]
+
+
+def test_streak_days_covers_each_day_a_review_was_due():
+    """Overlapping reviews count each day once; one attempted early never fell due."""
+    late, early = ([{"date": d} for d in days] for days in (["2026-01-01", "2026-01-06"], ["2026-01-01", "2026-01-03"]))
+    schedules = {1: (late, [{"due": "2026-01-04", "kind": None}, {"due": "2026-01-09", "kind": REVIEW}]),
+                 2: (early, [{"due": "2026-01-05", "kind": None}, {"due": "2026-01-10", "kind": None}]),
+                 3: ([{"date": "2026-01-02"}], [{"due": "2026-01-05", "kind": None}])}
+    assert streak_days(schedules, "2026-01-07") == [
+        {"date": f"2026-01-0{day}", "due": True, "completed": day == 6} for day in (4, 5, 6, 7)]
+    assert streak_days({1: schedules[1]}, "2026-01-07") == [
+        {"date": f"2026-01-0{day}", "due": True, "completed": day == 6} for day in (4, 5, 6)]
 
 
 @cases("intervals")

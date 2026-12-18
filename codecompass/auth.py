@@ -40,6 +40,10 @@ PUBLIC = {"auth.sign_in", "auth.github", "auth.github_callback", "auth.google", 
           # The browser fetches these itself to install the app; none holds anyone's data (R-63).
           "pwa.manifest", "pwa.service_worker", "pwa.offline"}
 
+# The public files that read nothing about an account, so they skip finding it: every page asks
+# for several, and each would otherwise cost a database connection.
+NO_ACCOUNT = {"static", "pwa.manifest", "pwa.service_worker"}
+
 # The outside sign-ins, in the order the sign-in page shows them. Each shows only when the
 # site has its client ID (deploying.md).
 PROVIDERS = {"github": "GitHub", "google": "Google"}
@@ -131,6 +135,8 @@ def _method(row):
 def _signed_in():
     """Find the signed-in account, or send the visitor to sign in."""
     g.user_id = g.user = None
+    if request.endpoint in NO_ACCOUNT:
+        return
     token = session.get("token")
     if token:
         conn = db.open_db(current_app.config)

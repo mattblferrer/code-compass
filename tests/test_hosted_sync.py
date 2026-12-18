@@ -3,6 +3,8 @@
 Recorded responses only (test_sync.py's `sites`). Time passes only as the sync waits for
 each site's turn (conftest's no_waiting), so a step's budget and the spacing are exact.
 """
+import re
+
 import pytest
 
 from codecompass import remote
@@ -139,7 +141,7 @@ def test_every_page_carries_a_running_sync_on(hosted, sites, monkeypatch, no_wai
     client = linked(hosted, monkeypatch, 101, "ada")
     client.post("/sync", headers={"X-Sync-Background": "1"})
     page = client.get("/history").get_data(as_text=True)
-    assert 'src="/static/js/sync_steps.js" data-step-url="/sync/step"' in page
+    assert re.search(r'src="/static/js/sync_steps.js\?v=\w+" data-step-url="/sync/step"', page)
     run_to_end(client, no_waiting)
     assert "sync_steps.js" not in client.get("/history").get_data(as_text=True)
 

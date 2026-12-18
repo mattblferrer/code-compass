@@ -181,6 +181,22 @@ def test_pages_carry_the_content_policy_and_are_not_cached(hosted, monkeypatch):
 
 
 @pytest.mark.hosted_only
+def test_static_files_open_no_database_connection(hosted, monkeypatch):
+    """A page asks for several, and none reads anything about the account."""
+    from codecompass import pg
+    from test_hosted import sign_in
+
+    client = sign_in(hosted, monkeypatch, 101, "ada")
+    opened, real = [], pg.Connection
+    monkeypatch.setattr(pg, "Connection", lambda *args: opened.append(1) or real(*args))
+    for path in ("/static/css/app.css", "/manifest.webmanifest", "/service-worker.js"):
+        assert client.get(path).status_code == 200
+    assert opened == []
+    client.get("/")
+    assert opened  # A page still looks the account up.
+
+
+@pytest.mark.hosted_only
 def test_the_account_tool_lists_and_deletes_accounts(hosted, monkeypatch):
     from test_hosted import log, sign_in
 

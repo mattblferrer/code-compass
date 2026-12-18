@@ -22,7 +22,7 @@ def test_the_manifest_names_the_app_and_its_icons(client):
     assert {("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")} <= sizes
     for icon in manifest["icons"]:
         assert client.get(icon["src"]).status_code == 200
-        width, height = png_size(STATIC / icon["src"].removeprefix("/static/"))
+        width, height = png_size(STATIC / icon["src"].removeprefix("/static/").split("?")[0])
         assert f"{width}x{height}" == icon["sizes"]
     assert png_size(STATIC / "icons" / "apple-touch-icon.png") == (180, 180)
 
@@ -30,7 +30,7 @@ def test_the_manifest_names_the_app_and_its_icons(client):
 def test_every_page_links_the_manifest_and_registers_the_service_worker(client):
     html = client.get("/").get_data(as_text=True)
     assert '<link rel="manifest" href="/manifest.webmanifest">' in html
-    assert 'src="/static/js/install.js"' in html and "apple-touch-icon.png" in html
+    assert 'src="/static/js/install.js?v=' in html and "apple-touch-icon.png" in html
     assert 'register("/service-worker.js")' in (STATIC / "js" / "install.js").read_text(encoding="utf-8")
 
 
@@ -46,6 +46,8 @@ def test_the_service_worker_is_served_from_the_root_and_keeps_no_pages(client):
         assert client.get(path).status_code == 200, path
     # Pages and other requests are fetched, never stored: only static files are put in the cache.
     assert source.count("cache.put(") == 1 and 'url.pathname.indexOf("/static/") === 0' in source
+    # Kept by path alone, so a new version of a file takes the old one's place.
+    assert "cache.put(url.pathname, copy)" in source and "caches.match(url.pathname)" in source
 
 
 def test_the_offline_page_stands_alone(client):

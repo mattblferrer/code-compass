@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask
 from werkzeug.routing import IntegerConverter
 
-from . import auth, catalog, db, demo, pwa, views
+from . import auth, catalog, db, demo, pwa, static_files, views
 
 
 class RowIdConverter(IntegerConverter):
@@ -71,6 +71,7 @@ def create_app(test_config=None):
     db.init_app(app)
     catalog.init_app(app)
     demo.init_app(app)
+    static_files.init_app(app)
     auth.init_app(app)
     app.register_blueprint(views.bp)
     app.register_blueprint(pwa.bp)

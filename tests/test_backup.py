@@ -164,5 +164,5 @@ def test_undo_of_a_deleted_attempt_still_finds_its_problem_after_a_restore(clien
 
 def test_the_restore_pages_compress_the_upload(client):
     for path in ("/settings", "/settings/restore"):
-        assert "/static/js/restore_gzip.js" in client.get(path).get_data(as_text=True), path
+        assert "/static/js/restore_gzip.js?v=" in client.get(path).get_data(as_text=True), path
     assert client.get("/static/js/restore_gzip.js").status_code == 200
