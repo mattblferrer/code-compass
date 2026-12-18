@@ -11,13 +11,12 @@ from .core.mastery import pattern_score, score_series
 from .core.plan import joined_patterns, plan_patterns, today_patterns
 from .core.reasons import details_hidden, hint_eligible, is_solved, reason
 from .core.recommend import REVIEW, active_interview, recommend
-from .core.reviews import (activity, due_dates, is_stale, last_attempts, review_attempt_ids, schedules,
-                           served_reviews, streak_days, upcoming_reviews)
+from .core.reviews import (activity, due_dates, is_stale, last_attempts, schedules, served_reviews, streak_days,
+                           upcoming_reviews)
 from .core.siblings import choose_sibling
 from .core.sites import is_hidden
 from .core.streak import review_streak
-
-from .queries import CATALOG_VERSION, DEFAULT_SETTINGS, current_settings, unused_hints  # noqa: F401 (DEFAULT_SETTINGS is used by importers)
+from .queries import CATALOG_VERSION, current_settings, interviews, unused_hints
 
 # The kinds of problem, each with its own current level and recommendation list (R-62, R-64).
 # QUANT and SECURITY are also the categories of their patterns; CODING covers core and advanced.
@@ -115,17 +114,8 @@ class Snapshot:
         self.hide_details = self.settings["hide_details"] == "1"
         self._revealed = None
 
-        interviews = []
-        for r in conn.execute("SELECT * FROM interviews ORDER BY date, id"):
-            names = [x["name"] for x in conn.execute(
-                """SELECT pt.name FROM interview_patterns ip JOIN patterns pt ON pt.id = ip.pattern_id
-                   WHERE ip.interview_id = ? ORDER BY pt.list_position""",
-                (r["id"],),
-            )]
-            interviews.append({"id": r["id"], "company": r["company"], "date": r["date"],
-                               "difficulty": r["target_difficulty"], "patterns": names})
-        self.interviews = interviews
-        self.interview = active_interview(interviews, today)
+        self.interviews = [{**i, "difficulty": i["target_difficulty"]} for i in interviews(conn)]
+        self.interview = active_interview(self.interviews, today)
         self.focus_patterns = set(self.interview["patterns"]) if self.interview else set()
 
         # Each attempt counts in full toward each of its problem's patterns.
@@ -442,7 +432,8 @@ class Snapshot:
             return None
         with self.conn:
             row_id = self.conn.execute(
-                "INSERT INTO sibling_suggestions (due_problem_id, sibling_problem_id, status, date) VALUES (?, ?, 'active', ?)",
+                """INSERT INTO sibling_suggestions (due_problem_id, sibling_problem_id, status, date)
+                   VALUES (?, ?, 'active', ?)""",
                 (due_problem_id, chosen["id"], self.today),
             ).lastrowid
         self._suggestions.append({"id": row_id, "due_problem_id": due_problem_id,

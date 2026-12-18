@@ -89,7 +89,8 @@ def problem_patterns(conn, problem_id):
 def add_custom_problem(conn, values):
     with conn:
         problem_id = conn.execute(
-            "INSERT INTO problems (title, link, difficulty, rating, source, is_custom) VALUES (?, ?, ?, ?, 'custom', 1)",
+            """INSERT INTO problems (title, link, difficulty, rating, source, is_custom)
+               VALUES (?, ?, ?, ?, 'custom', 1)""",
             (values["title"], values["link"], values["difficulty"], values.get("rating")),
         ).lastrowid
         conn.executemany(
@@ -99,10 +100,17 @@ def add_custom_problem(conn, values):
     return problem_id
 
 
+def chunks(items, size=500):
+    """Slices of `items` small enough for one SQL IN (...) list."""
+    items = list(items)
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+
 def patterns_by_problem(conn, problem_ids):
     """{problem_id: [pattern names in list order]} for many problems, a chunk of ids per query."""
     out = {}
-    for chunk in _chunks(problem_ids):
+    for chunk in chunks(problem_ids):
         rows = conn.execute(
             f"""SELECT pp.problem_id, pt.name FROM problem_patterns pp JOIN patterns pt ON pt.id = pp.pattern_id
                 WHERE pp.problem_id IN ({", ".join("?" * len(chunk))}) ORDER BY pt.list_position""", chunk)
@@ -162,15 +170,11 @@ def attempts_for_problem(conn, problem_id):
     ).fetchall()
 
 
-def recent_attempts(conn, limit=50, until=None):
-    """The latest attempts, newest first; with `until`, the latest on or before that date.
-    A limit of None lists them all."""
-    return conn.execute(
+def attempts_with_problems(conn):
+    """Every attempt with its problem's title, link, and level, newest first."""
+    return [dict(r) for r in conn.execute(
         """SELECT a.*, p.title, p.source, p.link, p.difficulty FROM attempts a JOIN problems p ON p.id = a.problem_id
-           WHERE ? IS NULL OR a.date <= ?
-           ORDER BY a.date DESC, a.id DESC""" + (" LIMIT ?" if limit is not None else ""),
-        (until, until) + ((limit,) if limit is not None else ()),
-    ).fetchall()
+           ORDER BY a.date DESC, a.id DESC""")]
 
 
 def read_settings(conn):
@@ -187,8 +191,8 @@ def read_settings(conn):
     }
 
 
-DEFAULT_SETTINGS = {"starting_difficulty": "easy", "advanced_on": "0", "quant_on": "0", "security_on": "0", "very_hard_on": "0", "reviews_on": "1",
-                    "weekly_goal": "0", "hide_details": "0"}
+DEFAULT_SETTINGS = {"starting_difficulty": "easy", "advanced_on": "0", "quant_on": "0", "security_on": "0",
+                    "very_hard_on": "0", "reviews_on": "1", "weekly_goal": "0", "hide_details": "0"}
 
 
 def current_settings(conn):
@@ -205,7 +209,8 @@ def save_settings(conn, values):
     with conn:
         for key, default in DEFAULT_SETTINGS.items():
             conn.execute(
-                "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                """INSERT INTO settings (key, value) VALUES (?, ?)
+                   ON CONFLICT (key) DO UPDATE SET value = excluded.value""",
                 (key, values.get(key, default)),
             )
         conn.execute("DELETE FROM pattern_preferences")
@@ -226,14 +231,12 @@ def solved_problems(conn):
 
 def interviews(conn):
     """All interviews, soonest first, each with its pattern names in pattern-list order."""
-    rows = [dict(r) for r in conn.execute("SELECT * FROM interviews ORDER BY date, id")]
-    for row in rows:
-        row["patterns"] = [r["name"] for r in conn.execute(
-            """SELECT pt.name FROM interview_patterns ip JOIN patterns pt ON pt.id = ip.pattern_id
-               WHERE ip.interview_id = ? ORDER BY pt.list_position""",
-            (row["id"],),
-        )]
-    return rows
+    rows = {r["id"]: {**dict(r), "patterns": []}
+            for r in conn.execute("SELECT * FROM interviews ORDER BY date, id")}
+    for r in conn.execute("""SELECT ip.interview_id, pt.name FROM interview_patterns ip
+                             JOIN patterns pt ON pt.id = ip.pattern_id ORDER BY pt.list_position"""):
+        rows[r["interview_id"]]["patterns"].append(r["name"])
+    return list(rows.values())
 
 
 def get_interview(conn, interview_id):
@@ -250,7 +253,8 @@ def save_interview(conn, values, interview_id=None):
                 (values["company"], values["date"], values["target_difficulty"], values.get("daily_target")),
             ).lastrowid
         else:
-            conn.execute("UPDATE interviews SET company = ?, date = ?, target_difficulty = ?, daily_target = ? WHERE id = ?",
+            conn.execute("""UPDATE interviews SET company = ?, date = ?, target_difficulty = ?, daily_target = ?
+                            WHERE id = ?""",
                          (values["company"], values["date"], values["target_difficulty"], values.get("daily_target"),
                           interview_id))
             conn.execute("DELETE FROM interview_patterns WHERE interview_id = ?", (interview_id,))
@@ -313,8 +317,10 @@ def restore_deleted(conn, item_id, today):
                     (row["company"], row["date"], row["target_difficulty"], row.get("daily_target"))).lastrowid
             else:
                 new_id = conn.execute(
-                    "INSERT INTO interviews (id, company, date, target_difficulty, daily_target) VALUES (?, ?, ?, ?, ?)",
-                    (row["id"], row["company"], row["date"], row["target_difficulty"], row.get("daily_target"))).lastrowid
+                    """INSERT INTO interviews (id, company, date, target_difficulty, daily_target)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (row["id"], row["company"], row["date"], row["target_difficulty"],
+                     row.get("daily_target"))).lastrowid
             pattern_ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM patterns")}
             conn.executemany("INSERT INTO interview_patterns (interview_id, pattern_id) VALUES (?, ?)",
                              [(new_id, pattern_ids[n]) for n in row["patterns"] if n in pattern_ids])
@@ -328,23 +334,9 @@ def all_attempts(conn):
     return [dict(r) for r in conn.execute("SELECT * FROM attempts ORDER BY id")]
 
 
-def _chunks(items, size=500):
-    """Slices of `items` small enough for one SQL IN (...) list."""
-    items = list(items)
-    for start in range(0, len(items), size):
-        yield items[start:start + size]
-
-
 def _with_patterns(conn, rows):
-    result = {r["id"]: {**dict(r), "patterns": []} for r in rows}
-    for chunk in _chunks(result):
-        for r in conn.execute(
-            f"""SELECT pp.problem_id, pt.name FROM problem_patterns pp JOIN patterns pt ON pt.id = pp.pattern_id
-                WHERE pp.problem_id IN ({', '.join('?' * len(chunk))}) ORDER BY pt.list_position""",
-            chunk,
-        ):
-            result[r["problem_id"]]["patterns"].append(r["name"])
-    return result
+    patterns = patterns_by_problem(conn, {r["id"] for r in rows})
+    return {r["id"]: {**dict(r), "patterns": patterns.get(r["id"], [])} for r in rows}
 
 
 PROBLEM_FIELDS = "id, title, link, difficulty, rating"
@@ -353,7 +345,7 @@ PROBLEM_FIELDS = "id, title, link, difficulty, rating"
 def problems_by_id(conn, ids):
     """{id: {title, link, difficulty, rating, patterns}} for the given ids only."""
     rows = []
-    for chunk in _chunks(set(ids)):
+    for chunk in chunks(set(ids)):
         rows += conn.execute(f"SELECT {PROBLEM_FIELDS} FROM problems WHERE id IN ({', '.join('?' * len(chunk))})",
                              chunk).fetchall()
     return _with_patterns(conn, rows)
@@ -364,7 +356,7 @@ def problems_matching(conn, links, titles):
     gives them. CSV import needs only these, not the whole catalog and reserve."""
     rows = {}
     for column, values in (("link", links), ("lower(title)", titles)):
-        for chunk in _chunks(set(values)):
+        for chunk in chunks(set(values)):
             for r in conn.execute(
                 f"""SELECT {PROBLEM_FIELDS}, is_custom FROM problems
                     WHERE {column} IN ({', '.join('?' * len(chunk))})""", chunk
@@ -374,7 +366,7 @@ def problems_matching(conn, links, titles):
     # mode merges them). The account's own problem, which its attempts use, is the one meant,
     # so the shared one is left out, whichever of the two the file's link or title found.
     shared_links = {r["link"] for r in rows.values() if not r["is_custom"] and r["link"]}
-    for chunk in _chunks(shared_links):
+    for chunk in chunks(shared_links):
         for r in conn.execute(
             f"""SELECT {PROBLEM_FIELDS}, is_custom FROM problems
                 WHERE is_custom = 1 AND link IN ({', '.join('?' * len(chunk))})""", chunk
@@ -392,7 +384,8 @@ def apply_import(conn, plan):
     with conn:
         for p in plan["new_problems"]:
             ids[p["key"]] = conn.execute(
-                "INSERT INTO problems (title, link, difficulty, rating, source, is_custom) VALUES (?, ?, ?, ?, 'custom', 1)",
+                """INSERT INTO problems (title, link, difficulty, rating, source, is_custom)
+                   VALUES (?, ?, ?, ?, 'custom', 1)""",
                 (p["title"], p["link"], p["difficulty"], p.get("rating")),
             ).lastrowid
             conn.executemany(

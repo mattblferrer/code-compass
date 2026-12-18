@@ -289,8 +289,8 @@ def _number(text, kind):
 
 
 def parse_companies(rows, categories, filename="companies.csv"):
-    """Return {key: company} for the rows of companies.csv, where key is the name as `find`
-    looks it up. Each company is a dict with "company" (its name as shown), "problems",
+    """Return {key: company} for the rows of companies.csv, where key is the name casefolded
+    (see `lookup_names`). Each company is a dict with "company" (its name as shown), "problems",
     "counted", "catalog_share", "snapshot", and "shares", [(pattern, percent)] in file order.
     A company's one row with no pattern lists it with no shares, and counted and catalog_share
     None.
@@ -386,16 +386,6 @@ def preset(company, categories, order):
     return chosen[:c.COMPANY_PRESET_MAX]
 
 
-def find(companies, name):
-    """The company `parse_companies` read under this name, ignoring case and surrounding spaces,
-    or under one of its aliases; None if there is none."""
-    key = (name or "").strip().casefold()
-    if key in companies:
-        return companies[key]
-    alias = ALIASES.get(key)
-    return companies.get(alias.casefold()) if alias else None
-
-
 def whole(share):
     """A share as a whole number, rounded half up, as the form shows it."""
     return math.floor(share + 0.5)
@@ -448,6 +438,29 @@ def lookup_names(companies):
         if target.casefold() in companies and alias not in names:
             names[alias] = target.casefold()
     return names
+
+
+def form_views(companies, patterns):
+    """Everything the interview form needs to fill in a company's patterns (R-60), given the
+    `patterns` rows in list order: "presets", the view of each company by name; "names", the
+    position there of every name and alias, casefolded; "general", the most common patterns'
+    view; and how many presets are companies' "own" and how many fill in the most common ("others")."""
+    categories = {p["name"]: p["category"] for p in patterns}
+    order = [p["name"] for p in patterns]
+    most_common = general_view(general(companies, order), categories, order)
+    views, index = [], {}
+    for key, company in sorted(companies.items(), key=lambda item: item[1]["company"].casefold()):
+        if company["shares"]:
+            view = preset_view(company, categories, order)
+        else:
+            view = fallback_view(company) if most_common else None
+        if view:
+            index[key] = len(views)
+            views.append(view)
+    names = {name: index[key] for name, key in lookup_names(companies).items() if key in index}
+    others = sum(1 for view in views if view.get("general"))
+    return {"names": names, "presets": views, "general": most_common, "own": len(views) - others,
+            "others": others}
 
 
 def to_markdown(companies, categories, order, unmapped):

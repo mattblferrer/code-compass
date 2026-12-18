@@ -1,0 +1,25 @@
+{# Parts the forms share. Import them "with context": `errors` ({field: message}) is the page's own. #}
+{# The message under a field that was refused. #}
+{% macro error(field) %}
+  {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
+{% endmacro %}
+{# Attributes that tie a refused field to its message. #}
+{% macro invalid(field) %}{% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}{% endmacro %}
+{# A checkbox for every pattern: the core ones in view, each other kind folded away unless one of it
+   is checked. `as_chips` draws them as pills rather than a plain grid. #}
+{% macro pattern_boxes(patterns, chosen, as_chips=false) %}
+  {% macro boxes(category) %}
+    <div class="{{ 'chip-grid' if as_chips else 'pattern-grid' }}">
+      {% for p in patterns if p['category'] == category %}
+        <label{% if as_chips %} class="chip"{% endif %}><input type="checkbox" name="patterns" value="{{ p['name'] }}" {% if p['name'] in chosen %}checked{% endif %}>{{ p['name'] }}</label>
+      {% endfor %}
+    </div>
+  {% endmacro %}
+  {{ boxes("core") }}
+  {% for category in ("advanced", "quant", "security") %}
+    <details {% if patterns|selectattr('category', 'equalto', category)|selectattr('name', 'in', chosen)|list %}open{% endif %}>
+      <summary>{{ category|capitalize }} patterns</summary>
+      {{ boxes(category) }}
+    </details>
+  {% endfor %}
+{% endmacro %}

@@ -1,9 +1,7 @@
 {% extends "base.html" %}
+{% from "_form.html" import error, invalid with context %}
 {% from "_page.html" import page_head %}
 {% block title %}{{ "Edit attempt" if attempt else "Log an attempt" }} - CodeCompass{% endblock %}
-{% macro error(field) %}
-  {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
-{% endmacro %}
 {% macro pick_list(items) %}
         <ol class="next pick">
           {% for r in items %}
@@ -39,7 +37,7 @@
         <input name="problem" id="problem-search" value="{{ form.get('problem', '') }}" autocomplete="off"
                aria-label="Search problems by title" placeholder="Search by title, or paste a link"
                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="problem-results"
-               {% if errors.get('problem') %}aria-invalid="true" aria-describedby="problem-error"{% endif %}>
+               {{ invalid("problem") }}>
         <ul id="problem-results" class="picker-results" role="listbox" aria-label="Matching problems" hidden></ul>
       </div>
       <input type="hidden" name="problem_id" id="problem-id" value="{{ form.get('problem_id', '') }}">
@@ -77,7 +75,7 @@
     <label>
       Date
       <input type="date" name="date" value="{{ form.get('date', today) }}" max="{{ today }}"
-             {% if errors.get('date') %}aria-invalid="true" aria-describedby="date-error"{% endif %}>
+             {{ invalid("date") }}>
       {{ error("date") }}
     </label>
 
@@ -98,7 +96,7 @@
     <label>
       Time taken in minutes (optional)
       <input type="text" inputmode="decimal" name="time_minutes" id="time-minutes" value="{{ form.get('time_minutes', '') }}"
-             {% if errors.get('time') %}aria-invalid="true" aria-describedby="time-error"{% endif %}>
+             {{ invalid("time") }}>
       {{ error("time") }}
     </label>
     <input type="hidden" name="time_seconds" id="time-seconds" value="{{ form.get('time_seconds', '') }}">

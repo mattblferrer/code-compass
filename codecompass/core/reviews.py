@@ -6,26 +6,11 @@ from .dates import add_days, parse
 from .schedule import REVIEW, review_schedule
 
 
-def schedule_attempts(attempts, problem_id):
-    """The attempts in one problem's schedule, oldest first.
-
-    That is its own attempts that were not sibling attempts, plus sibling
-    attempts made for its reviews. Each attempt has "problem_id",
-    "review_of_problem_id", "date", "outcome", and "id".
-    """
-    rows = [
-        a for a in attempts
-        if (a["problem_id"] == problem_id and a["review_of_problem_id"] is None)
-        or a["review_of_problem_id"] == problem_id
-    ]
-    return sorted(rows, key=lambda a: (a["date"], a["id"]))
-
-
 def schedules(attempts):
     """{problem_id: (schedule attempts, schedule rows)} for every scheduled problem.
 
-    Each attempt belongs to one schedule, as in schedule_attempts: the problem it reviewed, or
-    else its own problem. Grouping them in one pass keeps this linear in the number of attempts.
+    Each attempt belongs to one schedule: the problem it reviewed, for a sibling attempt made
+    for that problem's review, or else its own problem. Grouping them in one pass keeps this linear in the number of attempts.
     """
     groups = {}
     for a in attempts:

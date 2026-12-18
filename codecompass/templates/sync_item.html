@@ -1,12 +1,7 @@
 {% extends "base.html" %}
+{% from "_form.html" import error, invalid, pattern_boxes with context %}
 {% from "_page.html" import page_head %}
 {% block title %}Confirm a synced submission - CodeCompass{% endblock %}
-{% macro error(field) %}
-  {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
-{% endmacro %}
-{% macro pattern_box(p) %}
-  <label><input type="checkbox" name="patterns" value="{{ p['name'] }}" {% if p['name'] in chosen %}checked{% endif %}>{{ p['name'] }}</label>
-{% endmacro %}
 {% block content %}
   {{ page_head("Confirm a synced submission", "Say how much help you had; the site shows only that you submitted.") }}
 
@@ -35,7 +30,7 @@
       <input type="hidden" name="details" value="1">
       <label>
         Difficulty
-        <select name="difficulty" {% if errors.get('difficulty') %}aria-invalid="true" aria-describedby="difficulty-error"{% endif %}>
+        <select name="difficulty" {{ invalid("difficulty") }}>
           <option value="">Choose one</option>
           {% for level in levels %}
             <option value="{{ level }}" {% if form.get('difficulty') == level %}selected{% endif %}>{{ level|capitalize }}</option>
@@ -46,27 +41,7 @@
       <fieldset>
         <legend>Patterns</legend>
         {% if item['tags'] %}<small>Tags on {{ sites[item['site']] }}: {{ item['tags']|join(", ") }}</small>{% endif %}
-        <div class="pattern-grid">
-          {% for p in patterns if p['category'] == 'core' %}{{ pattern_box(p) }}{% endfor %}
-        </div>
-        <details {% if patterns|selectattr('category', 'equalto', 'advanced')|selectattr('name', 'in', chosen)|list %}open{% endif %}>
-          <summary>Advanced patterns</summary>
-          <div class="pattern-grid">
-            {% for p in patterns if p['category'] == 'advanced' %}{{ pattern_box(p) }}{% endfor %}
-          </div>
-        </details>
-        <details {% if patterns|selectattr('category', 'equalto', 'quant')|selectattr('name', 'in', chosen)|list %}open{% endif %}>
-          <summary>Quant patterns</summary>
-          <div class="pattern-grid">
-            {% for p in patterns if p['category'] == 'quant' %}{{ pattern_box(p) }}{% endfor %}
-          </div>
-        </details>
-        <details {% if patterns|selectattr('category', 'equalto', 'security')|selectattr('name', 'in', chosen)|list %}open{% endif %}>
-          <summary>Security patterns</summary>
-          <div class="pattern-grid">
-            {% for p in patterns if p['category'] == 'security' %}{{ pattern_box(p) }}{% endfor %}
-          </div>
-        </details>
+        {{ pattern_boxes(patterns, chosen) }}
         {{ error("patterns") }}
       </fieldset>
     {% endif %}

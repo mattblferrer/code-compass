@@ -1,10 +1,8 @@
 {% extends "base.html" %}
+{% from "_form.html" import error, invalid with context %}
 {% from "_page.html" import page_head %}
 {% from "_setting_help.html" import setting_help with context %}
 {% block title %}Settings - CodeCompass{% endblock %}
-{% macro error(field) %}
-  {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
-{% endmacro %}
 {% macro goal_rows(rows) %}
   {% for p in rows %}
     {% set chosen = current.preferences.get(p['name'], '') %}
@@ -32,7 +30,7 @@
         <legend>Recommendations</legend>
         <label id="setting-starting_difficulty">
           Starting difficulty
-          <select name="starting_difficulty" {% if errors.get('starting_difficulty') %}aria-invalid="true" aria-describedby="starting_difficulty-error"{% endif %}>
+          <select name="starting_difficulty" {{ invalid("starting_difficulty") }}>
             {% for level in levels %}
               <option value="{{ level }}" {% if current.starting_difficulty == level %}selected{% endif %}>{{ level|capitalize }}</option>
             {% endfor %}
@@ -86,7 +84,7 @@
           Weekly goal
           <input type="number" name="weekly_goal" min="0" max="{{ limits.max_weekly_goal }}" step="1" inputmode="numeric"
                  value="{{ current.weekly_goal if current.weekly_goal != '0' else '' }}" placeholder="No goal"
-                 {% if errors.get('weekly_goal') %}aria-invalid="true" aria-describedby="weekly_goal-error"{% endif %}>
+                 {{ invalid("weekly_goal") }}>
           <small data-setting="weekly_goal">{{ setting_help("weekly_goal") }}</small>
           {{ error("weekly_goal") }}
         </label>
@@ -140,30 +138,14 @@
         <details class="goals-more" {% if not with_goal %}open{% endif %}>
           <summary>Other patterns <small>{{ others|length }}</small></summary>
           <div class="goals-pair">
+            {% for category in ("core", "advanced", "quant", "security") %}
             <div class="table-wrap">
               <table class="goals">
-                <thead><tr><th scope="col">Core pattern</th><th scope="col">Goal</th></tr></thead>
-                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'core')) }}</tbody>
+                <thead><tr><th scope="col">{{ category|capitalize }} pattern</th><th scope="col">Goal</th></tr></thead>
+                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', category)) }}</tbody>
               </table>
             </div>
-            <div class="table-wrap">
-              <table class="goals">
-                <thead><tr><th scope="col">Advanced pattern</th><th scope="col">Goal</th></tr></thead>
-                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'advanced')) }}</tbody>
-              </table>
-            </div>
-            <div class="table-wrap">
-              <table class="goals">
-                <thead><tr><th scope="col">Quant pattern</th><th scope="col">Goal</th></tr></thead>
-                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'quant')) }}</tbody>
-              </table>
-            </div>
-            <div class="table-wrap">
-              <table class="goals">
-                <thead><tr><th scope="col">Security pattern</th><th scope="col">Goal</th></tr></thead>
-                <tbody>{{ goal_rows(others|selectattr('category', 'equalto', 'security')) }}</tbody>
-              </table>
-            </div>
+            {% endfor %}
           </div>
         </details>
       </fieldset>

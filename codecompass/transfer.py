@@ -15,7 +15,7 @@ import sqlite3
 from pathlib import Path
 
 from .core.validation import web_link
-from .queries import CATALOG_VERSION
+from .queries import CATALOG_VERSION, chunks
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
@@ -44,12 +44,6 @@ PROBLEM_FIELDS = ("id", "title", "link", "difficulty", "rating", "source", "is_c
 def _columns(conn, table):
     """A table's columns, read from an empty result."""
     return [d[0] for d in conn.execute(f"SELECT * FROM {table} WHERE 1 = 0").description]
-
-
-def _chunks(items, size=500):
-    items = list(items)
-    for start in range(0, len(items), size):
-        yield items[start:start + size]
 
 
 def _merge_into_catalog(conn, problems):
@@ -104,7 +98,7 @@ def _used_problems(conn):
         ids |= {row.get(c) for c in ("problem_id", "review_of_problem_id") if isinstance(row.get(c), int)}
     # Only problems that exist; an Undo record can name one a catalog reload has since removed.
     found = set()
-    for chunk in _chunks(sorted(ids)):
+    for chunk in chunks(sorted(ids)):
         found |= {r[0] for r in conn.execute(
             f"SELECT id FROM problems WHERE id IN ({', '.join('?' * len(chunk))})", chunk)}
     return found
@@ -125,7 +119,7 @@ def export_account(conn):
         out.executemany("INSERT INTO patterns (id, name, category, tier, family, description, list_position)"
                         " VALUES (?, ?, ?, ?, ?, ?, ?)", [tuple(r) for r in rows])
         problems, links = [], set()
-        for chunk in _chunks(sorted(_used_problems(conn))):
+        for chunk in chunks(sorted(_used_problems(conn))):
             marks = ", ".join("?" * len(chunk))
             problems += [dict(zip(PROBLEM_FIELDS, r)) for r in conn.execute(
                 f"SELECT {', '.join(PROBLEM_FIELDS)} FROM problems WHERE id IN ({marks})", chunk)]
@@ -135,9 +129,10 @@ def export_account(conn):
             if p["link"] in links:
                 p["link"] = None
             links.add(p["link"])
-            out.execute(f"INSERT INTO problems ({', '.join(PROBLEM_FIELDS)}) VALUES ({', '.join('?' * len(PROBLEM_FIELDS))})",
+            out.execute(f"""INSERT INTO problems ({', '.join(PROBLEM_FIELDS)})
+                            VALUES ({', '.join('?' * len(PROBLEM_FIELDS))})""",
                         tuple(p[f] for f in PROBLEM_FIELDS))
-        for chunk in _chunks(sorted(p["id"] for p in problems)):
+        for chunk in chunks(sorted(p["id"] for p in problems)):
             marks = ", ".join("?" * len(chunk))
             out.executemany("INSERT INTO problem_patterns (problem_id, pattern_id) VALUES (?, ?)",
                             [tuple(r) for r in conn.execute(
@@ -217,7 +212,7 @@ def import_account(conn, copy):
             problem_patterns.setdefault(problem_id, set()).add(patterns[pattern_id])
 
     problems = {}
-    for chunk in _chunks(sorted(used)):
+    for chunk in chunks(sorted(used)):
         marks = ", ".join("?" * len(chunk))
         for r in copy.execute(f"SELECT id, title, link, difficulty, rating, is_custom FROM problems"
                               f" WHERE id IN ({marks})", chunk):

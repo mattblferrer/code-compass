@@ -30,8 +30,3 @@ def review_schedule(attempts):
         due = add_days(attempt["date"], interval)
         rows.append({"kind": kind, "interval": interval, "due": due})
     return rows
-
-
-def next_due(attempts):
-    rows = review_schedule(attempts)
-    return rows[-1]["due"] if rows else None

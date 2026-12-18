@@ -178,6 +178,11 @@ def file_row(name="Acme", pattern="Stack", share="20.0", **extra):
             "pattern": pattern, "share": share, **extra}
 
 
+def find(companies, name):
+    """The company under a name or alias, as the form looks it up."""
+    return companies.get(presets.lookup_names(companies).get(name.strip().casefold()))
+
+
 def listed_row(name, problems="4"):
     return file_row(name, pattern="", share="", counted="", catalog_share="", problems=problems)
 
@@ -185,20 +190,20 @@ def listed_row(name, problems="4"):
 def test_reading_the_file_and_finding_companies():
     companies = presets.parse_companies([file_row(), file_row(pattern="Heap", share="10.0"),
                                          file_row("Meta"), file_row("tcs")], CATEGORIES)
-    acme = presets.find(companies, "  ACME ")
+    acme = find(companies, "  ACME ")
     assert acme["shares"] == [("Stack", 20.0), ("Heap", 10.0)] and acme["problems"] == 40
-    assert presets.find(companies, "Facebook")["company"] == "Meta"  # An alias.
-    assert presets.find(companies, "TCS")["company"] == "TCS"  # Shown as it is written, not in lowercase.
-    assert presets.find(companies, "Initech") is None and presets.find(companies, "") is None
+    assert find(companies, "Facebook")["company"] == "Meta"  # An alias.
+    assert find(companies, "TCS")["company"] == "TCS"  # Shown as it is written, not in lowercase.
+    assert find(companies, "Initech") is None and find(companies, "") is None
     assert presets.lookup_names(companies) == {"acme": "acme", "meta": "meta", "tcs": "tcs", "facebook": "meta",
                                                "tata consultancy services": "tcs"}
 
 
 def test_a_company_with_no_pattern_is_read_without_shares():
     companies = presets.parse_companies([file_row(), listed_row("hubspot"), listed_row("Tiny", "1")], CATEGORIES)
-    assert presets.find(companies, "HubSpot") == {"company": "HubSpot", "problems": 4, "counted": None,
+    assert find(companies, "HubSpot") == {"company": "HubSpot", "problems": 4, "counted": None,
                                                   "catalog_share": None, "snapshot": "2026-10-20", "shares": []}
-    assert presets.find(companies, "tiny")["problems"] == 1
+    assert find(companies, "tiny")["problems"] == 1
 
 
 def test_a_company_with_no_pattern_has_one_row_and_no_numbers_but_its_problems():
@@ -445,8 +450,8 @@ def test_help_explains_presets_with_the_rules_values(preset_client, monkeypatch)
 
 def test_the_form_builds_the_preset_views_once(preset_client, preset_app, monkeypatch):
     built = []
-    real = views._build_company_presets
-    monkeypatch.setattr(views, "_build_company_presets", lambda conn: built.append(1) or real(conn))
+    real = presets.form_views
+    monkeypatch.setattr(presets, "form_views", lambda *args: built.append(1) or real(*args))
     for _ in range(2):
         assert preset_client.get("/interviews").status_code == 200
     assert preset_client.get("/help").status_code == 200

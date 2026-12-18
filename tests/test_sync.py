@@ -17,8 +17,10 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from codecompass import remote, views
+from codecompass.core import charts
 from codecompass.core import constants as c
 from codecompass.core import sync as rules
+from codecompass.core.sync import rating_change_label
 from codecompass.core.validation import validate_accounts
 from codecompass.db import get_db
 
@@ -752,7 +754,7 @@ def test_rating_chart_places_contests_by_date():
     rows = [{"contest": "A", "date": "2026-01-01", "rating": 1000},
             {"contest": "B", "date": "2026-01-11", "rating": 1100},
             {"contest": "C", "date": "2026-03-01", "rating": 1050}]
-    xs = [d["x"] for d in views.rating_chart(rows)["dots"]]
+    xs = [d["x"] for d in charts.rating_chart(rows)["dots"]]
     # 10 days, then 49 days: the gaps keep that ratio rather than being equal.
     assert (xs[2] - xs[1]) / (xs[1] - xs[0]) == pytest.approx(4.9, rel=0.01)
 
@@ -773,8 +775,8 @@ def test_contest_history_shows_each_change():
     changed = rules.rating_changes("codeforces", rows)
     assert [(r["old_rating"], r["change"]) for r in changed] == [(0, 1602), (1602, 162), (1764, -64)]
     assert rules.rating_changes("leetcode", rows[:1])[0]["change"] == 102  # LeetCode starts at 1500.
-    assert views.rating_change_label(changed[1]) == "1602 → 1764 (+162)"
-    assert views.rating_change_label(changed[2]) == "1764 → 1700 (−64)"
+    assert rating_change_label(changed[1]) == "1602 → 1764 (+162)"
+    assert rating_change_label(changed[2]) == "1764 → 1700 (−64)"
 
 
 @pytest.mark.local_only  # Uses LeetCode, which hosted mode does not sync (R-33).

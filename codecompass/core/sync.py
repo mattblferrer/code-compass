@@ -251,6 +251,20 @@ def rating_changes(site, rows):
     return out
 
 
+def signed(change):
+    """A change with its sign, such as +162 or −87, or nothing for None."""
+    if change is None:
+        return ""
+    return f"+{change}" if change > 0 else ("−" + str(-change) if change < 0 else "0")
+
+
+def rating_change_label(row):
+    """How a contest changed the rating, as in 1602 → 1764 (+162)."""
+    if row.get("old_rating") is None:
+        return str(row["rating"])
+    return f"{row['old_rating']} → {row['rating']} ({signed(row['change'])})"
+
+
 # --- Several items at once (R-33) ---
 # Why a batch leaves an item listed, in the order the message gives the reasons.
 SKIP_REASONS = {

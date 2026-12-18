@@ -466,7 +466,7 @@ def test_pattern_attempts_list_newest_first_and_sort_by_any_column(client, app):
     assert dates == [ago(2), ago(10), ago(20)]
     assert '<th scope="col" aria-sort="descending">' in html  # Date, the default.
     # Clicking Date again sorts oldest first; another column starts in its own first order.
-    assert f'sort=date&amp;order=asc#attempts' in html and f'sort=problem&amp;order=asc#attempts' in html
+    assert 'sort=date&amp;order=asc#attempts' in html and 'sort=problem&amp;order=asc#attempts' in html
     _, by_problem = stack_rows(client, "?sort=problem&order=asc")
     assert by_problem == [ago(10), ago(2), ago(20)]  # Daily Temperatures, then Valid Parentheses newest first.
     _, by_outcome = stack_rows(client, "?sort=outcome&order=desc")

@@ -290,10 +290,6 @@ main {
   margin-top: 1rem;
 }
 
-.signin-panel form {
-  margin: 1.25rem 0 1rem;
-}
-
 @media (max-width: 40rem) {
   .account-link {
     display: none; /* On a phone, Account is in the tab bar's More sheet. */
@@ -357,24 +353,6 @@ main {
     0%, 85% { opacity: 1; }
     100% { opacity: 0; visibility: hidden; }
   }
-}
-
-.banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: baseline;
-  padding: 0.6rem 1rem;
-  margin-bottom: 1.5rem;
-  border-radius: var(--radius);
-  background: var(--due-soft);
-  color: var(--due);
-  font-weight: 600;
-}
-
-.banner a {
-  color: inherit;
-  font-weight: 400;
 }
 
 .field-error {
@@ -994,70 +972,6 @@ tr:last-child td {
   vertical-align: -0.02em;
 }
 
-/* Score chart: one bar per pattern, with ticks where the expected difficulty changes. */
-.chart {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chart li,
-.axis {
-  display: grid;
-  grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) 2.25rem 2.25rem;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.chart li {
-  padding: 0.3rem 0;
-}
-
-.chart li.pending-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.chart .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chart .name a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.chart .name a:hover {
-  text-decoration: underline;
-}
-
-.track {
-  position: relative;
-  height: 0.7rem;
-  border-radius: 3px;
-  background:
-    linear-gradient(90deg, transparent calc(40% - 1px), var(--rule) calc(40% - 1px), var(--rule) 40%, transparent 40%),
-    linear-gradient(90deg, transparent calc(70% - 1px), var(--rule) calc(70% - 1px), var(--rule) 70%, transparent 70%),
-    var(--track);
-}
-
-.track i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--score, 0%);
-  border-radius: 3px;
-  background: var(--bar, var(--data));
-  transform-origin: left;
-  animation: grow 0.5s ease-out both;
-}
-
-.chart .score {
-  text-align: right;
-  font-family: var(--font-number);
-  font-weight: 600;
-}
-
 .change {
   font-family: var(--font-number);
   font-size: var(--step--1);
@@ -1072,69 +986,10 @@ tr:last-child td {
   color: var(--due);
 }
 
-.chart .pending {
-  text-align: right;
-  font-size: var(--step--1);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.axis {
-  font-size: var(--step--1);
-  color: var(--muted);
-}
-
-.axis span:nth-child(2) {
-  position: relative;
-  height: 1.2rem;
-}
-
-.axis b {
-  position: absolute;
-  top: 0;
-  font-weight: 400;
-  transform: translateX(-50%);
-}
-
-.axis b:first-child {
-  transform: none;
-}
-
-.axis b:last-child {
-  transform: translateX(-100%);
-}
-
-@media (max-width: 30rem) {
-  .chart li {
-    grid-template-columns: minmax(0, 1fr) 2.25rem 2.25rem;
-  }
-
-  .chart .track {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .axis {
-    display: none;
-  }
-}
-
 .tag {
   margin-left: 0.35rem;
   font-size: var(--step--1);
   color: var(--data);
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .track i {
-    animation: none;
-  }
 }
 
 /* --- Problem and pattern pages --- */
@@ -2190,27 +2045,6 @@ button.theme-toggle:hover {
 }
 
 /* Interviews beside the form (R-15) */
-.interview-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.interview-list > li {
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--rule);
-}
-
-.interview-list > li:first-child {
-  border-top: 0;
-  padding-top: 0.2rem;
-}
-
-.interview-list > li[aria-current="true"] {
-  box-shadow: inset 3px 0 0 var(--data);
-  padding-left: 0.7rem;
-}
-
 .interview-head {
   display: flex;
   flex-wrap: wrap;

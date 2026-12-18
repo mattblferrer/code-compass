@@ -1,51 +1,43 @@
+"""The app's pages and the actions on them. Routes stay thin: they read the request and the
+clock, call the rules in core/, and render a template or redirect."""
 import csv
-import re
 import io
+import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-from markupsafe import Markup
 from flask import (Blueprint, Response, abort, current_app, flash, g, has_request_context, jsonify, redirect,
                    render_template, request, url_for)
+from markupsafe import Markup
 
 from . import backup, demo, erase, limits, picker, queries, remote
 from . import sync as syncing
-from .core.sync import (CRYPTOHACK_UNMATCHED, LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome,
-                        batch_skip, new_problem_details, outcome_choices, rating_changes, skip_message)
-from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole
-from .core.exchange import COLUMNS, export_rows, plan_import, read_rows, references
+from .core import charts, filters, ordering, progress
 from .core import companies as presets
-from .core import filters, ordering, progress
+from .core import constants as c
 from .core.dates import countdown, days_between, friendly_date, full_date, short_date
+from .core.exchange import COLUMNS, export_rows, plan_import, read_rows, references
 from .core.mastery import expected_level_index
 from .core.plan import joined_patterns, merged_plan, prep_plan
-from .core.timing import median_times
+from .core.problem_refs import ID_HINTS, SITES, from_id, from_link, is_whole
 from .core.reasons import details_hidden
 from .core.recommend import active_interview
-from .core.reviews import ics, review_attempt_ids, schedules
 from .core.resources import AUDIENCES
+from .core.reviews import ics, review_attempt_ids, schedules
 from .core.sites import FILTER_SITES, KINDS, site_label
-from .state import PROBLEM_KINDS, QUANT, SECURITY, Snapshot
-from .core import constants as c
+from .core.sync import (CRYPTOHACK_UNMATCHED, LEETCODE_NOTICE, PROFILE_URLS, batch_message, batch_outcome,
+                        batch_skip, new_problem_details, outcome_choices, rating_changes, signed, skip_message)
+from .core.timing import median_times
 from .core.validation import MESSAGES as VALIDATION_MESSAGES
-from .core.validation import (
-    OUTCOME_DEFINITIONS,
-    OUTCOME_LABELS,
-    format_clock,
-    format_minutes,
-    validate_accounts,
-    validate_attempt,
-    validate_interview,
-    validate_link,
-    validate_note,
-    validate_problem,
-    validate_settings,
-)
-from .core.validation import local_path, web_link
+from .core.validation import (OUTCOME_DEFINITIONS, OUTCOME_LABELS, format_clock, format_minutes, local_path,
+                              validate_accounts, validate_attempt, validate_interview, validate_link, validate_note,
+                              validate_problem, validate_settings, web_link)
 from .db import get_db, hosted
+from .state import PROBLEM_KINDS, QUANT, SECURITY, Snapshot
 
 bp = Blueprint("main", __name__)
+bp.add_app_template_filter(signed)
 
 TOO_MANY_UPLOADS = "Too many files uploaded in the last few minutes. Wait a little and try again."
 
@@ -271,32 +263,9 @@ def progress_page():
     rising, falling = snap.movers()
     latest = sorted(((name, snap.scores[name]["score"]) for name in series if name in snap.scores),
                     key=lambda x: -x[1])
-    return render_template("progress.html", chart=progress_chart(days, series), latest=latest,
+    return render_template("progress.html", chart=charts.progress_chart(days, series), latest=latest,
                            rising=rising, falling=falling, days=c.MOVERS_DAYS,
                            min_attempts=c.MIN_ATTEMPTS)
-
-
-def progress_chart(days, series, width=760, height=300, left=40, right=16, top=14, bottom=30):
-    """Positions for every pattern's score line on one chart, on the same weekly points."""
-    if len(days) < 2 or not series:
-        return None
-    span = len(days) - 1
-
-    def x(i):
-        return round(left + (width - left - right) * i / span, 1)
-
-    def y(score):
-        return round(top + (height - top - bottom) * (1 - score / 100), 1)
-
-    lines = []
-    for name, scores in series.items():
-        points = [{"x": x(i), "y": y(s), "date": days[i], "score": round(s)} for i, s in enumerate(scores)
-                  if s is not None]
-        lines.append({"name": name, "points": points,
-                      "line": " ".join(f"{p['x']},{p['y']}" for p in points)})
-    return {"width": width, "height": height, "left": left, "right": width - right, "lines": lines,
-            "guides": [{"value": v, "y": y(v)} for v in (0, 40, 70, 100)], "first": days[0], "last": days[-1],
-            "axis": height - bottom}
 
 
 @bp.route("/patterns/<name>")
@@ -323,7 +292,7 @@ def pattern(name):
         columns=columns, sort=key, order=order,
         levels=c.LEVELS, outcomes=c.OUTCOMES,
         min_attempts=c.MIN_ATTEMPTS,
-        chart=history_chart(snap.score_history(name)),
+        chart=charts.history_chart(snap.score_history(name)),
         guides=pattern_guides(name),
         links=queries.pattern_links_for(snap.conn, queries.pattern_id(snap.conn, name)),
     )
@@ -350,39 +319,6 @@ def delete_pattern_link(name, link_id):
     queries.delete_pattern_link(conn, pattern_id, link_id) or abort(404)
     flash("Link removed.")
     return redirect(url_for("main.pattern", name=name) + "#guides")
-
-
-def history_chart(points, width=640, height=180, pad=28):
-    """Positions for the score history line on a pattern's page."""
-    scored = [(i, p) for i, p in enumerate(points) if p["score"] is not None]
-    if len(scored) < 2:
-        return None
-    span = max(len(points) - 1, 1)
-
-    def x(i):
-        return round(pad + (width - 2 * pad) * i / span, 1)
-
-    def y(score):
-        return round(height - pad - (height - 2 * pad) * score / 100, 1)
-
-    dots, before = [], None
-    for i, p in scored:
-        shown = round(p["score"])
-        dots.append({"x": x(i), "y": y(p["score"]), "date": p["date"], "score": p["score"], "shown": shown,
-                     "old": before, "change": None if before is None else shown - before,
-                     "attempts": p.get("attempts", 0), "since": p.get("since")})
-        before = shown
-    return {
-        "width": width,
-        "height": height,
-        "line": " ".join(f"{d['x']},{d['y']}" for d in dots),
-        "dots": dots,
-        "guides": [{"value": v, "y": y(v)} for v in (0, 40, 70, 100)],
-        "left": pad,
-        "right": width - pad,
-        "first": points[0]["date"],
-        "last": points[-1]["date"],
-    }
 
 
 @bp.route("/problems/<int:problem_id>/context")
@@ -554,7 +490,7 @@ def history():
     conn = get_db()
     now = today()
     # One read of the attempts, newest first, serves the calendar, the review marks, and the list.
-    every = [dict(a) for a in queries.recent_attempts(conn, limit=None)]
+    every = queries.attempts_with_problems(conn)
     settings_now = queries.current_settings(conn)
     goal = int(settings_now["weekly_goal"])
     totals = progress.day_totals(every)
@@ -569,7 +505,8 @@ def history():
     reviews_on = settings_now["reviews_on"] == "1"
     reviews = review_attempt_ids(schedules(every)) if reviews_on else set()
     patterns = queries.patterns_by_problem(conn, {a["problem_id"] for a in every})
-    rows = [{**a, "review": a["id"] in reviews, "site": site_label(a["link"]), "patterns": patterns.get(a["problem_id"], [])}
+    rows = [{**a, "review": a["id"] in reviews, "site": site_label(a["link"]),
+             "patterns": patterns.get(a["problem_id"], [])}
             for a in every if until is None or a["date"] <= until]
     sites = sorted({r["site"] for r in rows})
     present = {name for r in rows for name in r["patterns"]}
@@ -617,7 +554,8 @@ def running_sync():
 def form_limits():
     """Limits the forms show, from core/constants.py, so a changed constant changes the form too,
     and the sites this mode syncs (R-33), as the pages name them."""
-    return {"sync_names": "Codeforces, AtCoder, or CryptoHack" if hosted() else "Codeforces, AtCoder, LeetCode, or CryptoHack",
+    names = "Codeforces, AtCoder, or CryptoHack" if hosted() else "Codeforces, AtCoder, LeetCode, or CryptoHack"
+    return {"sync_names": names,
             "limits": {"plan_daily_default": c.PLAN_DAILY_DEFAULT, "plan_daily_max": c.PLAN_DAILY_MAX,
                        "max_weekly_goal": c.MAX_WEEKLY_GOAL, "target_slots": c.MAX_TARGET_SLOTS}}
 
@@ -758,7 +696,8 @@ LOOKUP_MESSAGES = {
     "not_found": "{site} has no problem with that ID. Check it, or enter the details by hand.",
     "refused": "{site} refused the request, so the lookup stopped. Try again later, or enter the details by hand.",
     "failed": "Could not reach {site}. Check your connection, or enter the details by hand.",
-    "busy": "{site} is busy with other requests from CodeCompass. Try again in a few seconds, or enter the details by hand.",
+    "busy": "{site} is busy with other requests from CodeCompass. Try again in a few seconds, or enter the details "
+            "by hand.",
 }
 
 
@@ -937,29 +876,9 @@ def company_presets(conn):
     like the presets themselves. Callers must not change it."""
     cached = current_app.extensions.get("company_preset_views")
     if cached is None:
-        cached = current_app.extensions["company_preset_views"] = _build_company_presets(conn)
+        cached = current_app.extensions["company_preset_views"] = presets.form_views(
+            current_app.extensions.get("company_presets", {}), queries.patterns(conn))
     return cached
-
-
-def _build_company_presets(conn):
-    companies = current_app.extensions.get("company_presets", {})
-    rows = queries.patterns(conn)
-    categories = {p["name"]: p["category"] for p in rows}
-    order = [p["name"] for p in rows]
-    most_common = presets.general_view(presets.general(companies, order), categories, order)
-    views, index = [], {}
-    for key, company in sorted(companies.items(), key=lambda item: item[1]["company"].casefold()):
-        if company["shares"]:
-            view = presets.preset_view(company, categories, order)
-        else:
-            view = presets.fallback_view(company) if most_common else None
-        if view:
-            index[key] = len(views)
-            views.append(view)
-    names = {name: index[key] for name, key in presets.lookup_names(companies).items() if key in index}
-    others = sum(1 for view in views if view.get("general"))
-    return {"names": names, "presets": views, "general": most_common, "own": len(views) - others,
-            "others": others}
 
 
 def company_preset(data, name):
@@ -1004,7 +923,8 @@ def filled_interview(conn, editing=None):
         notice = f"Filled in the most common patterns across companies. {saved}"
     elif found:
         chosen = [name for name, _ in found["patterns"]]
-        notice = f"Filled in {len(chosen)} {'pattern' if len(chosen) == 1 else 'patterns'} for {found['company']}. {saved}"
+        count = f"{len(chosen)} {'pattern' if len(chosen) == 1 else 'patterns'}"
+        notice = f"Filled in {count} for {found['company']}. {saved}"
     else:
         chosen = request.form.getlist("patterns")
         company = (form.get("company") or "").strip()
@@ -1249,7 +1169,7 @@ def profile():
         histories.append({
             "site": site, "label": SITES[site], "username": username,
             "url": PROFILE_URLS[site].format(quote(username, safe="")),
-            "synced": synced_label(accounts[site]["last_synced"]), "rows": rows, "chart": rating_chart(rows),
+            "synced": synced_label(accounts[site]["last_synced"]), "rows": rows, "chart": charts.rating_chart(rows),
             "current": rows[-1]["rating"] if rows else None,
             "best": max(r["rating"] for r in rows) if rows else None,
         })
@@ -1532,50 +1452,3 @@ def sync_item_page(item, details, patterns, hint, chosen, form, errors, status=2
         outcome_definitions=OUTCOME_DEFINITIONS, sites=SITES, leetcode_notice=LEETCODE_NOTICE,
         back=sync_filters(), back_url=sync_page_url(),
     ), status
-
-
-@bp.app_template_filter("signed")
-def signed_filter(change):
-    """A rating change with its sign, such as +162 or −87."""
-    if change is None:
-        return ""
-    return f"+{change}" if change > 0 else ("−" + str(-change) if change < 0 else "0")
-
-
-def rating_change_label(row):
-    """How a contest changed the rating, as in 1602 → 1764 (+162)."""
-    if row.get("old_rating") is None:
-        return str(row["rating"])
-    return f"{row['old_rating']} → {row['rating']} ({signed_filter(row['change'])})"
-
-
-def rating_chart(rows, width=640, height=220, left=48, right=16, top=14, bottom=34):
-    """Positions for a site's rating line on a time scale: each contest sits at its date.
-
-    This is the whole history, drawn without JavaScript; js/rating_chart.js redraws it
-    from the same rows so the time axis can be zoomed and panned.
-    """
-    if len(rows) < 2:
-        return None
-    days = [date.fromisoformat(r["date"]).toordinal() for r in rows]
-    pad_days = max((days[-1] - days[0]) * 0.02, 3)
-    start, end = days[0] - pad_days, days[-1] + pad_days
-    low, high = min(r["rating"] for r in rows), max(r["rating"] for r in rows)
-    span = max(high - low, 1)
-
-    def x(day):
-        return round(left + (width - left - right) * (day - start) / (end - start), 1)
-
-    def y(rating):
-        return round(top + (height - top - bottom) * (1 - (rating - low) / span), 1)
-
-    dots = [{"x": x(d), "y": y(r["rating"]), "date": r["date"], "rating": r["rating"], "contest": r["contest"],
-             "change": rating_change_label(r)} for d, r in zip(days, rows)]
-    years = range(date.fromordinal(days[0]).year + 1, date.fromordinal(days[-1]).year + 1)
-    return {
-        "width": width, "height": height, "dots": dots,
-        "line": " ".join(f"{d['x']},{d['y']}" for d in dots),
-        "guides": [{"value": v, "y": y(v)} for v in sorted({low, high})],
-        "ticks": [{"label": str(year), "x": x(date(year, 1, 1).toordinal())} for year in years],
-        "left": left, "right": width - right, "axis": height - bottom, "first": rows[0]["date"], "last": rows[-1]["date"],
-    }

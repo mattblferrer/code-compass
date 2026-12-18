@@ -1,10 +1,7 @@
 {% extends "base.html" %}
+{% from "_form.html" import error, invalid with context %}
 {% from "_page.html" import page_head %}
 {% block title %}Account - CodeCompass{% endblock %}
-{% macro error(field) %}
-  {% if errors.get(field) %}<small class="field-error" id="{{ field }}-error">{{ errors[field] }}</small>{% endif %}
-{% endmacro %}
-{% macro invalid(field) %}{% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}{% endmacro %}
 {% block content %}
   {% if provider %}
     {{ page_head("Account", "Signed in with " ~ provider ~ " as " ~ g.user.login ~ ".") }}
