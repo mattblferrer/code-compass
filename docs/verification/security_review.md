@@ -103,6 +103,21 @@ R-53 asks for a security review before anyone other than the author signs in to 
 | Backups | `export_account` | Pass. The catalog version is left out and its bytes zeroed, so a backup holds only the account's data. |
 | Ignored files | `.gitignore` | Pass. Environment files, local Claude Code settings, and databases are ignored; no tracked file is affected. |
 
+## Review of local mode
+
+- **Date:** 2026-12-19
+- **Scope:** local mode, which has no sign-in and assumes a single trusted user on their own machine (section 2). This is outside R-53, which covers hosted mode; it was done as part of the final review alongside the dashboard changes.
+- **Method:** the AI read the request handling and sent cross-site and foreign-host requests to a local copy with a test client.
+- **Tests:** `tests/test_security.py::test_local_mode_refuses_cross_site_and_foreign_host` (local mode only), which failed before the fix.
+
+### Findings
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| 1 | Medium | Local mode has no sign-in, so merely reaching the app stands in for the user. It accepted state-changing form posts made from other sites, and served requests under any host name, so a web page open in the same browser could erase the data, or read it by rebinding its own name to a local address. Hosted mode was already protected (form tokens, forwarded-host handling). | A local-mode request guard refuses a post that is not same-origin (by `Sec-Fetch-Site`, then `Origin`), and any request whose Host is not localhost, a `.localhost` name, or an IP address; `CODECOMPASS_ALLOWED_HOSTS` adds more. A client the user runs themselves, which sends neither header, is unaffected. |
+
+This is defense in depth for a mode that assumes a trusted machine (section 2); it is not a substitute for the hosted-mode protections, and local mode still has one user and no account separation.
+
 ## Accepted risks
 
 - **A very long first sync** (a username with tens of thousands of submissions) holds a site's turns for minutes, and other accounts' syncs wait. Acceptable at 50 accounts; the per-account sync start limit bounds it.
