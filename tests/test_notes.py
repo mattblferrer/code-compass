@@ -40,8 +40,8 @@ def test_links_are_added_and_removed(client, app):
     two_sum = pid(app, "Two Sum")
     client.post(f"/problems/{two_sum}/links", data={"url": "https://example.org/editorial", "label": "Editorial"})
     for bad in ("javascript:alert(1)", "example.org/x", "ftp://example.org/x", ""):
-        page = client.post(f"/problems/{two_sum}/links", data={"url": bad}, follow_redirects=True).get_data(as_text=True)
-        assert "Enter a web link starting with http:// or https://." in page, bad
+        response = client.post(f"/problems/{two_sum}/links", data={"url": bad}, follow_redirects=True)
+        assert "Enter a web link starting with http:// or https://." in response.get_data(as_text=True), bad
     links = rows(app, "SELECT id, url, label FROM problem_links")
     assert [(l["url"], l["label"]) for l in links] == [("https://example.org/editorial", "Editorial")]
     page = client.get(f"/problems/{two_sum}").get_data(as_text=True)

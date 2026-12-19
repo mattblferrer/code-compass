@@ -30,7 +30,8 @@ def test_the_getting_started_panel_shows_until_the_first_attempt(client, app):
         assert "flask --app codecompass demo" in html and "Load demo history" not in html
 
     response = client.post("/log", data={"problem": PARENS, "date": date.today().isoformat(),
-                                         "outcome": c.SOLVED_ALONE, "time_minutes": "", "time_seconds": "", "notes": ""})
+                                         "outcome": c.SOLVED_ALONE, "time_minutes": "", "time_seconds": "",
+                                         "notes": ""})
     assert response.status_code == 302
     html = page(client)
     assert "Get started" not in html and "Load demo history" not in html

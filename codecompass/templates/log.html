@@ -8,7 +8,8 @@
           {% for r in items %}
             <li>
               <a class="title" href="{{ url_for('main.log_attempt', problem=r['problem']['id']) }}"
-                 data-pick-id="{{ r['problem']['id'] }}" data-pick-label="{{ r['label'] }}">{{ r['problem']['title'] }}</a>
+                 data-pick-id="{{ r['problem']['id'] }}"
+                 data-pick-label="{{ r['label'] }}">{{ r['problem']['title'] }}</a>
               {{ facts(r) }}
             </li>
           {% endfor %}
@@ -53,7 +54,8 @@
           <label class="picker-ref-id">
             Problem ID or link
             <input name="ref" id="problem-ref" value="{{ form.get('ref', '') }}" autocomplete="off" spellcheck="false">
-            <small id="problem-ref-hint">{{ id_hints.get(form.get('site', ''), 'Choose a site first, or paste a link.') }}</small>
+            <small id="problem-ref-hint">
+              {{- id_hints.get(form.get('site', ''), 'Choose a site first, or paste a link.') }}</small>
           </label>
         </div>
         <p class="picker-status" id="problem-status" aria-live="polite"></p>
@@ -63,7 +65,8 @@
       {% if picked and picked.get('custom_url') %}
         <small><a href="{{ picked['custom_url'] }}">Add it as a custom problem</a>.</small>
       {% elif not attempt %}
-        <small class="picker-note">Not listed? <a href="{{ url_for('main.new_problem') }}">Add a custom problem</a>.</small>
+        <small class="picker-note">Not listed?
+          <a href="{{ url_for('main.new_problem') }}">Add a custom problem</a>.</small>
       {% endif %}
     </fieldset>
 
@@ -78,7 +81,8 @@
       <legend>How did it go?</legend>
       {% for outcome in outcomes %}
         <label class="choice outcome-choice">
-          <input type="radio" name="outcome" value="{{ outcome }}" {% if form.get('outcome') == outcome %}checked{% endif %}>
+          <input type="radio" name="outcome" value="{{ outcome }}"
+                 {% if form.get('outcome') == outcome %}checked{% endif %}>
           <span>
             <span class="choice-title">{{ outcome|outcome_mark }}{{ outcome_labels[outcome] }}</span>
             <small>{{ outcome_definitions[outcome] }}</small>
@@ -90,7 +94,8 @@
 
     <label>
       Time taken in minutes (optional)
-      <input type="text" inputmode="decimal" name="time_minutes" id="time-minutes" value="{{ form.get('time_minutes', '') }}"
+      <input type="text" inputmode="decimal" name="time_minutes" id="time-minutes"
+             value="{{ form.get('time_minutes', '') }}"
              {{ invalid("time") }}>
       {{ error("time") }}
     </label>
@@ -123,12 +128,14 @@
         {% include "_log_context.html" %}
       {% else %}
         <h2>This problem</h2>
-        <p class="context-muted">Pick a problem to see its level, patterns, your past attempts, and when its review is due.</p>
+        <p class="context-muted">Pick a problem to see its level, patterns, your past attempts, and when its
+          review is due.</p>
       {% endif %}
     </section>
     <template id="log-context-empty">
       <h2>This problem</h2>
-      <p class="context-muted">Pick a problem to see its level, patterns, your past attempts, and when its review is due.</p>
+      <p class="context-muted">Pick a problem to see its level, patterns, your past attempts, and when its
+        review is due.</p>
     </template>
 
     {% if practice %}

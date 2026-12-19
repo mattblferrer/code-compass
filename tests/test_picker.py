@@ -25,8 +25,10 @@ CF = "https://codeforces.com/problemset/problem/1520/A"
     ("leetcode", "https://leetcode.com/problems/two-sum/description/", "https://leetcode.com/problems/two-sum/"),
     ("atcoder", "abc300_a", "https://atcoder.jp/contests/abc300/tasks/abc300_a"),
     ("hackerrank", "Sock-Merchant", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
-    ("hackerrank", "https://www.hackerrank.com/challenges/sock-merchant/problem?isFullScreen=true", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
-    ("hackerrank", "hackerrank.com/challenges/sock-merchant", "https://www.hackerrank.com/challenges/sock-merchant/problem"),
+    ("hackerrank", "https://www.hackerrank.com/challenges/sock-merchant/problem?isFullScreen=true",
+     "https://www.hackerrank.com/challenges/sock-merchant/problem"),
+    ("hackerrank", "hackerrank.com/challenges/sock-merchant",
+     "https://www.hackerrank.com/challenges/sock-merchant/problem"),
     ("hackerrank", "https://www.hackerrank.com/challenges/2d-array/problem?h_l=interview&playlist_slugs%5B%5D=arrays",
      "https://www.hackerrank.com/challenges/2d-array/problem"),
     ("projecteuler", "42", "https://projecteuler.net/problem=42"),
@@ -141,7 +143,8 @@ def test_search_puts_the_exact_title_first(app, client):
         for i in range(c.SEARCH_LIMIT + 3):
             queries.add_custom_problem(get_db(), {"title": f"King {i}", "link": None, "difficulty": "easy",
                                                   "patterns": ["Greedy"]})
-        queries.add_custom_problem(get_db(), {"title": "KING", "link": None, "difficulty": "easy", "patterns": ["Greedy"]})
+        queries.add_custom_problem(get_db(), {"title": "KING", "link": None, "difficulty": "easy",
+                                              "patterns": ["Greedy"]})
     results = client.get("/problems/search?q=king").get_json()
     assert len(results) == c.SEARCH_LIMIT and results[0]["label"] == "KING (custom)"
 

@@ -338,7 +338,8 @@ def test_the_form_offers_the_presets(preset_client):
     assert "Presets for 2 companies, and the most common patterns for 1 more, from LeetCode" in page
     assert 'name="fill_preset"' in page and "js/company_preset.js" in page
     # Enter in a field still adds the interview: that button comes first.
-    assert page.index('class="visually-hidden" tabindex="-1" aria-hidden="true">Add interview') < page.index("fill_preset")
+    add = page.index('class="visually-hidden" tabindex="-1" aria-hidden="true">Add interview')
+    assert add < page.index("fill_preset")
 
 
 def test_filling_in_without_javascript_checks_exactly_the_preset(preset_client, preset_app):

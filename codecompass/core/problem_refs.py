@@ -191,7 +191,8 @@ def from_link(text):
         host = host[4:]
     parts = [p for p in url.path.split("/") if p]
 
-    if host in ("codeforces.com", "mirror.codeforces.com", "m1.codeforces.com", "m2.codeforces.com", "m3.codeforces.com"):
+    if host in ("codeforces.com", "mirror.codeforces.com", "m1.codeforces.com", "m2.codeforces.com",
+                "m3.codeforces.com"):
         if len(parts) >= 4 and parts[:2] == ["problemset", "problem"] and is_whole(parts[2]):
             return "codeforces", codeforces_link(parts[2], parts[3])
         if len(parts) >= 4 and parts[0] == "contest" and is_whole(parts[1]) and parts[2] == "problem":

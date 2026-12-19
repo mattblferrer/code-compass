@@ -10,22 +10,30 @@
       {% if chart %}
         <section class="panel lead" aria-labelledby="score-chart-heading">
           <h2 id="score-chart-heading">Score over time</h2>
-          {# Without JavaScript each dot has a title; js/score_chart.js adds the details box used by the rating history. #}
+          {# Without JavaScript each dot has a title; js/score_chart.js adds the details box used by
+             the rating history. #}
           <figure class="history score-chart" data-points='{{ chart['dots']|tojson }}'>
             <svg viewBox="0 0 {{ chart['width'] }} {{ chart['height'] }}" role="img"
-                 aria-label="Score from {{ chart['first'] }} to {{ chart['last'] }}, ending at {{ chart['dots'][-1]['shown'] }}">
+                 aria-label="{{ 'Score from %s to %s, ending at %s'|format(chart['first'], chart['last'],
+                                                                         chart['dots'][-1]['shown']) }}">
               {% for g in chart['guides'] %}
-                <line class="guide{{ ' band' if g['value'] in (40, 70) }}" x1="{{ chart['left'] }}" x2="{{ chart['right'] }}" y1="{{ g['y'] }}" y2="{{ g['y'] }}"></line>
-                <text class="guide-label" x="{{ chart['left'] - 6 }}" y="{{ g['y'] + 4 }}" text-anchor="end">{{ g['value'] }}</text>
+                <line class="guide{{ ' band' if g['value'] in (40, 70) }}" x1="{{ chart['left'] }}"
+                      x2="{{ chart['right'] }}" y1="{{ g['y'] }}" y2="{{ g['y'] }}"></line>
+                <text class="guide-label" x="{{ chart['left'] - 6 }}" y="{{ g['y'] + 4 }}"
+                      text-anchor="end">{{ g['value'] }}</text>
               {% endfor %}
               <polyline class="line" points="{{ chart['line'] }}"></polyline>
               {% for d in chart['dots'] %}
-                <circle class="dot" cx="{{ d['x'] }}" cy="{{ d['y'] }}" r="3.5"><title>{{ d['date'] }}: {{ d['shown'] }}{% if d['change'] is not none %} ({{ d['change']|signed }}){% endif %}</title></circle>
+                <circle class="dot" cx="{{ d['x'] }}" cy="{{ d['y'] }}" r="3.5"><title>
+                  {{- d['date'] }}: {{ d['shown'] }}
+                  {%- if d['change'] is not none %} ({{ d['change']|signed }}){% endif -%}
+                </title></circle>
               {% endfor %}
             </svg>
             <figcaption>
               <span>{{ chart['first']|short_day }}</span>
-              <span>Weekly, from the third attempt. Lines at 40 and 70 mark where the expected difficulty changes.</span>
+              <span>Weekly, from the third attempt. Lines at 40 and 70 mark where the expected difficulty
+                changes.</span>
               <span>Today</span>
             </figcaption>
           </figure>
@@ -43,16 +51,22 @@
               {% for col in columns %}
                 <th scope="col" aria-sort="{{ col.aria }}">
                   <a class="sort" data-key="{{ col.key }}"
-                     href="{{ url_for('main.pattern', name=pattern['name'], sort=col.key, order=col.next) }}#attempts">{{ col.label }}<span class="sort-arrow" aria-hidden="true"></span></a>
+                     href="{{ url_for('main.pattern', name=pattern['name'], sort=col.key, order=col.next) }}#attempts">
+                    {{- col.label }}<span class="sort-arrow" aria-hidden="true"></span></a>
                 </th>
               {% endfor %}
             </tr></thead>
             <tbody>
               {% for r in rows %}
-                <tr data-date="{{ r['date'] }}" data-id="{{ r['attempt']['id'] }}" data-problem="{{ r['problem']['title']|lower }}"
-                    data-difficulty="{{ levels.index(r['difficulty']) }}" data-outcome="{{ outcomes.index(r['outcome']) }}">
+                <tr data-date="{{ r['date'] }}" data-id="{{ r['attempt']['id'] }}"
+                    data-problem="{{ r['problem']['title']|lower }}"
+                    data-difficulty="{{ levels.index(r['difficulty']) }}"
+                    data-outcome="{{ outcomes.index(r['outcome']) }}">
                   <td class="date-cell">{{ r['date']|when }}</td>
-                  <td class="problem-cell"><a href="{{ url_for('main.problem', problem_id=r['problem']['id']) }}">{{ r['problem']['title'] }}</a></td>
+                  <td class="problem-cell">
+                    <a href="{{ url_for('main.problem', problem_id=r['problem']['id']) }}">
+                      {{- r['problem']['title'] }}</a>
+                  </td>
                   <td class="level-cell">{{ r['difficulty']|capitalize }}</td>
                   <td class="outcome-cell">{{ r['outcome']|outcome_mark }}{{ r['outcome']|outcome }}</td>
                 </tr>
@@ -75,7 +89,8 @@
             <div><dt>Attempts</dt><dd>{{ rows|length }}</dd></div>
           </dl>
         {% else %}
-          <p class="context-muted">Not enough data: a score needs at least {{ min_attempts }} attempts. {{ rows|length }} so far.</p>
+          <p class="context-muted">Not enough data: a score needs at least {{ min_attempts }} attempts.
+            {{ rows|length }} so far.</p>
         {% endif %}
         {% if times %}
           {# R-49: shown only; time taken never changes scores, reviews, or recommendations (R-26). #}
@@ -101,14 +116,19 @@
         {% else %}
           <p class="context-muted">No curated guides for this pattern yet. Add your own below.</p>
         {% endif %}
-        <p class="small-print">Guides open on other sites. Reading one during an attempt counts as help, so log that attempt as solved with hints.</p>
+        <p class="small-print">Guides open on other sites. Reading one during an attempt counts as help, so log that
+          attempt as solved with hints.</p>
         <h3>Your links</h3>
         {% if links %}
           <ul class="link-list">
             {% for l in links %}
               <li>
-                {% if l['url']|web_link %}<a href="{{ l['url']|web_link }}" target="_blank" rel="noopener noreferrer">{{ l['label'] or l['url'] }}</a>{% else %}{{ l['label'] or l['url'] }}{% endif %}
-                <form method="post" action="{{ url_for('main.delete_pattern_link', name=pattern['name'], link_id=l['id']) }}" class="inline">{{ csrf_field() }}
+                {% if l['url']|web_link %}
+                  <a href="{{ l['url']|web_link }}" target="_blank" rel="noopener noreferrer">
+                    {{- l['label'] or l['url'] }}</a>
+                {% else %}{{ l['label'] or l['url'] }}{% endif %}
+                <form method="post" action="{{ url_for('main.delete_pattern_link', name=pattern['name'],
+                    link_id=l['id']) }}" class="inline">{{ csrf_field() }}
                   <button type="submit" class="text" aria-label="Remove {{ l['label'] or l['url'] }}">Remove</button>
                 </form>
               </li>
@@ -117,7 +137,8 @@
         {% else %}
           <p class="context-muted">Keep a guide, video, or write-up you like for this pattern.</p>
         {% endif %}
-        <form method="post" action="{{ url_for('main.add_pattern_link', name=pattern['name']) }}" class="link-form">{{ csrf_field() }}
+        <form method="post" action="{{ url_for('main.add_pattern_link', name=pattern['name']) }}" class="link-form">
+          {{ csrf_field() }}
           <label>Link <input type="url" name="url" placeholder="https://" required></label>
           <label>Label (optional) <input name="label" maxlength="200"></label>
           <button type="submit" class="small">Add link</button>

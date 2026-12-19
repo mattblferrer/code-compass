@@ -513,16 +513,19 @@ def to_markdown(companies, categories, order, unmapped):
                   f"these instead: {chosen or '(none)'}.", "", f"All shares: {shares}."]
     if others:
         lines += ["", "## Companies without shares of their own", "",
-                  f"Fewer than {c.COMPANY_MIN_PROBLEMS} problems, or none counted, with how many problems each has:", "",
+                  f"Fewer than {c.COMPANY_MIN_PROBLEMS} problems, or none counted, with how many problems "
+                  "each has:", "",
                   ", ".join(f"{company['company']} ({company['problems']})" for company in others)]
     lines += ["", "## LeetCode topics", "",
               "Used only for problems that are not in the catalog.", "",
               "**Specific** topics map to one pattern each:", "",
               "| Topic | Pattern |", "| --- | --- |"]
-    lines += [f"| {topic} | {SPECIFIC[topic]} |" for topic in sorted(SPECIFIC, key=lambda t: (order.index(SPECIFIC[t]), t))]
+    lines += [f"| {topic} | {SPECIFIC[topic]} |"
+              for topic in sorted(SPECIFIC, key=lambda t: (order.index(SPECIFIC[t]), t))]
     lines += ["", "**Generic** topics map to their pattern only when none of a problem's topics is specific:", "",
               "| Topic | Pattern |", "| --- | --- |"]
-    lines += [f"| {topic} | {GENERIC[topic]} |" for topic in sorted(GENERIC, key=lambda t: (order.index(GENERIC[t]), t))]
+    lines += [f"| {topic} | {GENERIC[topic]} |"
+              for topic in sorted(GENERIC, key=lambda t: (order.index(GENERIC[t]), t))]
     lines += ["", f"{' and '.join(sorted(TRAVERSAL))} map to Graph Traversal only when the problem has none of "
               f"{', '.join(sorted(TREE_TOPICS))}; otherwise they count as specific topics.", "",
               "**Topics that map to nothing**, with how many rows in the snapshot have each:", ""]

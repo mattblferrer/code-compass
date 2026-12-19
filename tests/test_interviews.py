@@ -139,7 +139,8 @@ def test_plan_page_and_daily_target(client, app):
     assert plan.count('<li class="') == 4  # Today and the next three days; the last is mixed.
     assert "Mixed review" in plan and "of 2 solved" in plan
     bad = add(client, company="Beta", date=day(4), daily_target="0")
-    assert bad.status_code == 400 and "Enter a whole number of problems a day from 1 to 20." in bad.get_data(as_text=True)
+    assert bad.status_code == 400
+    assert "Enter a whole number of problems a day from 1 to 20." in bad.get_data(as_text=True)
 
 
 def plan_page(client, app, company):

@@ -10,7 +10,8 @@ def schedules(attempts):
     """{problem_id: (schedule attempts, schedule rows)} for every scheduled problem.
 
     Each attempt belongs to one schedule: the problem it reviewed, for a sibling attempt made
-    for that problem's review, or else its own problem. Grouping them in one pass keeps this linear in the number of attempts.
+    for that problem's review, or else its own problem. Grouping them in one pass keeps this
+    linear in the number of attempts.
     """
     groups = {}
     for a in attempts:

@@ -737,7 +737,8 @@ def run_lookup(conn, form, lookup, pattern_names):
             remote.pacer.reset(token)
     filled = {"title": details["title"], "link": details["link"], "difficulty": details["difficulty"],
               "rating": "" if details["rating"] is None else str(details["rating"])}
-    missing = [name for name, value in (("level", details["difficulty"]), ("patterns", details["patterns"])) if not value]
+    missing = [name for name, value in (("level", details["difficulty"]), ("patterns", details["patterns"]))
+               if not value]
     note = f"Filled in from {details['site']}. Check the details"
     note += f", choose the {' and '.join(missing)}," if missing else ","
     return filled, details["patterns"], {**lookup, "site": site, "message": note + " then add the problem.", "ok": True}
@@ -1032,9 +1033,8 @@ def export_csv():
     """All attempts as CSV, in logged order (R-19)."""
     conn = get_db()
     attempts = queries.all_attempts(conn)
-    problems = queries.problems_by_id(
-        conn, {a["problem_id"] for a in attempts} | {a["review_of_problem_id"] for a in attempts if a["review_of_problem_id"]}
-    )
+    reviewed = {a["review_of_problem_id"] for a in attempts if a["review_of_problem_id"]}
+    problems = queries.problems_by_id(conn, {a["problem_id"] for a in attempts} | reviewed)
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=COLUMNS, lineterminator="\n")
     writer.writeheader()

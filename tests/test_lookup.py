@@ -124,7 +124,8 @@ def test_saving_after_a_lookup_keeps_the_rating(client, app, sites):
         "difficulty": "easy", "rating": "800", "patterns": ["Simulation and Implementation"]})
     assert response.status_code == 302
     with app.app_context():
-        row = get_db().execute("SELECT rating, is_custom FROM problems WHERE title = 'Do Not Be Distracted!'").fetchone()
+        row = get_db().execute("""SELECT rating, is_custom FROM problems
+                                  WHERE title = 'Do Not Be Distracted!'""").fetchone()
     assert (row["rating"], row["is_custom"]) == (800, 1)
 
 
@@ -153,7 +154,8 @@ def test_unknown_ids(client, sites):
 
 
 def test_refused_and_failed_lookups_leave_manual_entry_working(client, app, sites):
-    sites.fail[remote.CODEFORCES_PROBLEMS] = urllib.error.HTTPError(remote.CODEFORCES_PROBLEMS, 403, "Forbidden", {}, None)
+    url = remote.CODEFORCES_PROBLEMS
+    sites.fail[url] = urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
     page = look_up(client, "1520A")
     assert "Codeforces refused the request, so the lookup stopped." in page
     assert 'value="https://codeforces.com/problemset/problem/1520/A"' in page  # The link is kept for manual entry.

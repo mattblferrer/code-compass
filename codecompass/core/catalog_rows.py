@@ -46,7 +46,8 @@ def parse_patterns(rows, filename="patterns.csv"):
             errors.append(f"row {number}: " + "; ".join(problems))
             continue
         seen.add(name)
-        patterns.append({"name": name, "category": category, "tier": tier, "family": family, "description": description})
+        patterns.append({"name": name, "category": category, "tier": tier, "family": family,
+                         "description": description})
     if errors:
         raise DataFileError(filename, errors)
     return patterns

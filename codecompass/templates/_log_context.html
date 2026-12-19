@@ -8,7 +8,10 @@
 <p class="context-title">
   <a href="{{ url_for('main.problem', problem_id=p['id']) }}">{{ p['title'] }}</a>
   <span class="source">{{ p['link']|site }}</span>
-  {% if not context.details_hidden %}<span class="mark level-{{ p['difficulty']|replace(' ', '-') }}">{{ p['difficulty']|capitalize }}</span>{% endif %}
+  {% if not context.details_hidden %}
+    {% set level = p['difficulty'] %}
+    <span class="mark level-{{ level|replace(' ', '-') }}">{{ level|capitalize }}</span>
+  {% endif %}
 </p>
 {% if context.completes and not context.details_hidden %}
   <p class="context-note">Logging it completes the review of <strong>{{ context.completes['title'] }}</strong>.</p>
@@ -19,7 +22,8 @@
 
 <h3>Patterns</h3>
 {% if context.details_hidden %}
-  <p class="context-muted">Hidden until you solve it, as you chose in <a href="{{ url_for('main.settings', _anchor='setting-hide_details') }}">settings</a>.</p>
+  <p class="context-muted">Hidden until you solve it, as you chose in
+    <a href="{{ url_for('main.settings', _anchor='setting-hide_details') }}">settings</a>.</p>
 {% elif context.patterns_hidden %}
   <p class="context-muted">Hidden until you show the hint or log an attempt.</p>
 {% else %}
@@ -42,7 +46,8 @@
     {% endfor %}
   </ul>
   {% if context.attempt_count > context.attempts|length %}
-    <p class="context-muted"><a href="{{ url_for('main.problem', problem_id=p['id']) }}">All {{ context.attempt_count }} attempts</a></p>
+    <p class="context-muted"><a href="{{ url_for('main.problem', problem_id=p['id']) }}">All
+      {{ context.attempt_count }} attempts</a></p>
   {% endif %}
 {% else %}
   <p class="context-muted">None yet. This will be your first.</p>
@@ -51,10 +56,13 @@
   <p class="context-muted">Next review due <time datetime="{{ context.due }}">{{ context.due }}</time></p>
 {% endif %}
 
-{% set open_link = p['link']|web_link if p['link'] and p['link'].startswith('http') and p['source'] != 'Demo' else None %}
+{% set open_link = p['link']|web_link if p['link'] and p['link'].startswith('http')
+    and p['source'] != 'Demo' else None %}
 {% if open_link or context.offer_reveal %}
   <div class="context-actions">
-    {% if open_link %}<a class="button small quiet" href="{{ open_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
-    {% if context.offer_reveal %}{{ hint_block(p, context.hint_eligible, None, hint_next, hint_swap, context.details_hidden, "small quiet") }}{% endif %}
+    {% if open_link %}<a class="button small quiet" href="{{ open_link }}" target="_blank"
+        rel="noopener">Open problem</a>{% endif %}
+    {% if context.offer_reveal %}{{ hint_block(p, context.hint_eligible, None, hint_next, hint_swap,
+        context.details_hidden, "small quiet") }}{% endif %}
   </div>
 {% endif %}

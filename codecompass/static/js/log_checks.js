@@ -23,7 +23,8 @@
       if (note) note.remove();
       if (target) {
         target.removeAttribute("aria-invalid");
-        var rest = (target.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && x !== id; });
+        var rest = (target.getAttribute("aria-describedby") || "").split(" ")
+          .filter(function (x) { return x && x !== id; });
         if (rest.length) target.setAttribute("aria-describedby", rest.join(" "));
         else target.removeAttribute("aria-describedby");
       }
@@ -77,7 +78,8 @@
       report("problem", search, picker, null);
       return;
     }
-    fetch(form.getAttribute("data-check-url") + "?title=" + encodeURIComponent(text), { headers: { "Accept": "application/json" } })
+    var url = form.getAttribute("data-check-url") + "?title=" + encodeURIComponent(text);
+    fetch(url, { headers: { "Accept": "application/json" } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (answer) {
         if (ticket === pending && !chosen.value) report("problem", search, picker, answer.message);

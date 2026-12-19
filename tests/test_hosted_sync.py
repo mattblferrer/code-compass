@@ -101,7 +101,8 @@ def test_a_sync_waits_for_its_turn_when_another_holds_the_site(hosted, sites, mo
     assert run_to_end(client, no_waiting) == 1
 
 
-def test_a_paused_sync_resumes_where_it_stopped_after_a_restart(hosted, sites, monkeypatch, tmp_path, catalog_path, no_waiting):
+def test_a_paused_sync_resumes_where_it_stopped_after_a_restart(
+        hosted, sites, monkeypatch, tmp_path, catalog_path, no_waiting):
     monkeypatch.setattr(c, "SYNC_STEP_SECONDS", 1.0)
     client = linked(hosted, monkeypatch, 101, "ada")
     client.post("/sync", headers={"X-Sync-Background": "1"})

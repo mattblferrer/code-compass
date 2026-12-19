@@ -10,15 +10,20 @@
     <section class="panel side" aria-labelledby="submission-heading">
       <h2 id="submission-heading">The submission</h2>
       <p class="context-title">
-        {% if item['problem_link']|web_link %}<a href="{{ item['problem_link']|web_link }}" rel="noreferrer" target="_blank">{{ item['title'] }}</a>{% else %}{{ item['title'] }}{% endif %}
+        {% if item['problem_link']|web_link %}<a href="{{ item['problem_link']|web_link }}" rel="noreferrer"
+            target="_blank">{{ item['title'] }}</a>{% else %}{{ item['title'] }}{% endif %}
       </p>
       <ul class="context-list">
         <li><span>Site</span><span>{{ sites[item['site']] }}</span></li>
         <li><span>Date</span>{{ item['date']|when }}</li>
-        <li><span>Result</span><span class="verdict {{ 'ac' if item['accepted'] else 'wa' }}">{{ "Accepted" if item['accepted'] else "No accepted submission" }}</span></li>
-        {% if item['rating'] is not none %}<li><span>Rating on {{ sites[item['site']] }}</span><span>{{ item['rating'] }}</span></li>{% endif %}
+        <li><span>Result</span><span class="verdict {{ 'ac' if item['accepted'] else 'wa' }}">
+          {{- "Accepted" if item['accepted'] else "No accepted submission" }}</span></li>
+        {% if item['rating'] is not none %}
+          <li><span>Rating on {{ sites[item['site']] }}</span><span>{{ item['rating'] }}</span></li>
+        {% endif %}
       </ul>
-      {% if details %}<p class="context-muted">This problem is new to CodeCompass, so it is added as a custom problem when you confirm.</p>{% endif %}
+      {% if details %}<p class="context-muted">This problem is new to CodeCompass, so it is added as a custom problem
+        when you confirm.</p>{% endif %}
       {% if item['site'] == 'leetcode' %}<p class="notice" role="note">{{ leetcode_notice }}</p>{% endif %}
     </section>
   </aside>
@@ -33,7 +38,8 @@
         <select name="difficulty" {{ invalid("difficulty") }}>
           <option value="">Choose one</option>
           {% for level in levels %}
-            <option value="{{ level }}" {% if form.get('difficulty') == level %}selected{% endif %}>{{ level|capitalize }}</option>
+            <option value="{{ level }}" {% if form.get('difficulty') == level %}selected{% endif %}>
+              {{- level|capitalize }}</option>
           {% endfor %}
         </select>
         {{ error("difficulty") }}
@@ -51,7 +57,8 @@
       {% if hint %}<small>You revealed a hint for this problem, so it cannot count as solved alone.</small>{% endif %}
       {% for outcome in choices if not (hint and outcome == 'solved_alone') %}
         <label class="choice">
-          <input type="radio" name="outcome" value="{{ outcome }}" {% if form.get('outcome') == outcome %}checked{% endif %}>
+          <input type="radio" name="outcome" value="{{ outcome }}"
+                 {% if form.get('outcome') == outcome %}checked{% endif %}>
           <span>{{ outcome_labels[outcome] }}<small>{{ outcome_definitions[outcome] }}</small></span>
         </label>
       {% endfor %}

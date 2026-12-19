@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% from "_practice.html" import facts, practice_rows, start_actions %}
 {% block title %}Dashboard - CodeCompass{% endblock %}
-{% set day_labels = {"review": "Review done", "practice": "Practice only", "missed": "Review missed", "quiet": "No practice"} %}
+{% set day_labels = {"review": "Review done", "practice": "Practice only", "missed": "Review missed",
+    "quiet": "No practice"} %}
 {% macro score_row(p) %}
   {% set s = p['score'] %}
-  <li class="{{ 'unstarted' if not p['attempts'] else ('started' if s is none else ('scored weak' if s < low_score else 'scored')) }}">
+  <li class="{{ 'unstarted' if not p['attempts']
+      else ('started' if s is none else ('scored weak' if s < low_score else 'scored')) }}">
     <a href="{{ url_for('main.pattern', name=p['name']) }}">{{ p['name'] }}</a>
     {% if p['target'] or p['mastered'] or p['category'] == 'advanced' %}
       <span class="score-tags">
@@ -26,23 +28,34 @@
   <section id="today" class="start-here" aria-labelledby="today-heading">
     {% if not new_user and reviews_on %}
       <p class="start-status">
-        <span role="status">{% if due_count %}<a class="due-count" href="{{ url_for('main.review_queue') }}">{{ due_count }} {{ "review is" if due_count == 1 else "reviews are" }} due</a>{% endif %}</span>
+        <span role="status">
+          {%- if due_count %}<a class="due-count" href="{{ url_for('main.review_queue') }}">
+            {{- due_count }} {{ "review is" if due_count == 1 else "reviews are" }} due</a>{% endif -%}
+        </span>
         <span>Review streak: {{ streak }} {{ "day" if streak == 1 else "days" }}</span>
       </p>
     {% endif %}
     {% if first %}
-      <h2 id="today-heading"><span class="visually-hidden">Practice next: </span><a href="{{ url_for('main.problem', problem_id=first['problem']['id']) }}">{{ first['problem']['title'] }}</a></h2>
+      <h2 id="today-heading"><span class="visually-hidden">Practice next: </span>
+        {#- -#}
+        <a href="{{ url_for('main.problem', problem_id=first['problem']['id']) }}">
+          {{- first['problem']['title'] }}</a></h2>
       {{ facts(first) }}
       {{ start_actions(first) }}
     {% else %}
       <h2 id="today-heading">Nothing to practice yet</h2>
-      <p class="facts">Problems appear here once the catalog has entries, or after "not now" periods end. You can also <a href="{{ url_for('main.new_problem') }}">add a custom problem</a>.</p>
+      <p class="facts">Problems appear here once the catalog has entries, or after "not now" periods end.
+        You can also <a href="{{ url_for('main.new_problem') }}">add a custom problem</a>.</p>
     {% endif %}
     {% if sync_pending %}
-      <p class="start-note"><a href="{{ url_for('main.sync_page') }}">{{ sync_pending }} synced {{ "submission" if sync_pending == 1 else "submissions" }}</a> {{ "waits" if sync_pending == 1 else "wait" }} for an outcome.</p>
+      {% set one = sync_pending == 1 %}
+      <p class="start-note"><a href="{{ url_for('main.sync_page') }}">
+        {{- sync_pending }} synced {{ "submission" if one else "submissions" }}</a> {{ "waits" if one else "wait" -}}
+        {{ " for an outcome." }}</p>
     {% endif %}
     {% if interview %}
-      <p class="start-note">Focused on your <a href="{{ url_for('main.interviews') }}">interview</a> with {{ interview['companies']|join(" and ") }} on {{ interview['date']|short_day }}.</p>
+      <p class="start-note">Focused on your <a href="{{ url_for('main.interviews') }}">interview</a>
+        with {{ interview['companies']|join(" and ") }} on {{ interview['date']|short_day }}.</p>
     {% endif %}
   </section>
 
@@ -52,7 +65,8 @@
        in its own database, opened with the demo command. #}
     <section class="panel getting-started" aria-labelledby="start-heading">
       <h2 id="start-heading">Get started</h2>
-      <p>CodeCompass scores each pattern from your attempts, brings problems back for review before you forget them, and suggests what to practice next. Add some practice to begin:</p>
+      <p>CodeCompass scores each pattern from your attempts, brings problems back for review before you forget them, and
+        suggests what to practice next. Add some practice to begin:</p>
       <ul class="start-ways">
         <li><a href="{{ url_for('main.log_attempt') }}">Log an attempt</a>
           <p>Find a problem and say how it went. It takes about 30 seconds.</p></li>
@@ -63,12 +77,14 @@
       </ul>
       <div class="start-demo">
         {% if hosted_mode %}
-          <p>To look around first, load 8 weeks of made-up practice into this account. Deleting all data in settings removes it.</p>
+          <p>To look around first, load 8 weeks of made-up practice into this account. Deleting all data in settings
+            removes it.</p>
           <form method="post" action="{{ url_for('main.load_demo') }}">{{ csrf_field() }}
             <button type="submit" class="quiet">Load demo history</button>
           </form>
         {% else %}
-          <p>To look around first, open the demo: 8 weeks of made-up practice in a database of its own, so it never touches yours. Stop the app, then in PowerShell:</p>
+          <p>To look around first, open the demo: 8 weeks of made-up practice in a database of its own, so it never
+            touches yours. Stop the app, then in PowerShell:</p>
           <pre><code>$env:CODECOMPASS_DEMO = "1"
 flask --app codecompass demo
 flask --app codecompass run</code></pre>
@@ -85,18 +101,22 @@ flask --app codecompass run</code></pre>
           {# Each kind of problem in use has its own list (R-62, R-64), shown one at a time (app.css). #}
           <div class="segmented" role="radiogroup" aria-label="Which list to show">
             {% for l in lists %}
-              <label><input type="radio" name="list" value="{{ l['id'] }}" {% if loop.first %}checked{% endif %}><span>{{ l['name'] }}</span></label>
+              <label><input type="radio" name="list" value="{{ l['id'] }}"
+                            {% if loop.first %}checked{% endif %}><span>{{ l['name'] }}</span></label>
             {% endfor %}
           </div>
         {% endif %}
       </div>
       {% for l in lists %}
         <section id="{{ l['id'] }}-panel" aria-label="{{ l['name'] }} problems">
-          {% set rest = l['problems']|rejectattr('problem.id', 'equalto', first['problem']['id'] if first else none)|list %}
+          {% set rest = l['problems']|rejectattr('problem.id', 'equalto', first['problem']['id'] if first
+              else none)|list %}
           {% if rest %}
             {{ practice_rows(rest) }}
           {% else %}
-            <p class="empty">{{ "Nothing more" if l['problems'] else "Nothing" }} to recommend right now. {{ l['name'] }} problems appear here when their patterns have some left, or after "not now" periods end.</p>
+            <p class="empty">{{ "Nothing more" if l['problems'] else "Nothing" }} to recommend right now.
+              {{ l['name'] }} problems appear here when their patterns have some left, or after "not now"
+              periods end.</p>
           {% endif %}
         </section>
       {% endfor %}
@@ -140,26 +160,32 @@ flask --app codecompass run</code></pre>
         {% if week %}
           {# R-43: this week's problems solved against the weekly goal. #}
           <div class="week-goal{{ ' met' if week.met }}"><dt>This week</dt>
-            <dd>{{ week.solved }} of {{ week.goal }} solved{% if week.met %} <span class="goal-mark" aria-label="goal met">✓</span>{% endif %}
+            <dd>{{ week.solved }} of {{ week.goal }} solved{% if week.met %} <span class="goal-mark"
+                aria-label="goal met">✓</span>{% endif %}
               <progress max="1" value="{{ week.share }}" aria-label="Weekly goal progress"></progress></dd></div>
         {% endif %}
         {% for l in lists %}
-          <div><dt>{{ "Current" if l['id'] == "next" else l['name'] }} level</dt><dd>{{ l['level']|capitalize }}</dd></div>
+          <div><dt>{{ "Current" if l['id'] == "next" else l['name'] }} level</dt><dd>
+            {{- l['level']|capitalize }}</dd></div>
         {% endfor %}
       </dl>
-      {% if due_count %}<p class="side-link"><a href="{{ url_for('main.reviews_calendar') }}">Add review dates to your calendar (.ics)</a></p>{% endif %}
+      {% if due_count %}<p class="side-link"><a
+          href="{{ url_for('main.reviews_calendar') }}">Add review dates to your calendar (.ics)</a></p>{% endif %}
     </aside>
   </div>
 
   <section class="all-patterns" aria-labelledby="patterns-heading">
     <h2 id="patterns-heading">All patterns <small>{{ scored|length }} of {{ patterns|length }} scored</small></h2>
     {% set families = [] %}
-    {% for p in patterns %}{% if p['family'] not in families %}{% set _ = families.append(p['family']) %}{% endif %}{% endfor %}
+    {% for p in patterns if p['family'] not in families %}
+      {% set _ = families.append(p['family']) %}
+    {% endfor %}
     <div class="families">
       {% for family in families %}
         {% set members = patterns|selectattr('family', 'eq', family)|list %}
         <section aria-label="{{ family }}">
-          <h3>{{ family }}{% if members[0]['category'] in ('quant', 'security') %} ({{ members[0]['category'] }}){% endif %}</h3>
+          <h3>{{ family }}{% if members[0]['category'] in ('quant', 'security') %}
+            ({{ members[0]['category'] }}){% endif %}</h3>
           <ul class="scores">
             {% for p in members %}{{ score_row(p) }}{% endfor %}
           </ul>

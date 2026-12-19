@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS attempts (
     id INTEGER PRIMARY KEY,
     problem_id INTEGER NOT NULL REFERENCES problems (id),
     date TEXT NOT NULL,
-    outcome TEXT NOT NULL CHECK (outcome IN ('solved_alone', 'solved_with_hints', 'solved_after_solution', 'not_solved')),
+    outcome TEXT NOT NULL CHECK (
+        outcome IN ('solved_alone', 'solved_with_hints', 'solved_after_solution', 'not_solved')),
     time_seconds INTEGER CHECK (time_seconds IS NULL OR time_seconds >= 1),
     notes TEXT,
     entry_method TEXT NOT NULL CHECK (entry_method IN ('manual', 'csv', 'sync')),
@@ -52,7 +53,9 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_by_problem ON attempts (problem_id, date);
 
 CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY CHECK (key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'security_on', 'very_hard_on', 'reviews_on', 'weekly_goal', 'hide_details')),
+    key TEXT PRIMARY KEY CHECK (
+        key IN ('starting_difficulty', 'advanced_on', 'quant_on', 'security_on', 'very_hard_on', 'reviews_on',
+                'weekly_goal', 'hide_details')),
     value TEXT NOT NULL
 );
 
@@ -60,7 +63,8 @@ CREATE TABLE IF NOT EXISTS interviews (
     id INTEGER PRIMARY KEY,
     company TEXT NOT NULL,
     date TEXT NOT NULL,
-    target_difficulty TEXT CHECK (target_difficulty IS NULL OR target_difficulty IN ('easy', 'medium', 'hard', 'very hard')),
+    target_difficulty TEXT CHECK (
+        target_difficulty IS NULL OR target_difficulty IN ('easy', 'medium', 'hard', 'very hard')),
     daily_target INTEGER
 );
 

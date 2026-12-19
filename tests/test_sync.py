@@ -168,8 +168,8 @@ def test_failed_day_waiting_for_an_outcome_folds_into_a_later_solve(client, app,
         syncing._store(conn, "codeforces", "practice_user", [submission(0, False), submission(1, False)], [], NOW,
                        views.local_date)
     first = items(app)[("7/A", "2026-10-08")]["id"]
-    response = client.post(f"/sync/items/{first}", data={"outcome": c.NOT_SOLVED, "details": "1",
-                                                         "difficulty": "easy", "patterns": ["Simulation and Implementation"]})
+    response = client.post(f"/sync/items/{first}", data={
+        "outcome": c.NOT_SOLVED, "details": "1", "difficulty": "easy", "patterns": ["Simulation and Implementation"]})
     assert response.status_code == 302  # Logged before the solve, so it stays.
     assert ("7/A", "2026-10-09") in items(app)
     with app.app_context():
@@ -400,7 +400,8 @@ def test_batch_saves_each_item_it_fits_and_says_why_others_stay(client, app, sit
     assert "Saved 3 items as solved alone." in page
     assert "Left 2 on the list: 2 new to CodeCompass and needing a level or patterns." in page
     assert sorted(items(app)) == [("2284/F", "2026-10-25"), ("71/A", "2026-09-20")]
-    attempts = rows(app, "SELECT a.date, a.outcome, a.entry_method, p.link FROM attempts a JOIN problems p ON p.id = a.problem_id")
+    attempts = rows(app, """SELECT a.date, a.outcome, a.entry_method, p.link FROM attempts a
+                            JOIN problems p ON p.id = a.problem_id""")
     assert len(attempts) == 3
     assert all(a["outcome"] == c.SOLVED_ALONE and a["entry_method"] == "sync" for a in attempts)
     # Watermelon's two days share the one custom problem the first of them added.
@@ -817,8 +818,9 @@ def test_redirects_to_another_site_are_refused():
     request = urllib.request.Request("https://atcoder.jp/users/practice_user/history/json")
     with pytest.raises(urllib.error.HTTPError):
         handler.redirect_request(request, None, 302, "Found", {}, "https://example.com/elsewhere")
-    same = handler.redirect_request(request, None, 302, "Found", {}, "https://atcoder.jp/users/Practice_User/history/json")
-    assert same.full_url == "https://atcoder.jp/users/Practice_User/history/json"
+    url = "https://atcoder.jp/users/Practice_User/history/json"
+    same = handler.redirect_request(request, None, 302, "Found", {}, url)
+    assert same.full_url == url
 
 
 def test_verdicts_are_colored(client, app, sites):

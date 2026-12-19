@@ -93,7 +93,8 @@ def test_round_trip_of_100_attempts_then_reimport_adds_nothing(client, app, db_p
 
 def test_unmatched_rows_create_custom_problems_only_with_difficulty_and_patterns(client, app):
     rows = [
-        {"date": "2026-03-01", "title": "New One", "difficulty": "Easy", "patterns": "Stack", "outcome": "Solved alone"},
+        {"date": "2026-03-01", "title": "New One", "difficulty": "Easy", "patterns": "Stack",
+         "outcome": "Solved alone"},
         {"date": "2026-03-02", "title": "New Two", "link": "https://example.net/two", "difficulty": "Medium",
          "patterns": "Greedy; Sorting", "outcome": "Not solved"},
         {"date": "2026-03-03", "title": "New Three", "difficulty": "Very hard", "patterns": "Tree DP",
@@ -147,7 +148,8 @@ def test_link_wins_and_shared_titles_need_a_link(client, app):
                                               "difficulty": "easy", "patterns": ["Arrays and Hashing"]})
     rows = [
         {"date": "2026-04-01", "title": "Two Sum", "outcome": "Solved alone"},
-        {"date": "2026-04-02", "title": "Anything", "link": "https://example.org/my-two-sum", "outcome": "Solved alone"},
+        {"date": "2026-04-02", "title": "Anything", "link": "https://example.org/my-two-sum",
+         "outcome": "Solved alone"},
     ]
     page = upload(client, make_csv(rows)).get_data(as_text=True)
     assert "Imported 1 of 2 rows." in page

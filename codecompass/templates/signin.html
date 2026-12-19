@@ -18,7 +18,8 @@
           <button type="submit">Sign in with {{ label }}</button>
         </form>
       {% endfor %}
-      <a class="button {{ 'quiet' if providers }}" href="{{ url_for('auth.password_sign_in', next=next) }}">Sign in with a username</a>
+      <a class="button {{ 'quiet' if providers }}"
+         href="{{ url_for('auth.password_sign_in', next=next) }}">Sign in with a username</a>
     </div>
   {% else %}
     <p class="landing-go"><a class="button" href="{{ url_for('main.dashboard') }}">Continue to your dashboard</a></p>
@@ -28,10 +29,13 @@
   <div class="landing">
     <section class="landing-hero" aria-labelledby="signin-heading">
       <h1 id="signin-heading">Know which interview patterns you have mastered, and which you are forgetting</h1>
-      <p class="lede">Practice sites count problems solved. CodeCompass scores what you can still do, pattern by pattern, tells you when a problem is due for another try, and picks what to practice next, with the reason.</p>
+      <p class="lede">Practice sites count problems solved. CodeCompass scores what you can still do, pattern by
+        pattern, tells you when a problem is due for another try, and picks what to practice next, with the reason.</p>
       {{ sign_in_form() }}
       {% if hosted_mode %}
-        <p class="small-print">From GitHub or Google, CodeCompass keeps only your account's ID and name, nothing else. A password you make here is kept only as a one-way hash, never as typed. Each account sees only its own practice. <a href="{{ url_for('auth.privacy') }}">What is stored and how to delete it</a></p>
+        <p class="small-print">From GitHub or Google, CodeCompass keeps only your account's ID and name, nothing else.
+          A password you make here is kept only as a one-way hash, never as typed. Each account sees only its own
+          practice. <a href="{{ url_for('auth.privacy') }}">What is stored and how to delete it</a></p>
       {% else %}
         <p class="small-print">Your practice stays in one file on this computer, and everything works offline.</p>
       {% endif %}
@@ -41,13 +45,17 @@
       <li class="feature" aria-labelledby="feature-mastery">
         <div class="feature-text">
           <h2 id="feature-mastery">Mastery by pattern</h2>
-          <p>Every pattern, from two pointers to dynamic programming, gets a score from 0 to 100 after three attempts. Harder problems count for more, help counts for less, and old results fade, so the score shows what you can do now. Open any pattern to see the attempts behind it.</p>
+          <p>Every pattern, from two pointers to dynamic programming, gets a score from 0 to 100 after three attempts.
+            Harder problems count for more, help counts for less, and old results fade, so the score shows what you can
+            do now. Open any pattern to see the attempts behind it.</p>
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
           <ol class="weakest">
-            {% for name, score in (("Sliding Window", 38), ("Stack", 55), ("Binary Search", 71), ("Two Pointers", 84)) %}
-              <li><a>{{ name }}</a><span class="score-bar"><i style="width: {{ score }}%"></i></span><strong>{{ score }}</strong></li>
+            {% for name, score in (("Sliding Window", 38), ("Stack", 55), ("Binary Search", 71),
+                ("Two Pointers", 84)) %}
+              <li><a>{{ name }}</a>
+                <span class="score-bar"><i style="width: {{ score }}%"></i></span><strong>{{ score }}</strong></li>
             {% endfor %}
           </ol>
           <ul class="scores">
@@ -60,14 +68,18 @@
       <li class="feature" aria-labelledby="feature-reviews">
         <div class="feature-text">
           <h2 id="feature-reviews">Reviews before you forget</h2>
-          <p>A problem you solved comes back for review after a while, and sooner if you needed hints or the solution. Each review you pass waits longer for the next. A review usually brings a similar problem you have not tried rather than the same one, so you practice the pattern instead of recalling one answer.</p>
+          <p>A problem you solved comes back for review after a while, and sooner if you needed hints or the solution.
+            Each review you pass waits longer for the next. A review usually brings a similar problem you have not tried
+            rather than the same one, so you practice the pattern instead of recalling one answer.</p>
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
           <div class="start-here">
-            <p class="start-status"><span class="due-count">2 reviews are due</span><span>Review streak: 6 days</span></p>
+            <p class="start-status">
+              <span class="due-count">2 reviews are due</span><span>Review streak: 6 days</span></p>
             <p class="preview-heading">Koko Eating Bananas</p>
-            <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Review of Search In Rotated Sorted Array</span> <span class="due">due today</span></p>
+            <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span>
+              <span>Review of Search In Rotated Sorted Array</span> <span class="due">due today</span></p>
           </div>
         </div>
       </li>
@@ -75,17 +87,22 @@
       <li class="feature" aria-labelledby="feature-next">
         <div class="feature-text">
           <h2 id="feature-next">What to practice next, and why</h2>
-          <p>Up to five problems at a time: due reviews first, then patterns you have set as targets, patterns without enough attempts for a score, and your weakest patterns. Each one says why it was picked. Add an interview date and the list focuses on what that interview needs.</p>
+          <p>Up to five problems at a time: due reviews first, then patterns you have set as targets, patterns without
+            enough attempts for a score, and your weakest patterns. Each one says why it was picked.
+            Add an interview date and the list focuses on what that interview needs.</p>
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
           <ol class="rows">
             <li><a class="title">Longest Substring Without Repeating Characters</a>
-              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Sliding Window: score 38, last practiced 12 days ago</span></p></li>
+              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span>
+                <span>Sliding Window: score 38, last practiced 12 days ago</span></p></li>
             <li><a class="title">Number of Islands</a>
-              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span> <span>Graph Traversal: not enough data yet</span></p></li>
+              <p class="facts"><span>LeetCode</span> <span class="level level-medium">Medium</span>
+                <span>Graph Traversal: not enough data yet</span></p></li>
             <li><a class="title">Course Schedule</a>
-              <p class="facts"><span>CSES</span> <span class="level level-easy">Easy</span> <span>Target pattern: Topological Sort</span></p></li>
+              <p class="facts"><span>CSES</span> <span class="level level-easy">Easy</span>
+                <span>Target pattern: Topological Sort</span></p></li>
           </ol>
         </div>
       </li>
@@ -93,7 +110,9 @@
       <li class="feature" aria-labelledby="feature-add">
         <div class="feature-text">
           <h2 id="feature-add">Your practice, wherever you did it</h2>
-          <p>Log an attempt in about 30 seconds: find the problem and say how it went. You can also import a CSV, or sync your submissions from {{ sync_names }} with just your public username. CodeCompass never asks for another site's password.</p>
+          <p>Log an attempt in about 30 seconds: find the problem and say how it went. You can also import a CSV, or
+            sync your submissions from {{ sync_names }} with just your public username.
+            CodeCompass never asks for another site's password.</p>
         </div>
         <div class="preview" aria-hidden="true">
           <span class="preview-label">Example</span>
@@ -111,9 +130,16 @@
     <section class="landing-end" aria-labelledby="start-heading">
       <h2 id="start-heading">Start tracking</h2>
       {% if hosted_mode %}
-        <p>Sign in to get your own empty account. To look around first, you can fill it with 8 weeks of made-up practice and delete it when you are ready to start for real.{% if providers %} No {{ providers|map(attribute="1")|join(" or ") }} account? <a href="{{ url_for('auth.sign_up', next=next) }}">Make one with a username and password</a>.{% else %} New here? <a href="{{ url_for('auth.sign_up', next=next) }}">Make an account with a username and password</a>.{% endif %}</p>
+        <p>Sign in to get your own empty account. To look around first, you can fill it with 8 weeks of made-up practice
+          and delete it when you are ready to start for real.{% if providers %} No
+          {{ providers|map(attribute="1")|join(" or ") }} account?
+          <a href="{{ url_for('auth.sign_up', next=next) }}">Make one with a username and password</a>.{% else %}
+          New here?
+          <a href="{{ url_for('auth.sign_up', next=next) }}">Make an account with a username and password</a>.
+          {%- endif %}</p>
       {% else %}
-        <p>The dashboard shows the ways to add your practice. To look around first, it also shows how to open the demo, with 8 weeks of made-up practice kept apart from yours.</p>
+        <p>The dashboard shows the ways to add your practice. To look around first, it also shows how to open the demo,
+          with 8 weeks of made-up practice kept apart from yours.</p>
       {% endif %}
       {{ sign_in_form() }}
     </section>

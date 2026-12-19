@@ -35,7 +35,8 @@
       order = o;
       Array.prototype.forEach.call(links, function (link) {
         var col = link.getAttribute("data-key");
-        link.parentNode.setAttribute("aria-sort", col === key ? (order === "asc" ? "ascending" : "descending") : "none");
+        var sorted = order === "asc" ? "ascending" : "descending";
+        link.parentNode.setAttribute("aria-sort", col === key ? sorted : "none");
       });
       var url = new URL(location.href);
       url.searchParams.set("sort", key);

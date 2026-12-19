@@ -7,7 +7,10 @@
 {#- The help guide (R-58). Each setting's text and the shortcut list are shared with the
     settings page and the "?" list, and every number comes from the rules' own values. -#}
 {% set topics = [("outcomes", "Outcomes"), ("scores", "Scores"), ("reviews", "Reviews"), ("syncing", "Syncing"),
-                 ("guides", "Pattern guides")] + ([("presets", "Company presets")] if presets.own else []) + [("keyboard-shortcuts", "Keyboard shortcuts"), ("settings", "Settings")] + ([("account", "Your account")] if hosted_mode else []) %}
+                 ("guides", "Pattern guides")]
+                + ([("presets", "Company presets")] if presets.own else [])
+                + [("keyboard-shortcuts", "Keyboard shortcuts"), ("settings", "Settings")]
+                + ([("account", "Your account")] if hosted_mode else []) %}
 {% block content %}
   {{ page_head("Help", "How CodeCompass works, what each setting does, and the keyboard shortcuts.") }}
 
@@ -21,27 +24,36 @@
   <div class="help">
     <section class="panel help-section" id="outcomes" aria-labelledby="outcomes-heading">
       <h2 id="outcomes-heading">Outcomes</h2>
-      <p>Every attempt you <a href="{{ url_for('main.log_attempt') }}">log</a> has one of four outcomes. Choose the one that matches the most help you used.</p>
+      <p>Every attempt you <a href="{{ url_for('main.log_attempt') }}">log</a> has one of four outcomes.
+        Choose the one that matches the most help you used.</p>
       <dl class="help-terms">
         {% for key, label, definition, _ in outcomes %}
-          <div><dt><span class="o-mark o-{{ key }}" aria-hidden="true"></span>{{ label }}</dt><dd>{{ definition }}</dd></div>
+          <div><dt><span class="o-mark o-{{ key }}" aria-hidden="true"></span>{{ label }}</dt>
+            <dd>{{ definition }}</dd></div>
         {% endfor %}
       </dl>
-      <p>On a problem from a pattern you have barely tried, you can reveal a beginner hint that names its patterns. A hint counts as help: after you reveal it, your next attempt on that problem cannot be saved as solved alone.</p>
-      <p>The timer on the log form is optional. Time taken is shown on pattern pages but never affects scores, review dates, or recommendations.</p>
+      <p>On a problem from a pattern you have barely tried, you can reveal a beginner hint that names its patterns.
+        A hint counts as help: after you reveal it, your next attempt on that problem cannot be saved as
+        solved alone.</p>
+      <p>The timer on the log form is optional. Time taken is shown on pattern pages but never affects scores, review
+        dates, or recommendations.</p>
     </section>
 
     <section class="panel help-section" id="scores" aria-labelledby="scores-heading">
       <h2 id="scores-heading">Scores</h2>
-      <p>Each pattern gets a mastery score from 0 to 100: an estimate of how well you can solve its problems without help. A pattern shows "not enough data" until it has {{ min_attempts }} attempts.</p>
+      <p>Each pattern gets a mastery score from 0 to 100: an estimate of how well you can solve its problems without
+        help. A pattern shows "not enough data" until it has {{ min_attempts }} attempts.</p>
       <ul class="help-list">
-        <li>Each attempt moves the score toward what its outcome is worth. Solving alone pulls it up the most, solving with help less, and not solving pulls it down.</li>
+        <li>Each attempt moves the score toward what its outcome is worth. Solving alone pulls it up the most, solving
+          with help less, and not solving pulls it down.</li>
         <li>A problem harder than the score suggests counts for more when you solve it, and less when you do not.</li>
         <li>Scores fade without practice: a score halves over {{ fade_days }} days with no attempts.</li>
         <li>An attempt counts toward every pattern its problem has.</li>
         <li>Time taken, contest ratings, and target or mastered goals never change a score.</li>
       </ul>
-      <p>The <a href="{{ url_for('main.dashboard') }}">dashboard</a> shows every pattern's score. Open a pattern to see the attempts behind it, and <a href="{{ url_for('main.progress_page') }}">Progress</a> for scores over time.</p>
+      <p>The <a href="{{ url_for('main.dashboard') }}">dashboard</a> shows every pattern's score.
+        Open a pattern to see the attempts behind it, and <a href="{{ url_for('main.progress_page') }}">Progress</a> for
+        scores over time.</p>
     </section>
 
     <section class="panel help-section" id="reviews" aria-labelledby="reviews-heading">
@@ -58,31 +70,48 @@
         </table>
       </div>
       <ul class="help-list">
-        <li>Each review solved alone doubles the wait. A review with any other outcome starts the wait again from that outcome's first value.</li>
+        <li>Each review solved alone doubles the wait. A review with any other outcome starts the wait again from that
+          outcome's first value.</li>
         <li>Trying a problem again before it is due starts its wait again, and does not count as a review.</li>
-        <li>When a review is due, you are usually offered a similar problem you have not tried: one that shares a pattern and is about as hard. Solving either one completes the review.</li>
-        <li>"Not now" hides a new problem for {{ not_now_days }} days. On a review's similar problem, it offers another one, and the review stays due.</li>
-        <li>The review of a problem last practiced more than {{ stale_days }} days ago waits while any more recent review is due.</li>
+        <li>When a review is due, you are usually offered a similar problem you have not tried:
+          one that shares a pattern and is about as hard. Solving either one completes the review.</li>
+        <li>"Not now" hides a new problem for {{ not_now_days }} days. On a review's similar problem, it offers another
+          one, and the review stays due.</li>
+        <li>The review of a problem last practiced more than {{ stale_days }} days ago waits while any more recent
+          review is due.</li>
       </ul>
-      <p><a href="{{ url_for('main.review_queue') }}">Reviews</a> lists what is due now and soon. To stop reviews, turn off <a href="#help-reviews_on">Review problems</a> in settings.</p>
+      <p><a href="{{ url_for('main.review_queue') }}">Reviews</a> lists what is due now and soon.
+        To stop reviews, turn off <a href="#help-reviews_on">Review problems</a> in settings.</p>
     </section>
 
     <section class="panel help-section" id="syncing" aria-labelledby="syncing-heading">
       <h2 id="syncing-heading">Syncing</h2>
-      <p>Link a public username for {{ sync_names }} in <a href="{{ url_for('main.settings', _anchor='accounts') }}">settings</a>, then press Sync now on the <a href="{{ url_for('main.sync_page') }}">Sync page</a>. CodeCompass never asks for another site's password, and contacts a site only when you start a sync.</p>
+      <p>Link a public username for {{ sync_names }} in
+        <a href="{{ url_for('main.settings', _anchor='accounts') }}">settings</a>, then press Sync now on the
+        <a href="{{ url_for('main.sync_page') }}">Sync page</a>. CodeCompass never asks for another site's password, and
+        contacts a site only when you start a sync.</p>
       <ul class="help-list">
-        <li>A sync lists your new submissions with no outcome, because an accepted submission does not say whether you had help. Choose an outcome for each, or select several and choose once, to save them as attempts; dismiss the ones you do not want.</li>
-        <li>A sync also reads your contest rating history, shown on <a href="{{ url_for('main.profile') }}">Profile</a>. Ratings never affect scores, reviews, or recommendations.</li>
-        <li>CryptoHack lists only the challenges you solved and the day you solved each, so every CryptoHack item is a solve. It has no contests, so it has no rating history.</li>
-        {% if not hosted_mode %}<li>{{ leetcode_notice }} A LeetCode sync reads only the recent accepted submissions LeetCode shows (about 20).</li>{% endif %}
+        <li>A sync lists your new submissions with no outcome, because an accepted submission does not say whether you
+          had help. Choose an outcome for each, or select several and choose once, to save them as attempts;
+          dismiss the ones you do not want.</li>
+        <li>A sync also reads your contest rating history, shown on <a href="{{ url_for('main.profile') }}">Profile</a>.
+          Ratings never affect scores, reviews, or recommendations.</li>
+        <li>CryptoHack lists only the challenges you solved and the day you solved each, so every CryptoHack item is a
+          solve. It has no contests, so it has no rating history.</li>
+        {% if not hosted_mode %}<li>{{ leetcode_notice }} A LeetCode sync reads only the recent accepted submissions
+          LeetCode shows (about 20).</li>{% endif %}
       </ul>
       <p>You can also <a href="{{ url_for('main.import_csv') }}">import a CSV</a> of attempts from anywhere.</p>
     </section>
 
     <section class="panel help-section" id="guides" aria-labelledby="guides-help-heading">
       <h2 id="guides-help-heading">Pattern guides</h2>
-      <p>Each pattern's page lists guides from other sites that teach it, and you can add your own links there. Guides aimed at interviews come first for core patterns, guides for competitive programming first for advanced ones, and guides for capture-the-flag (CTF) practice first for security ones. A guide marked "trick" teaches a technique from another topic that helps with the pattern. Some sites need a free account.</p>
-      <p>Reading a guide during an attempt counts as help, so log that attempt as solved with hints. Reading one beforehand, to learn the pattern, does not.</p>
+      <p>Each pattern's page lists guides from other sites that teach it, and you can add your own links there.
+        Guides aimed at interviews come first for core patterns, guides for competitive programming first for advanced
+        ones, and guides for capture-the-flag (CTF) practice first for security ones. A guide marked "trick" teaches a
+        technique from another topic that helps with the pattern. Some sites need a free account.</p>
+      <p>Reading a guide during an attempt counts as help, so log that attempt as solved with hints.
+        Reading one beforehand, to learn the pattern, does not.</p>
       <div class="help-guides">
         {% for p in patterns %}
           {% set guides = pattern_guides(p['name']) %}
@@ -100,11 +129,24 @@
     {% if presets.own %}
       <section class="panel help-section" id="presets" aria-labelledby="presets-heading">
         <h2 id="presets-heading">Company presets</h2>
-        <p>When you add or edit an <a href="{{ url_for('main.interviews') }}">interview</a>, type a company's name and press Fill in patterns to check the patterns that company asks most. Presets cover {{ presets.own }} companies, each with at least {{ preset_min_problems }} problems in a snapshot of LeetCode's company tags, a list LeetCode's users keep of which problems each company asked. The form shows the snapshot's date, since the list is not current.{% if presets.others == 1 %} The other company in the snapshot has too few problems to say what it asks, so it fills in the most common patterns instead: each pattern's share averaged over the companies with a preset.{% elif presets.others %} The other {{ presets.others }} companies in the snapshot have too few problems to say what they ask, so they fill in the most common patterns instead: each pattern's share averaged over the companies with a preset.{% endif %}</p>
+        <p>When you add or edit an <a href="{{ url_for('main.interviews') }}">interview</a>, type a company's name and
+          press Fill in patterns to check the patterns that company asks most. Presets cover {{ presets.own }}
+          companies, each with at least {{ preset_min_problems }} problems in a snapshot of LeetCode's company tags, a
+          list LeetCode's users keep of which problems each company asked. The form shows the snapshot's date, since the
+          list is not current.{% if presets.others == 1 %} The other company in the snapshot has too few problems to say
+          what it asks, so it fills in the most common patterns instead: each pattern's share averaged over the
+          companies with a preset.{% elif presets.others %} The other {{ presets.others }} companies in the snapshot
+          have too few problems to say what they ask, so they fill in the most common patterns instead:
+          each pattern's share averaged over the companies with a preset.{% endif %}</p>
         <ul class="help-list">
-          <li>A pattern's share is how much of the company's tagged problems use it, weighted by how often each problem was reported. Problems in the catalog count by their reviewed patterns, and the rest by LeetCode's own topics where a topic means one pattern.</li>
-          <li>A preset fills in up to {{ preset_max }} core patterns with a share of at least {{ preset_min_share }}%, most asked first. Advanced patterns are left out.</li>
-          <li>Filling in only checks the patterns on the form, replacing any you had checked. Nothing is saved until you save the interview, and you can change its patterns as you like. A saved interview works the same however its patterns were chosen.</li>
+          <li>A pattern's share is how much of the company's tagged problems use it, weighted by how often each problem
+            was reported. Problems in the catalog count by their reviewed patterns, and the rest by LeetCode's own
+            topics where a topic means one pattern.</li>
+          <li>A preset fills in up to {{ preset_max }} core patterns with a share of at least {{ preset_min_share }}%,
+            most asked first. Advanced patterns are left out.</li>
+          <li>Filling in only checks the patterns on the form, replacing any you had checked.
+            Nothing is saved until you save the interview, and you can change its patterns as you like.
+            A saved interview works the same however its patterns were chosen.</li>
         </ul>
       </section>
     {% endif %}
@@ -114,11 +156,16 @@
       <h2 id="install-heading">Installing the app</h2>
       <p>CodeCompass can sit on your home screen like an app and open in a window of its own.</p>
       <ul>
-        <li><strong>Android, in Chrome:</strong> open the menu (&#8942;) and choose <em>Add to home screen</em> or <em>Install app</em>.</li>
+        <li><strong>Android, in Chrome:</strong> open the menu (&#8942;) and choose <em>Add to home screen</em> or
+          <em>Install app</em>.</li>
         <li><strong>iPhone or iPad, in Safari:</strong> tap Share, then <em>Add to Home Screen</em>.</li>
-        <li><strong>A computer, in Chrome or Edge:</strong> choose the install icon at the right of the address bar.</li>
+        <li><strong>A computer, in Chrome or Edge:</strong> choose the install icon at the right of the
+          address bar.</li>
       </ul>
-      <p>{% if hosted_mode %}If you lose your connection, the app says so and lets you try again. It keeps none of your practice on the device; that stays in your account.{% else %}A phone opening this copy over Wi-Fi can add it to the home screen as a shortcut, but browsers allow a full install only over HTTPS or on this computer itself.{% endif %}</p>
+      <p>{% if hosted_mode %}If you lose your connection, the app says so and lets you try again.
+        It keeps none of your practice on the device; that stays in your account.{% else %}A phone opening this copy
+        over Wi-Fi can add it to the home screen as a shortcut, but browsers allow a full install only over HTTPS or on
+        this computer itself.{% endif %}</p>
     </section>
 
     <section class="panel help-section" id="keyboard-shortcuts" aria-labelledby="shortcuts-help-heading">
@@ -155,8 +202,13 @@
     {% if hosted_mode %}
       <section class="panel help-section" id="account" aria-labelledby="account-heading">
         <h2 id="account-heading">Your account</h2>
-        <p>Your <a href="{{ url_for('auth.account') }}">account page</a> (your username at the top right, or Account under More on a phone) lets you sign out, change your password if you sign in with a username, or delete your account. Deleting it removes everything in it and cannot be undone, so download a <a href="{{ url_for('main.settings', _anchor='backup') }}">backup</a> first if you may want your practice later.</p>
-        <p>A sign-in ends after {{ session_days }} days without use. <a href="{{ url_for('auth.privacy') }}">What is stored and how to delete it</a></p>
+        <p>Your <a href="{{ url_for('auth.account') }}">account page</a> (your username at the top right, or Account
+          under More on a phone) lets you sign out, change your password if you sign in with a username, or delete your
+          account. Deleting it removes everything in it and cannot be undone, so download a
+          <a href="{{ url_for('main.settings', _anchor='backup') }}">backup</a> first if you may want your
+          practice later.</p>
+        <p>A sign-in ends after {{ session_days }} days without use.
+          <a href="{{ url_for('auth.privacy') }}">What is stored and how to delete it</a></p>
       </section>
     {% endif %}
   </div>

@@ -151,7 +151,8 @@ def test_sign_in_makes_an_account_and_signing_out_ends_that_session_everywhere(h
     client = sign_in(hosted, monkeypatch, 101, "ada")
     page = client.get("/").get_data(as_text=True)
     assert 'class="account-link"' in page and ">ada</a>" in page
-    assert query(hosted, None, "SELECT login, name FROM users WHERE github_id = 101") == [{"login": "ada", "name": "Ada"}]
+    users = query(hosted, None, "SELECT login, name FROM users WHERE github_id = 101")
+    assert users == [{"login": "ada", "name": "Ada"}]
     copied = client.get_cookie("session").value
     client.post("/signout")
     assert client.get("/").location.startswith("/signin")
@@ -594,7 +595,8 @@ def test_the_account_tool_asks_which_account_when_names_are_shared(hosted, monke
 def test_the_account_tool_tells_apart_google_accounts_with_the_same_name(hosted, monkeypatch):
     sign_in_with_google(hosted, monkeypatch, "g-1", "Ada Lovelace")
     sign_in_with_google(hosted, monkeypatch, "g-2", "Ada Lovelace")
-    first, second = (r["id"] for r in query(hosted, None, "SELECT id FROM users WHERE google_id IS NOT NULL ORDER BY id"))
+    users = query(hosted, None, "SELECT id FROM users WHERE google_id IS NOT NULL ORDER BY id")
+    first, second = (r["id"] for r in users)
     runner = hosted.test_cli_runner()
     listed = runner.invoke(args=["accounts"]).output
     assert f"{first}  Ada Lovelace" in listed and f"{second}  Ada Lovelace" in listed
@@ -693,8 +695,8 @@ def test_custom_problems_with_the_same_link_stay_apart(hosted, monkeypatch):
                                                       "difficulty": "easy", "patterns": ["Greedy"]})
         assert response.status_code == 302
     for login in ("ada", "bo"):
-        titles = [r["title"] for r in query(hosted, user_id(hosted, login), "SELECT title FROM problems WHERE is_custom = 1")]
-        assert titles == [f"{login} copy"]
+        custom = query(hosted, user_id(hosted, login), "SELECT title FROM problems WHERE is_custom = 1")
+        assert [r["title"] for r in custom] == [f"{login} copy"]
 
 
 # --- R-53: request safety ---
@@ -763,10 +765,12 @@ def test_hosted_mode_links_and_syncs_codeforces_and_atcoder_only(hosted, monkeyp
     assert 'name="username:codeforces"' in page and 'name="username:atcoder"' in page
     assert 'name="username:leetcode"' not in page and "LeetCode data comes from" not in page
     client.post("/settings/accounts", data={"username:codeforces": "tourist", "username:leetcode": "someone"})
-    assert [r["site"] for r in query(hosted, user_id(hosted, "ada"), "SELECT site FROM linked_accounts")] == ["codeforces"]
+    accounts = query(hosted, user_id(hosted, "ada"), "SELECT site FROM linked_accounts")
+    assert [r["site"] for r in accounts] == ["codeforces"]
     bad = client.post("/settings/accounts", data={"username:codeforces": "tourist", "username:atcoder": "bad name!"})
     assert bad.status_code == 400
-    assert "Link a Codeforces, AtCoder, or CryptoHack username" in sign_in(hosted, monkeypatch, 202, "bo").get("/sync").get_data(as_text=True)
+    other = sign_in(hosted, monkeypatch, 202, "bo")
+    assert "Link a Codeforces, AtCoder, or CryptoHack username" in other.get("/sync").get_data(as_text=True)
 
 
 # --- R-25: demo history for a new account ---
@@ -778,7 +782,8 @@ def test_an_empty_account_can_load_the_demo_history_once(hosted, monkeypatch):
     assert "Loaded 8 weeks of made-up practice." in page and "Load demo history" not in page
     count = query(hosted, user_id(hosted, "ada"), "SELECT count(*) AS n FROM attempts")[0]["n"]
     assert count > 0  # The test catalog is small, so the history is short.
-    assert "only be loaded into an account with no practice" in client.post("/demo", follow_redirects=True).get_data(as_text=True)
+    again = client.post("/demo", follow_redirects=True).get_data(as_text=True)
+    assert "only be loaded into an account with no practice" in again
     assert query(hosted, user_id(hosted, "ada"), "SELECT count(*) AS n FROM attempts")[0]["n"] == count
     # Another account stays empty.
     assert "Load demo history" in sign_in(hosted, monkeypatch, 202, "bo").get("/").get_data(as_text=True)
@@ -886,11 +891,13 @@ def test_a_custom_problem_the_catalog_gained_is_merged_in_backups(hosted, monkey
                            "VALUES ('Added later', 'https://example.com/later', 'easy', 'Test list', 0, 99)")
     finally:
         shared.close()
-    later = query(hosted, me, "SELECT id FROM problems WHERE link = 'https://example.com/later' AND is_custom = 0")[0]["id"]
+    later = query(hosted, me, """SELECT id FROM problems
+                                 WHERE link = 'https://example.com/later' AND is_custom = 0""")[0]["id"]
     client.post(f"/problems/{later}/notes", data={"note": "catalog note"})
     client.post("/settings/erase", data={"confirm": "erase"})
     client.post("/settings/erase/undo")
-    rows = query(hosted, me, "SELECT p.link, p.is_custom, a.notes FROM attempts a JOIN problems p ON p.id = a.problem_id")
+    rows = query(hosted, me, """SELECT p.link, p.is_custom, a.notes FROM attempts a
+                                JOIN problems p ON p.id = a.problem_id""")
     assert rows == [{"link": "https://example.com/later", "is_custom": 0, "notes": "on my copy"}]
     assert query(hosted, me, "SELECT note FROM problem_notes") == [{"note": "my note\n\ncatalog note"}]
 
@@ -911,9 +918,10 @@ def test_a_custom_problem_the_catalog_gained_is_not_offered_again_or_imported_tw
     try:
         with shared:
             shared.execute("SET LOCAL codecompass.catalog = 'on'")
-            later = shared.execute("INSERT INTO problems (title, link, difficulty, source, is_custom, catalog_position) "
-                                   "VALUES ('Added later', 'https://example.com/later', 'easy', 'Test list', 0, 0) "
-                                   "RETURNING id").fetchone()[0]
+            later = shared.execute(
+                "INSERT INTO problems (title, link, difficulty, source, is_custom, catalog_position) "
+                "VALUES ('Added later', 'https://example.com/later', 'easy', 'Test list', 0, 0) "
+                "RETURNING id").fetchone()[0]
             shared.execute("INSERT INTO problem_patterns (problem_id, pattern_id) "
                            "SELECT ?, id FROM patterns WHERE name = 'Stack'", (later,))
     finally:
@@ -1020,7 +1028,8 @@ def test_data_moves_from_local_mode_to_an_account_and_back(hosted, monkeypatch, 
     log(here, "first", day="2026-10-01")
     log(here, "second", problem="Two Sum (Test list)", day="2026-10-05", outcome=c.SOLVED_WITH_HINTS)
     log(here, "third", problem="My own problem (custom)", day="2026-10-07", outcome=c.NOT_SOLVED)
-    here.post("/interviews", data={"company": "Acme", "date": "2099-01-01", "target_difficulty": "", "patterns": ["Stack"]})
+    here.post("/interviews", data={"company": "Acme", "date": "2099-01-01", "target_difficulty": "",
+                                   "patterns": ["Stack"]})
     local_conn = app_db(local)
     original = records(local_conn)
     local_conn.close()
@@ -1028,8 +1037,8 @@ def test_data_moves_from_local_mode_to_an_account_and_back(hosted, monkeypatch, 
     local_dashboard = here.get("/").get_data(as_text=True)
 
     client = sign_in(hosted, monkeypatch, 101, "ada")
-    response = client.post("/settings/restore", data={"file": (io.BytesIO(backup), "local.sqlite"), "confirm": "restore"},
-                           content_type="multipart/form-data")
+    response = client.post("/settings/restore", content_type="multipart/form-data",
+                           data={"file": (io.BytesIO(backup), "local.sqlite"), "confirm": "restore"})
     assert response.status_code == 302
     conn = _as(hosted, user_id(hosted, "ada"))
     assert records(conn) == original
@@ -1072,7 +1081,8 @@ def test_deleting_an_account_removes_everything_and_a_new_sign_in_starts_empty(h
                                        "patterns": ["Greedy"]})
     old = user_id(hosted, "ada")
     wrong = client.post("/account", data={"confirm": "someone"})
-    assert wrong.status_code == 400 and query(hosted, None, "SELECT count(*) AS n FROM users WHERE id = ?", old)[0]["n"] == 1
+    assert wrong.status_code == 400
+    assert query(hosted, None, "SELECT count(*) AS n FROM users WHERE id = ?", old)[0]["n"] == 1
     page = client.post("/account", data={"confirm": "ada"}, follow_redirects=True).get_data(as_text=True)
     assert "Your account and all its data were deleted." in page
     assert query(hosted, None, "SELECT count(*) AS n FROM users WHERE github_id = 101")[0]["n"] == 0

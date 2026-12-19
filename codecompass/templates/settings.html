@@ -48,7 +48,8 @@
           <span>Starting difficulty{{ line("starting_difficulty") }}{{ error("starting_difficulty") }}</span>
           <select name="starting_difficulty" {{ invalid("starting_difficulty") }}>
             {% for level in levels %}
-              <option value="{{ level }}" {% if current.starting_difficulty == level %}selected{% endif %}>{{ level|capitalize }}</option>
+              <option value="{{ level }}" {% if current.starting_difficulty == level %}selected{% endif %}>
+                {{- level|capitalize }}</option>
             {% endfor %}
           </select>
         </label>
@@ -65,7 +66,8 @@
         {{ switch("hide_details", "Hide details until solved") }}
         <label class="setting" id="setting-weekly_goal">
           <span>Weekly goal{{ line("weekly_goal") }}{{ error("weekly_goal") }}</span>
-          <input type="number" name="weekly_goal" min="0" max="{{ limits.max_weekly_goal }}" step="1" inputmode="numeric"
+          <input type="number" name="weekly_goal" min="0" max="{{ limits.max_weekly_goal }}" step="1"
+                 inputmode="numeric"
                  value="{{ current.weekly_goal if current.weekly_goal != '0' else '' }}" placeholder="No goal"
                  {{ invalid("weekly_goal") }}>
         </label>
@@ -77,15 +79,18 @@
         <p>{{ line("sites") }}</p>
         <div class="table-wrap plain">
           <table class="sites">
-            <thead><tr><th scope="col">Site</th>{% for kind in kinds %}<th scope="col">{{ kind|capitalize }} problems</th>{% endfor %}</tr></thead>
+            <thead><tr><th scope="col">Site</th>{% for kind in kinds %}
+              <th scope="col">{{ kind|capitalize }} problems</th>{% endfor %}</tr></thead>
             <tbody>
               {% for site, label in sites %}
                 <tr>
                   <th scope="row">{{ label }}</th>
                   {% for kind in kinds %}
                     <td>
+                      {% set shown = (site, kind) not in current.hidden %}
                       <label>
-                        <input type="checkbox" name="show:{{ site }}:{{ kind }}" value="1" {% if (site, kind) not in current.hidden %}checked{% endif %}>
+                        <input type="checkbox" name="show:{{ site }}:{{ kind }}" value="1"
+                               {%- if shown %} checked{% endif %}>
                         <span class="visually-hidden">Show {{ label }} {{ kind }} problems</span>
                       </label>
                     </td>
@@ -136,20 +141,25 @@
   </form>
 
   {# R-33: only a public username per site. No password or cookie is ever asked for (R-03). #}
-  <form method="post" action="{{ url_for('main.link_accounts') }}" class="panel settings-card" id="accounts" novalidate>{{ csrf_field() }}
+  <form method="post" action="{{ url_for('main.link_accounts') }}" class="panel settings-card" id="accounts" novalidate>
+    {{ csrf_field() }}
     <fieldset>
       <legend>Linked accounts</legend>
       <p>{{ line("accounts") }}</p>
       <div class="account-fields">
       {% for site, label in sync_sites %}
-        {% set described = (['leetcode-notice'] if site == 'leetcode' else []) + (['username-' ~ site ~ '-error'] if account_errors.get(site) else []) %}
+        {% set described = (['leetcode-notice'] if site == 'leetcode' else [])
+                           + (['username-' ~ site ~ '-error'] if account_errors.get(site) else []) %}
         <label>
           {{ label }} username
-          <input name="username:{{ site }}" value="{{ usernames.get(site) or '' }}" autocomplete="off" spellcheck="false"
+          <input name="username:{{ site }}" value="{{ usernames.get(site) or '' }}" autocomplete="off"
+                 spellcheck="false"
                  {% if account_errors.get(site) %}aria-invalid="true"{% endif %}
                  {% if described %}aria-describedby="{{ described|join(' ') }}"{% endif %}>
-          {% if site == 'leetcode' %}<small class="notice" id="leetcode-notice">{{ leetcode_notice }} The sync reads only the recent accepted submissions LeetCode shows (about 20).</small>{% endif %}
-          {% if account_errors.get(site) %}<small class="field-error" id="username-{{ site }}-error">{{ account_errors[site] }}</small>{% endif %}
+          {% if site == 'leetcode' %}<small class="notice" id="leetcode-notice">{{ leetcode_notice }} The sync reads
+            only the recent accepted submissions LeetCode shows (about 20).</small>{% endif %}
+          {% if account_errors.get(site) %}<small class="field-error"
+              id="username-{{ site }}-error">{{ account_errors[site] }}</small>{% endif %}
         </label>
       {% endfor %}
       </div>
@@ -163,7 +173,8 @@
     <p>{{ line("backup") }}</p>
     <div class="backup-actions">
       <a class="button quiet" href="{{ url_for('main.download_backup') }}">Download a backup</a>
-      <a class="button quiet" href="{{ url_for('main.restore_backup') }}" data-dialog="restore-dialog">Restore from a backup…</a>
+      <a class="button quiet"
+         href="{{ url_for('main.restore_backup') }}" data-dialog="restore-dialog">Restore from a backup…</a>
     </div>
   </section>
 
@@ -171,7 +182,8 @@
   <section class="panel settings-card" id="delete-all" aria-labelledby="delete-all-heading">
     <h2 id="delete-all-heading">Delete all data</h2>
     <p>{{ line("erase") }}</p>
-    <a class="button quiet danger" href="{{ url_for('main.erase_data') }}" data-dialog="erase-dialog">Delete all data…</a>
+    <a class="button quiet danger"
+       href="{{ url_for('main.erase_data') }}" data-dialog="erase-dialog">Delete all data…</a>
   </section>
   </div>
   </div>

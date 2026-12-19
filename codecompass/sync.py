@@ -243,8 +243,9 @@ def _store(conn, site, username, submissions, ratings, now, local_date, stopped=
             # waits until this site is stored and then clears it too.
             return None
         for item in rules.group_by_day(submissions, local_date):
-            existing = conn.execute("SELECT id, accepted FROM sync_items WHERE site = ? AND problem_link = ? AND date = ?",
-                                    (site, item["link"], item["date"])).fetchone()
+            existing = conn.execute(
+                "SELECT id, accepted FROM sync_items WHERE site = ? AND problem_link = ? AND date = ?",
+                (site, item["link"], item["date"])).fetchone()
             if item["accepted"]:
                 # Failed tries on earlier days, still waiting for an outcome, fold into this solve.
                 conn.execute("""DELETE FROM sync_items WHERE site = ? AND problem_link = ? AND date < ?
@@ -358,7 +359,8 @@ def undo_batch(conn, batch_id, today):
                          [(i,) for i in done["attempts"]])
         conn.executemany(
             """DELETE FROM problems WHERE id = ? AND is_custom = 1
-               AND NOT EXISTS (SELECT 1 FROM attempts WHERE problem_id = problems.id OR review_of_problem_id = problems.id)
+               AND NOT EXISTS (SELECT 1 FROM attempts
+                               WHERE problem_id = problems.id OR review_of_problem_id = problems.id)
                AND NOT EXISTS (SELECT 1 FROM problem_notes WHERE problem_id = problems.id)
                AND NOT EXISTS (SELECT 1 FROM problem_links WHERE problem_id = problems.id)""",
             [(i,) for i in done["problems"]])

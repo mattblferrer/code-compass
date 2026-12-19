@@ -2,31 +2,55 @@
 {% from "_form.html" import error, invalid, pattern_boxes with context %}
 {% from "_page.html" import page_head %}
 {% block title %}Interviews - CodeCompass{% endblock %}
-{% macro shares(patterns) %}{% for name, share in patterns %}{{ name }} {{ share }}%{{ ", " if not loop.last }}{% endfor %}{% endmacro %}
+{% macro shares(patterns) -%}
+  {% for name, share in patterns %}{{ name }} {{ share }}%{{ ", " if not loop.last }}{% endfor %}
+{%- endmacro %}
 {% macro problem_count(n) %}{{ "{:,}".format(n) }} problem{{ "s" if n != 1 }}{% endmacro %}
 {# A company with too few problems for its own preset fills in the most common patterns (presets.general). #}
-{% macro preset_detail(p) %}{% if p.general %}{{ p.company }} has only {{ problem_count(p.problems) }} in LeetCode's company tags, too few for its own preset. These are the most common patterns across the {{ presets.general.companies }} companies that have one: {{ shares(presets.general.patterns) }}. Snapshot of {{ presets.general.snapshot }}.{% else %}{{ shares(p.patterns) }}. From LeetCode's company tags: {{ problem_count(p.problems) }}, snapshot of {{ p.snapshot }}.{% endif %}{% endmacro %}
-{% macro fill_label(p) %}{% if p.general %}Fill in the most common patterns{% else %}Fill in patterns for {{ p.company }}{% endif %}{% endmacro %}
+{% macro preset_detail(p) -%}
+  {% if p.general %}
+    {%- set all = presets.general %}
+    {{- "%s has only %s in LeetCode's company tags, too few for its own preset. These are the most common patterns "
+        "across the %s companies that have one: %s. Snapshot of %s."|safe|format(
+          p.company, problem_count(p.problems), all.companies, shares(all.patterns), all.snapshot) }}
+  {%- else %}
+    {{- "%s. From LeetCode's company tags: %s, snapshot of %s."|safe|format(
+          shares(p.patterns), problem_count(p.problems), p.snapshot) }}
+  {%- endif %}
+{%- endmacro %}
+{% macro fill_label(p) -%}
+  {% if p.general %}Fill in the most common patterns{% else %}Fill in patterns for {{ p.company }}{% endif %}
+{%- endmacro %}
 {% macro company_preset() %}
   {# R-60: fills in a company's patterns and saves nothing. Without JavaScript the button sends the form
      back with them checked; js/company_preset.js fills them in place and follows the Company field. #}
-  <div class="company-preset" data-presets="{{ {'names': presets.names, 'presets': presets.presets, 'general': presets.general}|tojson|forceescape }}"
+  <div class="company-preset"
+       data-presets="{{ {'names': presets.names, 'presets': presets.presets, 'general': presets.general}
+                        |tojson|forceescape }}"
        data-save-label="{{ 'save the changes' if editing else 'add the interview' }}">
     {% if preset %}
-      <button type="submit" name="fill_preset" value="1" class="quiet" data-preset-fill>{{ fill_label(preset) }}</button>
+      <button type="submit" name="fill_preset" value="1" class="quiet"
+              data-preset-fill>{{ fill_label(preset) }}</button>
       <small data-preset-detail>{{ preset_detail(preset) }}</small>
     {% else %}
-      <button type="submit" name="fill_preset" value="1" class="quiet" data-preset-fill>Fill in patterns for this company</button>
-      <small data-preset-detail>Presets for {{ presets.own }} companies{% if presets.others %}, and the most common patterns for {{ presets.others }} more,{% endif %} from LeetCode's company tags.</small>
+      <button type="submit" name="fill_preset" value="1" class="quiet"
+              data-preset-fill>Fill in patterns for this company</button>
+      <small data-preset-detail>Presets for {{ presets.own }} companies
+        {%- if presets.others %}, and the most common patterns for {{ presets.others }} more,{% endif %} from LeetCode's
+        company tags.</small>
     {% endif %}
     <p class="preset-notice" role="status" data-preset-notice>{{ preset_notice or "" }}</p>
   </div>
 {% endmacro %}
 {% macro interview_form() %}
   <form method="post" class="sheet interview-sheet" novalidate
-        action="{{ url_for('main.edit_interview', interview_id=editing['id']) if editing else url_for('main.interviews') }}">{{ csrf_field() }}
+        action="{{ url_for('main.edit_interview', interview_id=editing['id']) if editing
+                   else url_for('main.interviews') }}">{{ csrf_field() }}
     {# Enter in a field saves, as before: the first submit button is the one a form submits with. #}
-    {% if presets.presets %}<button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{% if editing %}Save changes{% else %}Add interview{% endif %}</button>{% endif %}
+    {% if presets.presets %}
+      <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">
+        {{- "Save changes" if editing else "Add interview" }}</button>
+    {% endif %}
     {% if editing %}<h2>Edit the interview with {{ editing['company'] }}</h2>{% endif %}
     <div class="interview-fields">
       <label>
@@ -55,7 +79,8 @@
         <select name="target_difficulty" {{ invalid("target_difficulty") }}>
           <option value="">Any</option>
           {% for level in levels %}
-            <option value="{{ level }}" {% if form.get('target_difficulty') == level %}selected{% endif %}>{{ level|capitalize }}</option>
+            <option value="{{ level }}" {% if form.get('target_difficulty') == level %}selected{% endif %}>
+              {{- level|capitalize }}</option>
           {% endfor %}
         </select>
         <small>Replaces your current level for new problems while this interview is in focus.</small>
@@ -73,7 +98,8 @@
     {% if presets.presets %}{{ company_preset() }}{% endif %}
     <fieldset>
       <legend>Patterns (optional)</legend>
-      <small>Patterns this company is known to ask. With none, its prep plan uses your {{ weakest }} weakest patterns.</small>
+      <small>Patterns this company is known to ask. With none, its prep plan uses your
+        {{ weakest }} weakest patterns.</small>
       {{ pattern_boxes(patterns, chosen, as_chips=true) }}
     </fieldset>
     <button type="submit">{% if editing %}Save changes{% else %}Add interview{% endif %}</button>
@@ -81,7 +107,9 @@
   </form>
 {% endmacro %}
 {% block content %}
-  {{ page_head("Interviews", "When your nearest interview is within " ~ window ~ " days, recommendations follow today's patterns in its prep plan, and its target difficulty. Interviews on the same date are combined. Past interviews are kept but no longer count.") }}
+  {{ page_head("Interviews", "When your nearest interview is within " ~ window ~ " days, "
+      "recommendations follow today's patterns in its prep plan, and its target difficulty. "
+      "Interviews on the same date are combined. Past interviews are kept but no longer count.") }}
 
   {% if editing %}{{ interview_form() }}{% endif %}
 
@@ -109,23 +137,27 @@
           </p>
           {% if not cd.past %}
             {# From today (left) to the interview (right); the shaded end is the focus window. #}
-            <div class="approach" aria-hidden="true"><span style="width: {{ (cd.focus_share * 100)|round(1) }}%"></span></div>
+            <div class="approach" aria-hidden="true"><span
+                style="width: {{ (cd.focus_share * 100)|round(1) }}%"></span></div>
             <p class="approach-note">
               {% if cd.focus_in %}Focus starts in {{ cd.focus_in }} {{ "day" if cd.focus_in == 1 else "days" }}
               {% elif i['date'] == focus_date %}Recommendations are focused on it
               {% else %}Within the focus window{% endif %}
             </p>
           {% endif %}
-          <p class="context-muted">{{ (i['target_difficulty'] or 'any')|capitalize }} difficulty{% if not i['patterns'] %}; any patterns{% endif %}</p>
+          <p class="context-muted">{{ (i['target_difficulty'] or 'any')|capitalize }}
+            difficulty{% if not i['patterns'] %}; any patterns{% endif %}</p>
           {% if i['patterns'] %}
             <ul class="chips" aria-label="Patterns">
               {% for name in i['patterns'] %}<li>{{ name }}</li>{% endfor %}
             </ul>
           {% endif %}
           <div class="interview-actions">
-            {% if not cd.past and cd.days > 0 %}<a href="{{ url_for('main.interview_plan', interview_id=i['id']) }}">Prep plan</a>{% endif %}
+            {% if not cd.past and cd.days > 0 %}<a
+                href="{{ url_for('main.interview_plan', interview_id=i['id']) }}">Prep plan</a>{% endif %}
             <a href="{{ url_for('main.edit_interview', interview_id=i['id']) }}">Edit</a>
-            <form method="post" action="{{ url_for('main.delete_interview', interview_id=i['id']) }}" class="inline">{{ csrf_field() }}
+            <form method="post" action="{{ url_for('main.delete_interview', interview_id=i['id']) }}" class="inline">
+              {{ csrf_field() }}
               <button type="submit" class="text">Delete</button>
             </form>
           </div>
@@ -133,7 +165,8 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No interviews yet. Add one below, and recommendations focus on it once it is within {{ window }} days.</p>
+    <p class="empty">No interviews yet. Add one below, and recommendations focus on it once it is within
+      {{ window }} days.</p>
   {% endif %}
 
   {% if not editing %}

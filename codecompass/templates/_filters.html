@@ -5,7 +5,9 @@
     <span>{{ label }}</span>
     <select name="{{ name }}">
       <option value="">Any</option>
-      {% for v, text in options %}<option value="{{ v }}" {% if value == v %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      {% for v, text in options %}
+        <option value="{{ v }}" {% if value == v %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
     </select>
   </label>
 {% endmacro %}

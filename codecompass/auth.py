@@ -465,13 +465,18 @@ def _stand_in_hash():
     return generate_password_hash(secrets.token_urlsafe(16))
 
 
+def _password_account(conn, username):
+    """The id and password hash of the account that signs in with `username`, or None."""
+    return conn.execute("""SELECT id, password_hash FROM users
+                           WHERE lower(login) = lower(?) AND password_hash IS NOT NULL""", (username,)).fetchone()
+
+
 def check_password(conn, username, password):
     """The id of the password account with this username and password, else None. A username
     with no account takes as long to check, so the time taken does not tell which usernames exist."""
     if len(password) > c.PASSWORD_MAX_LENGTH:
         return None
-    row = conn.execute("SELECT id, password_hash FROM users WHERE lower(login) = lower(?) AND password_hash IS NOT NULL",
-                       (username,)).fetchone()
+    row = _password_account(conn, username)
     if row is None:
         check_password_hash(_stand_in_hash(), password)
         return None
@@ -523,8 +528,7 @@ def _is_trusted(conn, username):
     trusted = _trusted_accounts()
     if not trusted:
         return False
-    row = conn.execute("SELECT id, password_hash FROM users WHERE lower(login) = lower(?) AND password_hash IS NOT NULL",
-                       (username,)).fetchone()
+    row = _password_account(conn, username)
     return row is not None and hmac.compare_digest(trusted.get(str(row["id"]), ""), _fingerprint(row["password_hash"]))
 
 

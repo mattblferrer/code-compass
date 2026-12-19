@@ -3,7 +3,8 @@
 {% from "_page.html" import page_head %}
 {% block title %}Add a custom problem - CodeCompass{% endblock %}
 {% block content %}
-  {{ page_head("Add a custom problem", "For a problem that is not in the catalog. Its patterns and level count like any other.") }}
+  {{ page_head("Add a custom problem", "For a problem that is not in the catalog. "
+      "Its patterns and level count like any other.") }}
 
   <div class="workbench">
   {# R-35: look up a Codeforces or AtCoder problem instead of typing it. Only this button contacts the site.
@@ -28,7 +29,8 @@
         </label>
         <button type="submit">Look up</button>
       </div>
-      <small>Fetches the title, rating, level, and patterns from the site. Nothing is saved until you add the problem.</small>
+      <small>Fetches the title, rating, level, and patterns from the site. Nothing is saved until you add the
+        problem.</small>
       {% if lookup.existing %}
         <p class="lookup-status" role="status">
           <strong>{{ lookup.existing['title'] }}</strong> is already in CodeCompass.
@@ -59,7 +61,8 @@
       <select name="difficulty" {{ invalid("difficulty") }}>
         <option value="">Choose one</option>
         {% for level in levels %}
-          <option value="{{ level }}" {% if form.get('difficulty') == level %}selected{% endif %}>{{ level|capitalize }}</option>
+          <option value="{{ level }}" {% if form.get('difficulty') == level %}selected{% endif %}>
+            {{- level|capitalize }}</option>
         {% endfor %}
       </select>
       {% if form.get('rating') %}<small>Rating on the site: {{ form['rating'] }}</small>{% endif %}

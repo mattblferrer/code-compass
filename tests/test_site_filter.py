@@ -39,8 +39,8 @@ def fresh(tmp_path):
         ids = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM problems")}
         with conn:
             for a in DATA["attempts"]:
-                conn.execute("INSERT INTO attempts (problem_id, date, outcome, entry_method) VALUES (?, ?, ?, 'manual')",
-                             (ids[a["problem"]], a["date"], a["outcome"]))
+                conn.execute("""INSERT INTO attempts (problem_id, date, outcome, entry_method)
+                                VALUES (?, ?, ?, 'manual')""", (ids[a["problem"]], a["date"], a["outcome"]))
         return conn
 
     return build

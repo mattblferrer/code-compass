@@ -65,7 +65,8 @@
       var preset = current();
       button.hidden = detail.hidden = !preset;
       if (!preset) return;
-      button.textContent = preset.general ? "Fill in the most common patterns" : "Fill in patterns for " + preset.company;
+      button.textContent = preset.general ? "Fill in the most common patterns"
+        : "Fill in patterns for " + preset.company;
       detail.textContent = detailText(preset, data.general);
     }
 

@@ -55,7 +55,8 @@ def test_patterns_file_matches_docs():
     expected, category = [], None
     for line in (ROOT / "docs" / "patterns.md").read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
-            category = {"## Core": "core", "## Advanced": "advanced", "## Quant": "quant", "## Security": "security"}.get(line[:line.find(" ", 3)])
+            headings = {"## Core": "core", "## Advanced": "advanced", "## Quant": "quant", "## Security": "security"}
+            category = headings.get(line[:line.find(" ", 3)])
         match = re.match(r"^\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", line)
         if match and category:
             expected.append([match.group(2).strip(), category, match.group(3).strip().lower(),
@@ -99,7 +100,8 @@ def test_removed_problem_kept_only_with_attempts(conn, catalog_file):
     kept_id = conn.execute("SELECT id FROM problems WHERE title = 'Kept'").fetchone()["id"]
     with conn:
         conn.execute(
-            "INSERT INTO attempts (problem_id, date, outcome, entry_method) VALUES (?, '2026-11-01', 'solved_alone', 'manual')",
+            """INSERT INTO attempts (problem_id, date, outcome, entry_method)
+               VALUES (?, '2026-11-01', 'solved_alone', 'manual')""",
             (kept_id,),
         )
     write_catalog(catalog_file, [])
@@ -128,7 +130,8 @@ def test_invalid_file_changes_nothing(conn, catalog_file):
         load(conn, catalog_file)
     message = str(error.value)
     assert "row 3" in message
-    for part in ("title is missing", "difficulty must be", "rating must be", "source is missing", "unknown pattern: Nope"):
+    for part in ("title is missing", "difficulty must be", "rating must be", "source is missing",
+                 "unknown pattern: Nope"):
         assert part in message
     assert problems(conn)[0]["difficulty"] == "easy"
 

@@ -611,7 +611,8 @@ def main():
     for section in ("mastery", "streak", "difficulty_level", "sibling"):
         print(f"\n{section}:")
         for c in data[section]:
-            value = c.get("expected_score", c.get("expected_streak", c.get("expected_level", c.get("expected_sibling"))))
+            value = c.get("expected_score", c.get("expected_streak",
+                          c.get("expected_level", c.get("expected_sibling"))))
             print(f"  {c['name']}: {value}")
     print("\nintervals:")
     for c in data["intervals"]:

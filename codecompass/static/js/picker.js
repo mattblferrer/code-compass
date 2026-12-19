@@ -115,7 +115,8 @@
     var text = input.value.trim();
     if (text.length < 2) { close(); return; }
     var ticket = ++latest;
-    fetch(box.getAttribute("data-search-url") + "?q=" + encodeURIComponent(text), { headers: { "Accept": "application/json" } })
+    var url = box.getAttribute("data-search-url") + "?q=" + encodeURIComponent(text);
+    fetch(url, { headers: { "Accept": "application/json" } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (items) { if (ticket === latest) render(items); })
       .catch(close);
@@ -163,13 +164,15 @@
     var other = site.value === "other";
     ref.disabled = other;
     hint.textContent = other ? "Problems from other sites are added as custom problems."
-      : (hints[site.value] ? "Enter " + hints[site.value] + ", or paste the link." : "Choose a site first, or paste a link.");
+      : hints[site.value] ? "Enter " + hints[site.value] + ", or paste the link."
+      : "Choose a site first, or paste a link.";
   }
 
   function find() {
     var text = ref.value.trim();
     if (site.value !== "other" && !text) { setStatus(""); return; }
-    var url = box.getAttribute("data-find-url") + "?site=" + encodeURIComponent(site.value) + "&ref=" + encodeURIComponent(text);
+    var url = box.getAttribute("data-find-url") + "?site=" + encodeURIComponent(site.value) +
+      "&ref=" + encodeURIComponent(text);
     fetch(url, { headers: { "Accept": "application/json" } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (data) {

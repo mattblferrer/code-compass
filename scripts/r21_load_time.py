@@ -82,13 +82,15 @@ def build(app, today):
         problems = [
             {"id": r["id"], "position": r["catalog_position"], "difficulty": r["difficulty"],
              "patterns": [n for n, _ in patterns.get(r["id"], [])]}
-            for r in conn.execute("SELECT id, catalog_position, difficulty FROM problems WHERE catalog_position IS NOT NULL")
+            for r in conn.execute("""SELECT id, catalog_position, difficulty FROM problems
+                                     WHERE catalog_position IS NOT NULL""")
             if patterns.get(r["id"]) and all(cat == "core" for _, cat in patterns[r["id"]])
         ]
         attempts = heavy_history(problems, today)
         with conn:
             conn.executemany(
-                """INSERT INTO attempts (problem_id, date, outcome, time_seconds, notes, entry_method, review_of_problem_id)
+                """INSERT INTO attempts (problem_id, date, outcome, time_seconds, notes, entry_method,
+                                         review_of_problem_id)
                    VALUES (:problem_id, :date, :outcome, :time_seconds, :notes, 'manual', :review_of_problem_id)""",
                 attempts)  # The "id" key only orders the schedule; the database assigns its own.
         counts = {name: conn.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in ("attempts", "problems")}

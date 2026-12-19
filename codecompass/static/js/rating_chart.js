@@ -181,7 +181,8 @@
       var whole = view[0] <= full[0] && view[1] >= full[1];
       caption.textContent = (whole ? "All contests, " : "Showing ") + from + " to " + to + ", " +
         inView.length + " of " + points.length + " rated contests";
-      svg.setAttribute("aria-label", label + " from " + from + " to " + to + ", " + inView.length + " contests in view");
+      svg.setAttribute("aria-label",
+        label + " from " + from + " to " + to + ", " + inView.length + " contests in view");
       zoomIn.disabled = view[1] - view[0] <= MIN_SPAN + 1;
       zoomOut.disabled = all.disabled = whole;
       earlier.disabled = view[0] <= full[0];
@@ -191,7 +192,9 @@
     function show(p) {
       selected = p;
       if (!p) { tip.hide(); return; }
-      tip.show(x(p.t), yOf(p.rating), { title: p.contest, note: window.ChartTip.dayLabel(p.date), old: p.old, value: p.rating, change: p.change });
+      tip.show(x(p.t), yOf(p.rating), {
+        title: p.contest, note: window.ChartTip.dayLabel(p.date), old: p.old, value: p.rating, change: p.change
+      });
     }
 
     function nearest(clientX) {

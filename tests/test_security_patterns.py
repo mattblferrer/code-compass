@@ -22,7 +22,8 @@ SQLI = "https://portswigger.net/web-security/sql-injection/lab-retrieve-hidden-d
 SECURITY_CATALOG = [
     ["Two Sum", "https://example.com/two-sum", "easy", "", "Test list", "Arrays and Hashing"],
     ["Valid Parentheses", "https://example.com/parens", "easy", "", "Test list", "Stack"],
-    ["Even Before Odd", "https://openquant.co/questions/even-before-odd", "easy", "", "OpenQuant", "Counting and Symmetry"],
+    ["Even Before Odd", "https://openquant.co/questions/even-before-odd", "easy", "", "OpenQuant",
+     "Counting and Symmetry"],
     ["Odd Flips", "https://openquant.co/questions/odd-flips", "easy", "", "OpenQuant", "Counting and Symmetry"],
     ["Same Birthday", "https://openquant.co/questions/same-birthday", "easy", "", "OpenQuant", "Counting and Symmetry"],
     ["ASCII", ASCII, "easy", "5", "CryptoHack", "Encodings and Classical Ciphers"],

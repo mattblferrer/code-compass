@@ -6,7 +6,8 @@
   {% call page_head(problem['title']) %}
     <a class="button" href="{{ url_for('main.log_attempt', problem=problem['id']) }}">Log attempt</a>
     {% if problem['link'] and problem['link'].startswith('http') and problem['source'] != 'Demo' %}
-      {% if problem['link']|web_link %}<a class="button quiet" href="{{ problem['link']|web_link }}" target="_blank" rel="noopener">Open problem</a>{% endif %}
+      {% if problem['link']|web_link %}<a class="button quiet" href="{{ problem['link']|web_link }}" target="_blank"
+          rel="noopener">Open problem</a>{% endif %}
     {% endif %}
   {% endcall %}
 
@@ -14,13 +15,17 @@
     <div class="workbench-main">
       <section class="panel lead" aria-labelledby="attempts-heading">
         <p class="meta" id="problem-meta">
-          {% if not details_hidden %}<span class="mark level-{{ problem['difficulty']|replace(' ', '-') }}">{{ problem['difficulty']|capitalize }}</span>{% endif %}
+          {% if not details_hidden %}
+            {% set level = problem['difficulty'] %}
+            <span class="mark level-{{ level|replace(' ', '-') }}">{{ level|capitalize }}</span>
+          {% endif %}
           <span>{{ problem['source'] }}</span>
         </p>
         <div id="hint-area">
           {% if details_hidden %}
             {# R-61: hidden until solved; showing them makes the next attempt count as help. #}
-            <p>Patterns and difficulty stay hidden until you solve this problem. Showing them counts as a hint for your next attempt.</p>
+            <p>Patterns and difficulty stay hidden until you solve this problem. Showing them counts as a hint for your
+              next attempt.</p>
           {% elif hint_eligible and not hint and not attempts %}
             <p>Patterns stay hidden until you show the hint or log an attempt.</p>
           {% else %}
@@ -29,18 +34,21 @@
               {% for name in patterns %}
                 {% set s = scores.get(name) %}
                 <li><a href="{{ url_for('main.pattern', name=name) }}">{{ name }}</a>
-                  <strong>{% if s is not none %}{{ '%.0f'|format(s) }}{% else %}<span class="unscored">Not scored</span>{% endif %}</strong></li>
+                  <strong>{% if s is not none %}{{ '%.0f'|format(s) }}{% else %}<span
+                      class="unscored">Not scored</span>{% endif %}</strong></li>
               {% endfor %}
             </ul>
           {% endif %}
-          {{ hint_block(problem, hint_eligible, hint, url_for('main.problem', problem_id=problem['id']), "#problem-meta, #hint-area, #messages", details_hidden) }}
+          {{ hint_block(problem, hint_eligible, hint, url_for('main.problem', problem_id=problem['id']),
+              "#problem-meta, #hint-area, #messages", details_hidden) }}
         </div>
 
         <h2 id="attempts-heading">Attempts</h2>
         {% if attempts %}
           <div class="table-wrap plain">
             <table class="attempt-rows">
-              <thead><tr><th>Date</th><th>Outcome</th><th>Time</th><th>Notes</th><th><span class="visually-hidden">Edit</span></th></tr></thead>
+              <thead><tr><th>Date</th><th>Outcome</th><th>Time</th><th>Notes</th>
+                <th><span class="visually-hidden">Edit</span></th></tr></thead>
               <tbody>
                 {% for a in attempts %}
                   <tr>
@@ -64,13 +72,15 @@
       <section class="panel side" aria-labelledby="review-heading">
         <h2 id="review-heading">Review</h2>
         {% if not reviews_on %}
-          <p class="context-muted">Reviews are off, so this problem is not brought back. <a href="{{ url_for('main.settings') }}">Turn reviews on in settings</a>.</p>
+          <p class="context-muted">Reviews are off, so this problem is not brought back.
+            <a href="{{ url_for('main.settings') }}">Turn reviews on in settings</a>.</p>
         {% elif review %}
           <dl class="stats">
             <div><dt>Next review</dt><dd>{{ review.due|when }}</dd></div>
             <div><dt>Interval</dt><dd>{{ review.interval }} {{ "day" if review.interval == 1 else "days" }}</dd></div>
           </dl>
-          <p class="context-muted">Solving it alone on or after that day doubles the interval; with help, it starts again from that outcome's first interval.</p>
+          <p class="context-muted">Solving it alone on or after that day doubles the interval;
+            with help, it starts again from that outcome's first interval.</p>
         {% elif attempts %}
           <p class="context-muted">No review is scheduled: these attempts counted as reviews of another problem.</p>
         {% else %}
@@ -79,7 +89,8 @@
         {% if attempts %}
           <dl class="stats">
             <div><dt>Attempts</dt><dd>{{ attempts|length }}</dd></div>
-            <div><dt>Solved alone</dt><dd>{{ attempts|selectattr('outcome', 'equalto', 'solved_alone')|list|length }}</dd></div>
+            <div><dt>Solved alone</dt>
+              <dd>{{ attempts|selectattr('outcome', 'equalto', 'solved_alone')|list|length }}</dd></div>
           </dl>
         {% endif %}
       </section>
@@ -87,9 +98,11 @@
          it is typed; without it, Save note does. #}
       <section class="panel side notes-card" id="notes" aria-labelledby="notes-heading">
         <h2 id="notes-heading">Notes</h2>
-        <form method="post" action="{{ url_for('main.save_problem_note', problem_id=problem['id']) }}" id="note-form">{{ csrf_field() }}
+        <form method="post" action="{{ url_for('main.save_problem_note', problem_id=problem['id']) }}" id="note-form">
+          {{ csrf_field() }}
           <label class="visually-hidden" for="note-text">Your note on this problem</label>
-          <textarea id="note-text" name="note" rows="6" placeholder="Approach, pitfalls, what to remember next time">{{ note }}</textarea>
+          <textarea id="note-text" name="note" rows="6"
+                    placeholder="Approach, pitfalls, what to remember next time">{{ note }}</textarea>
           <div class="note-actions">
             <button type="submit" class="small quiet">Save note</button>
             <span class="autosave-status" id="note-status" role="status"></span>
@@ -100,8 +113,12 @@
           <ul class="link-list">
             {% for l in links %}
               <li>
-                {% if l['url']|web_link %}<a href="{{ l['url']|web_link }}" target="_blank" rel="noopener noreferrer">{{ l['label'] or l['url'] }}</a>{% else %}{{ l['label'] or l['url'] }}{% endif %}
-                <form method="post" action="{{ url_for('main.delete_problem_link', problem_id=problem['id'], link_id=l['id']) }}" class="inline">{{ csrf_field() }}
+                {% if l['url']|web_link %}
+                  <a href="{{ l['url']|web_link }}" target="_blank" rel="noopener noreferrer">
+                    {{- l['label'] or l['url'] }}</a>
+                {% else %}{{ l['label'] or l['url'] }}{% endif %}
+                <form method="post" action="{{ url_for('main.delete_problem_link', problem_id=problem['id'],
+                    link_id=l['id']) }}" class="inline">{{ csrf_field() }}
                   <button type="submit" class="text" aria-label="Remove {{ l['label'] or l['url'] }}">Remove</button>
                 </form>
               </li>
@@ -110,7 +127,8 @@
         {% else %}
           <p class="context-muted">Keep a solution, editorial, or write-up here.</p>
         {% endif %}
-        <form method="post" action="{{ url_for('main.add_problem_link', problem_id=problem['id']) }}" class="link-form">{{ csrf_field() }}
+        <form method="post" action="{{ url_for('main.add_problem_link', problem_id=problem['id']) }}" class="link-form">
+          {{ csrf_field() }}
           <label>Link <input type="url" name="url" placeholder="https://" required></label>
           <label>Label (optional) <input name="label" maxlength="200"></label>
           <button type="submit" class="small">Add link</button>

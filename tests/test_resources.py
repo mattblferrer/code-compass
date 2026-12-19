@@ -153,7 +153,8 @@ def test_users_add_and_remove_their_own_links_for_a_pattern(client, app):
     client.post(path + f"/links/{links[0]['id']}/delete")
     assert rows(app, "SELECT * FROM pattern_links") == []
     assert client.post(path + f"/links/{links[0]['id']}/delete").status_code == 404
-    assert client.post(pattern_path("No Such Pattern") + "/links", data={"url": "https://example.org"}).status_code == 404
+    missing = client.post(pattern_path("No Such Pattern") + "/links", data={"url": "https://example.org"})
+    assert missing.status_code == 404
 
 
 def test_a_stored_link_that_is_not_a_web_link_shows_as_text(client, app):

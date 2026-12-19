@@ -86,7 +86,8 @@ def test_sibling_attempt_completes_the_review(client, app):
     assert "Review streak: 1 day<" in html
     original = page(client, f"/problems/{pid(app, 'Valid Parentheses')}")
     review = original.split('id="review-heading"')[1]
-    assert "<dt>Next review</dt>" in review and f'datetime="{(date.today() + timedelta(days=28)).isoformat()}"' in review
+    in_28_days = (date.today() + timedelta(days=28)).isoformat()
+    assert "<dt>Next review</dt>" in review and f'datetime="{in_28_days}"' in review
     assert "<dt>Next review</dt>" not in page(client, f"/problems/{pid(app, 'Daily Temperatures')}")
 
 
@@ -214,7 +215,8 @@ def test_an_old_review_waits_while_a_recent_one_is_due(client, app):
     assert "Review of Valid Parentheses" in html
     assert "Two Sum" not in html.split(PATTERNS)[0]
     # No sibling is chosen for the review that waits.
-    assert query(app, "SELECT due_problem_id FROM sibling_suggestions") == [{"due_problem_id": pid(app, "Valid Parentheses")}]
+    suggested = query(app, "SELECT due_problem_id FROM sibling_suggestions")
+    assert suggested == [{"due_problem_id": pid(app, "Valid Parentheses")}]
     body = client.get("/reviews.ics").get_data(as_text=True)
     assert "SUMMARY:Review: Valid Parentheses" in body and "Two Sum" not in body
 
@@ -283,7 +285,8 @@ def test_an_older_database_gains_the_reviews_setting(tmp_path):
     init_db(path)  # Safe to run again.
     conn = sqlite3.connect(path)
     conn.execute("INSERT INTO settings VALUES ('reviews_on', '0')")
-    assert sorted(conn.execute("SELECT key, value FROM settings")) == [("reviews_on", "0"), ("starting_difficulty", "hard")]
+    settings = sorted(conn.execute("SELECT key, value FROM settings"))
+    assert settings == [("reviews_on", "0"), ("starting_difficulty", "hard")]
     conn.close()
 
 
@@ -312,7 +315,8 @@ def test_the_dashboard_starts_with_one_problem_and_lists_the_rest(client, app):
     rest = html.split('id="next-panel"')[1].split("</section>")[0]
     assert "Daily Temperatures" in start and "Review of Valid Parentheses" in start and "due 16 days ago" not in rest
     # Its page on the site is the main button; logging comes second.
-    assert '<a class="button big" href="https://example.com/temps" target="_blank" rel="noopener">Open problem</a>' in start
+    assert ('<a class="button big" href="https://example.com/temps" target="_blank" rel="noopener">'
+            'Open problem</a>') in start
     assert f'<a class="button big quiet" href="/log?problem={pid(app, "Daily Temperatures")}">Log attempt</a>' in start
     assert ">Not now</button>" in start
     # The first problem is not repeated, and every other one can be opened, logged, and set aside.
@@ -338,7 +342,8 @@ def test_a_first_problem_without_a_web_page_is_logged(client, app):
 
 def test_the_weakest_patterns_are_listed_weakest_first(client):
     assert "Weakest patterns" not in page(client)  # Nothing is scored yet.
-    for title, outcome in ((PARENS, c.SOLVED_ALONE), (TWO_SUM, c.NOT_SOLVED), ("Course Schedule (Codeforces)", c.SOLVED_WITH_HINTS)):
+    for title, outcome in ((PARENS, c.SOLVED_ALONE), (TWO_SUM, c.NOT_SOLVED),
+                           ("Course Schedule (Codeforces)", c.SOLVED_WITH_HINTS)):
         for days in (9, 6, 3):
             log(client, title, days, outcome)
     html = page(client)
@@ -481,7 +486,9 @@ def test_log_form_carries_the_servers_own_messages_for_checks_as_you_go(client):
 
 def test_the_title_check_answers_as_saving_would(client):
     """Leaving the search box asks the server, so an exact title is never called unknown."""
-    check = lambda title: client.get("/problems/check", query_string={"title": title}).get_json()["message"]  # noqa: E731
+    def check(title):
+        return client.get("/problems/check", query_string={"title": title}).get_json()["message"]
+
     assert check("two sum") is None and check("Two Sum (Test list)") is None
     assert check("No Such Problem").startswith(MESSAGES["problem"])
     refused = client.post("/log", data={"problem": "No Such Problem", "outcome": "solved_alone"})
@@ -621,7 +628,8 @@ def test_review_queue_lists_due_and_upcoming_reviews(client, app):
     html = page(client, "/reviews")
     due = html.split('id="due-heading"')[1].split('id="upcoming-heading"')[0]
     upcoming = html.split('id="upcoming-heading"')[1]
-    assert "Valid Parentheses" in due and f'datetime="{ago(16)}"' in due and '<td class="interval-cell">14 days</td>' in due
+    assert "Valid Parentheses" in due and f'datetime="{ago(16)}"' in due
+    assert '<td class="interval-cell">14 days</td>' in due
     assert "Course Schedule" in upcoming and "Course Schedule" not in due
     assert "Two Sum" not in html
     # No sibling is chosen just by opening the queue.
@@ -747,7 +755,8 @@ def test_a_note_keeps_its_problem_when_the_catalog_drops_it(client, app, tmp_pat
     two_sum = pid(app, "Two Sum")
     client.post(f"/problems/{two_sum}/notes", data={"note": "keep me"})
     smaller = tmp_path / "smaller.csv"
-    with open(app.config["CATALOG_PATH"], encoding="utf-8") as f, open(smaller, "w", encoding="utf-8", newline="") as out:
+    with (open(app.config["CATALOG_PATH"], encoding="utf-8") as f,
+          open(smaller, "w", encoding="utf-8", newline="") as out):
         rows = [r for r in csv.reader(f) if r[0] != "Two Sum"]
         csv.writer(out).writerows(rows)
     with app.app_context():

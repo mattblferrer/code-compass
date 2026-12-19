@@ -16,7 +16,8 @@ _real_sqlite_connect = sqlite3.connect
 
 
 def _guarded_connect(database, *args, **kwargs):
-    if isinstance(database, (str, os.PathLike)) and str(database) != ":memory:" and not str(database).startswith("file:"):
+    is_path = isinstance(database, (str, os.PathLike))
+    if is_path and str(database) != ":memory:" and not str(database).startswith("file:"):
         if Path(database).resolve().is_relative_to(INSTANCE_DIR):
             raise RuntimeError(f"A test tried to open real data: {database}")
     elif isinstance(database, str) and database.startswith("file:") and "instance" in database:
