@@ -222,6 +222,7 @@ def dashboard():
              for kind, list_id, name in ((CODING, "next", "Coding"), (QUANT, "quant", "Quant"),
                                          (SECURITY, "security", "Security"))
              if kind == CODING or snap.shows(kind)]
+    patterns = snap.pattern_rows()
     return render_template(
         "dashboard.html",
         sync_pending=syncing.pending_count(conn),
@@ -229,7 +230,8 @@ def dashboard():
         streak=snap.streak(),
         lists=lists,
         first=next((group["problems"][0] for group in lists if group["problems"]), None),
-        patterns=snap.pattern_rows(),
+        patterns=patterns,
+        bands=charts.score_bands([p["score"] for p in patterns]),
         min_attempts=c.MIN_ATTEMPTS,
         weakest_shown=c.WEAKEST_SHOWN,
         low_score=c.LOW_SCORE,

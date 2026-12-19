@@ -26,6 +26,7 @@
   --hard: #a3271c;
   --very-hard-bg: #a3271c;
   --very-hard: #ffffff;
+  --very-hard-dot: #a3271c;
 
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
@@ -72,6 +73,7 @@
     --hard: #f19a8f;
     --very-hard-bg: #f19a8f;
     --very-hard: #2a0f0c;
+    --very-hard-dot: #cc3d2f;
   }
 }
 
@@ -102,6 +104,7 @@
   --hard: #f19a8f;
   --very-hard-bg: #f19a8f;
   --very-hard: #2a0f0c;
+  --very-hard-dot: #cc3d2f;
 }
 
 /* --- Base --- */
@@ -724,10 +727,11 @@ tbody tr:last-child th {
 
 /* --- Dashboard ---
    One problem to start with, in the largest type on the page; then the rest of the list with
-   a quiet column beside it; then every pattern's score. Space separates the parts, not boxes. */
+   a quiet column beside it; then every pattern's score. Each part is a card, as in settings. */
 
-.start-here {
-  padding: 0.5rem 0 2.25rem;
+.panel.start-here {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.5rem;
 }
 
 .start-status {
@@ -744,6 +748,7 @@ tbody tr:last-child th {
 }
 
 .start-here h2 {
+  display: block;
   margin: 0 0 0.5rem;
   font-size: clamp(1.75rem, 1.3rem + 2vw, 2.6rem);
   line-height: 1.12;
@@ -789,7 +794,7 @@ tbody tr:last-child th {
 .level.level-easy { --level: #35a365; }
 .level.level-medium { --level: #d99a14; }
 .level.level-hard { --level: #dd5546; }
-.level.level-very-hard { --level: #a3271c; }
+.level.level-very-hard { --level: var(--very-hard-dot); }
 
 .start-actions {
   display: flex;
@@ -802,6 +807,14 @@ tbody tr:last-child th {
 .button.big {
   font-size: var(--step-1);
   padding: 0.7rem 1.5rem;
+}
+
+/* On a phone the two buttons share a row. */
+@media (max-width: 30rem) {
+  .button.big {
+    padding: 0.65rem 1rem;
+    font-size: var(--step-0);
+  }
 }
 
 .start-here .hint {
@@ -820,13 +833,12 @@ tbody tr:last-child th {
 
 .dash-grid {
   display: grid;
-  gap: 2.5rem 4rem;
+  gap: 1.25rem;
 }
 
 @media (min-width: 64rem) {
   .dash-grid {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-    align-items: start;
   }
 }
 
@@ -848,6 +860,10 @@ tbody tr:last-child th {
 
 .up-next-head h2 {
   margin: 0;
+}
+
+.up-next .rows > li:last-child {
+  padding-bottom: 0;
 }
 
 /* One choice of a few, as a row of words: the picked one is filled. The radio buttons stay
@@ -999,7 +1015,8 @@ tbody tr:last-child th {
 
 .dash-side {
   display: grid;
-  gap: 1.75rem;
+  align-content: start;
+  gap: 1.25rem;
 }
 
 /* A pattern, its score as a bar, and the number. */
@@ -1097,6 +1114,13 @@ tbody tr:last-child th {
   margin: 0;
 }
 
+/* Below the days, the goal and levels are a group of their own. */
+.days-key + .side-facts {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
 .side-facts > div {
   display: flex;
   justify-content: space-between;
@@ -1114,43 +1138,112 @@ tbody tr:last-child th {
 }
 
 .side-link {
-  margin: 0;
+  margin: 0.9rem 0 0;
   font-size: var(--step--1);
 }
 
 /* Every pattern's score (R-17), as short lists in columns, one per family. */
 .all-patterns {
-  margin-top: 2.5rem;
-  padding-top: 1.5rem;
+  margin-top: 1.25rem;
+}
+
+/* How many patterns are in each range of scores. Its legend waits in the space below until
+   the bar is pointed at, tapped, or focused, so nothing moves when it shows. */
+.score-bands {
+  position: relative;
+  margin-bottom: 2.25rem;
+  padding: 0.35rem 0;
+  border-radius: var(--radius);
+}
+
+.bands {
+  display: flex;
+  height: 0.6rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--track);
+}
+
+.bands span + span {
+  border-left: 2px solid var(--surface);
+}
+
+.band-weak { --band: var(--data-low); }
+.band-developing { --band: var(--data-mid); }
+.band-strong { --band: var(--data); }
+.band-none { --band: var(--track); }
+
+.bands span,
+.band-legend li::before {
+  background: var(--band);
+}
+
+.band-legend {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.1rem;
+  margin: 0;
+  padding: 0.3rem 0 0;
+  list-style: none;
+  font-size: var(--step--1);
+  color: var(--muted);
+  background: var(--surface) content-box;  /* Not behind the padding, where the focus ring shows. */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+}
+
+.score-bands:hover .band-legend,
+.score-bands:focus .band-legend {
+  opacity: 1;
+  visibility: visible;
+}
+
+.band-legend li::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -0.02em;
+}
+
+.kind-name {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.families + .kind-name {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--rule);
 }
 
-.all-patterns h2 {
-  margin-bottom: 1rem;
-}
-
-.all-patterns h2 small {
-  margin-left: 0.5rem;
-  font-family: var(--font);
-  font-weight: 400;
-  color: var(--muted);
-}
-
 .families {
-  columns: 3 18rem;
-  column-gap: 4rem;
+  columns: 3 17rem;
+  column-gap: 3.5rem;
+  column-rule: 1px solid var(--rule);
 }
 
 .families section {
   break-inside: avoid;
-  margin-bottom: 1.4rem;
+  padding-bottom: 1.5rem;
 }
 
-.families h3 {
-  margin: 0 0 0.25rem;
+.family-name {
+  margin: 0 0 0.35rem;
   font-family: var(--font);
   font-size: var(--step--1);
-  font-weight: 400;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -1162,10 +1255,9 @@ tbody tr:last-child th {
 
 .scores li {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.5rem;
-  padding: 0.15rem 0;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
 }
 
 .scores strong,
@@ -1178,14 +1270,108 @@ tbody tr:last-child th {
 }
 
 .no-score,
-.score-tags,
 .scores .unstarted a {
   color: var(--muted);
 }
 
-.no-score,
-.score-tags {
+/* The empty text after the slash keeps a screen reader from reading the sign itself: it reads the words. */
+.no-score::before {
+  content: "–";
+  content: "–" / "";
+}
+
+/* A small sign that stands for words. They show beside it, over the row's free space, when it is
+   pointed at, tapped, or, for a missing score, reached with the keyboard by the row's link. */
+.sign {
+  position: relative;
+  margin-right: -0.9rem;
+  padding: 0.25rem 0.9rem 0.25rem 0.1rem;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* Easier to point at than the dash alone, and starting no further left than a score would. */
+.sign.no-score {
+  margin: -0.25rem -0.5rem -0.25rem auto;
+  padding: 0.25rem 0.5rem;
+}
+
+.sign:focus {
+  outline: none;
+}
+
+/* Text with the dot drawn over it, not a box in the line, so it never wraps apart from the name. */
+.sign i {
+  position: relative;
+  padding-left: 0.5rem;
+  font-style: normal;
+}
+
+.sign i + i {
+  margin-left: 0.35rem;
+}
+
+.sign i::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  transform: translateY(-40%);
+  forced-color-adjust: none;
+}
+
+.sign .advanced::before {
+  content: "";
+  background: var(--very-hard-dot);
+}
+
+.sign .target::before {
+  content: "";
+  border: 2px solid var(--data);
+}
+
+.sign .mastered {
+  padding-left: 0;
+  color: var(--up);
+  font-weight: 700;
+}
+
+.sign .mastered::before {
+  position: static;
+  content: "✓";
+  content: "✓" / "";
+}
+
+.sign-text {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 0.55rem);
+  z-index: 1;
+  padding-right: 0.35rem;
+  transform: translateY(-50%);
+  background: var(--surface);
+  color: var(--muted);
   font-size: var(--step--1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.no-score .sign-text {
+  right: 100%;
+  left: auto;
+  padding: 0 0 0 0.35rem;
+}
+
+.sign:hover .sign-text,
+.sign:focus .sign-text {
+  opacity: 1;
+}
+
+.scores li:has(a:focus-visible) .no-score .sign-text {
+  opacity: 1;
 }
 
 /* --- Cards, marks, and hints, shared by every page --- */
@@ -4400,10 +4586,6 @@ kbd {
   color: var(--muted);
 }
 
-.preview .start-here {
-  padding: 0;
-}
-
 .preview-heading {
   margin: 0 0 0.4rem;
   font-family: var(--font-brand);
@@ -4466,7 +4648,7 @@ kbd {
 
 /* --- Getting started (R-57): the dashboard of a user with no attempts --- */
 .getting-started {
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .start-ways {

@@ -42,7 +42,7 @@
     <section class="panel help-section" id="scores" aria-labelledby="scores-heading">
       <h2 id="scores-heading">Scores</h2>
       <p>Each pattern gets a mastery score from 0 to 100: an estimate of how well you can solve its problems without
-        help. A pattern shows "not enough data" until it has {{ min_attempts }} attempts.</p>
+        help. A pattern has no score until it has {{ min_attempts }} attempts.</p>
       <ul class="help-list">
         <li>Each attempt moves the score toward what its outcome is worth. Solving alone pulls it up the most, solving
           with help less, and not solving pulls it down.</li>
@@ -51,9 +51,11 @@
         <li>An attempt counts toward every pattern its problem has.</li>
         <li>Time taken, contest ratings, and target or mastered goals never change a score.</li>
       </ul>
-      <p>The <a href="{{ url_for('main.dashboard') }}">dashboard</a> shows every pattern's score.
-        Open a pattern to see the attempts behind it, and <a href="{{ url_for('main.progress_page') }}">Progress</a> for
-        scores over time.</p>
+      <p>The <a href="{{ url_for('main.dashboard') }}">dashboard</a> shows every pattern's score, or a dash while it
+        has none. A red dot marks an advanced pattern, a ring a target, and a check one you marked as mastered.
+        Point at or tap any of these to see what it means.</p>
+      <p>Open a pattern to see the attempts behind it, and
+        <a href="{{ url_for('main.progress_page') }}">Progress</a> for scores over time.</p>
     </section>
 
     <section class="panel help-section" id="reviews" aria-labelledby="reviews-heading">

@@ -81,7 +81,7 @@ def test_turning_quant_on_gives_it_a_list_of_its_own(client):
     assert any(title in quant for title in QUANT_TITLES)
     assert not any(title in quant for title in ("Two Sum", "Valid Parentheses", "Daily Temperatures"))
     assert not any(title in coding for title in QUANT_TITLES)
-    assert "Counting and Symmetry" in html and "(quant)</h3>" in html
+    assert "Counting and Symmetry" in html and '<h3 class="kind-name">Quant</h3>' in html
 
 
 def test_the_quant_level_comes_only_from_quant_attempts(client):

@@ -1,9 +1,11 @@
 """Dashboard, reviews, recommendations, hints, and the calendar (R-10 to R-17, R-27 to R-31)."""
+import re
 from datetime import date, timedelta
 
 import pytest
 
 from codecompass.core import constants as c
+from codecompass.core.charts import score_bands
 from codecompass.core.mastery import pattern_score
 from codecompass.core.validation import MESSAGES
 from codecompass.db import get_db
@@ -340,6 +342,68 @@ def test_a_first_problem_without_a_web_page_is_logged(client, app):
     assert f'<a class="button big" href="/log?problem={pid(app, "On paper")}">Log attempt</a>' in start
 
 
+def test_the_patterns_bar_counts_every_pattern_once():
+    bands = score_bands([0, 39.9, 40, 69.9, 70, 100, None, None])
+    assert [(b["label"], b["count"], b["share"]) for b in bands] == [
+        ("Under 40", 2, 25), ("40 to 69", 2, 25), ("70 or more", 2, 25), ("No score yet", 2, 25)]
+    assert [b["count"] for b in score_bands([])] == [0, 0, 0, 0]
+
+
+def test_the_patterns_bar_shows_how_many_are_in_each_range(client):
+    bar = page(client).split('class="score-bands"')[1].split("</ul>")[0]
+    assert "No score yet: 28</li>" in bar and bar.count("<span") == 1
+    for days in (9, 6, 3):
+        log(client, TWO_SUM, days, c.NOT_SOLVED)
+    bar = page(client).split('class="score-bands"')[1].split("</ul>")[0]
+    # The counts are the bar's name for a screen reader, and its legend for everyone else.
+    counts = ("Under 40: 1", "40 to 69: 0", "70 or more: 0", "No score yet: 27")
+    assert f'role="img" aria-label="Patterns by score. {", ".join(counts)}."' in bar
+    assert all(f"{text}</li>" in bar for text in counts) and bar.count("<span") == 2
+
+
+def pattern_row(html, name):
+    """A pattern's row in the list of all patterns: its signs, the words they stand for, and its score."""
+    rows = html.split(PATTERNS)[1].split('<li class="')
+    row = next(r for r in rows if re.search(rf">{re.escape(name)}</a>", r)).split("</li>")[0]
+    score = re.search(r"<strong>(\d+)</strong>", row)
+    return (re.findall(r'<i class="(\w+)">', row), [w.strip() for w in re.findall(r'class="sign-text">([^<]+)<', row)],
+            score and int(score[1]))
+
+
+def test_signs_stand_for_words_in_the_list_of_patterns(client):
+    from codecompass.core.sites import FILTER_SITES, KINDS
+
+    for days in (9, 6, 3):
+        log(client, PARENS, days)
+    log(client, TWO_SUM, 3)
+    shown = {f"show:{s}:{k}": "1" for s in FILTER_SITES for k in KINDS}
+    client.post("/settings", data={**shown, "starting_difficulty": "easy", "advanced_on": "1", "pref:Stack": "mastered",
+                                   "pref:Trie": "target", "pref:Tree DP": "target"})
+    html = page(client)
+    signs, words, score = pattern_row(html, "Stack")
+    assert (signs, words) == (["mastered"], ["Marked mastered"]) and score
+    # With no score there is a dash (app.css), whose words say why.
+    assert pattern_row(html, "Arrays and Hashing") == ([], ["1 of 3 attempts"], None)
+    assert pattern_row(html, "Heap") == ([], ["No attempts yet"], None)
+    assert pattern_row(html, "Trie") == (["target"], ["Target", "No attempts yet"], None)
+    assert pattern_row(html, "FFT and NTT") == (["advanced"], ["Advanced", "No attempts yet"], None)
+    assert pattern_row(html, "Tree DP") == (["advanced", "target"], ["Advanced, target", "No attempts yet"], None)
+    # Only coding patterns are in use, so they need no heading of their own.
+    assert 'class="kind-name"' not in html and '<h3 class="family-name">' in html
+
+
+def test_each_kind_of_pattern_in_use_has_its_own_block(client):
+    from codecompass.core.sites import FILTER_SITES, KINDS
+
+    shown = {f"show:{s}:{k}": "1" for s in FILTER_SITES for k in KINDS}
+    client.post("/settings", data={**shown, "starting_difficulty": "easy", "quant_on": "1", "security_on": "1"})
+    html = page(client)
+    assert re.findall(r'<h3 class="kind-name">(\w+)</h3>', html) == ["Coding", "Quant", "Security"]
+    assert '<h4 class="family-name">' in html and '<h3 class="family-name">' not in html
+    coding, quant, security = html.split('class="kind-name"')[1:]
+    assert ">Heap</a>" in coding and ">Kelly and Bankroll</a>" in quant and ">Injection</a>" in security
+
+
 def test_the_weakest_patterns_are_listed_weakest_first(client):
     assert "Weakest patterns" not in page(client)  # Nothing is scored yet.
     for title, outcome in ((PARENS, c.SOLVED_ALONE), (TWO_SUM, c.NOT_SOLVED),
@@ -349,7 +413,7 @@ def test_the_weakest_patterns_are_listed_weakest_first(client):
     html = page(client)
     weakest = html.split('id="weakest-heading"')[1].split("</section>")[0]
     assert weakest.index("Arrays and Hashing") < weakest.index("Topological Sort") < weakest.index("Stack")
-    assert "3 of 28 scored" in html
+    assert "No score yet: 25</li>" in html
 
 
 def test_score_history_on_pattern_page(client):

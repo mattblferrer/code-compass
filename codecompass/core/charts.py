@@ -5,10 +5,24 @@ None when there are too few points for a line.
 """
 from datetime import date
 
+from . import constants as c
 from .sync import rating_change_label
 
 # The scores marked by a guide line: the ends of the scale, and where the expected level changes.
 SCORE_GUIDES = (0, 40, 70, 100)
+
+
+def score_bands(scores):
+    """The parts of the dashboard's patterns bar, weakest first: {"id", "label", "count", "share"},
+    the share a percentage of every pattern. `scores` has None for a pattern with no score."""
+    scored = [s for s in scores if s is not None]
+    counts = (("weak", f"Under {c.LOW_SCORE}", sum(s < c.LOW_SCORE for s in scored)),
+              ("developing", f"{c.LOW_SCORE} to {c.STRONG_SCORE - 1}",
+               sum(c.LOW_SCORE <= s < c.STRONG_SCORE for s in scored)),
+              ("strong", f"{c.STRONG_SCORE} or more", sum(s >= c.STRONG_SCORE for s in scored)),
+              ("none", "No score yet", len(scores) - len(scored)))
+    return [{"id": band, "label": label, "count": n, "share": round(100 * n / len(scores), 2) if scores else 0}
+            for band, label, n in counts]
 
 
 def progress_chart(days, series, width=760, height=300, left=40, right=16, top=14, bottom=30):

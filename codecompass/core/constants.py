@@ -88,10 +88,12 @@ MOVERS_SHOWN = 3
 # The span of the change shown beside each pattern's current score.
 RECENT_DAYS = 14
 
-# Dashboard (R-18): how many of the weakest patterns it picks out, and the score under which
-# one is colored in the list of all patterns. Neither affects scores or recommendations.
+# Dashboard (R-18): how many of the weakest patterns it picks out, the score under which one is
+# colored in the list of all patterns, and the score from which one counts as strong in the bar
+# above that list. None of them affects scores or recommendations.
 WEAKEST_SHOWN = 3
 LOW_SCORE = 40
+STRONG_SCORE = 70
 
 # Interview prep plan (R-44), provisional: patterns a day, the weakest patterns used when an
 # interview names none, and the problems-a-day target an interview starts with.
