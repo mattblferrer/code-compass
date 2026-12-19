@@ -4,6 +4,7 @@ and passwords.
 The logging form and CSV import share these functions (R-05, R-20). Each
 returns (values, errors), where errors maps a field name to a message.
 """
+import ipaddress
 import re
 from collections.abc import Mapping
 from datetime import date
@@ -294,6 +295,43 @@ def local_path(target):
         return None
     return target
 
+
+def _host_name(value):
+    """The host name in a Host or Origin value, lower-cased, without its port; an IPv6 literal
+    keeps only what is inside the brackets."""
+    value = (value or "").strip().lower()
+    if value.startswith("["):  # [::1] or [::1]:5000
+        return value[1:].partition("]")[0]
+    return value.rpartition(":")[0] if value.count(":") == 1 else value
+
+
+def request_host_is_local(host, allowed=()):
+    """True when the Host header names this machine, so local mode should answer the request:
+    localhost, a name under .localhost, an IP address (so reaching the app over the LAN by its
+    address works), or a name in `allowed`. Any other DNS name is refused, so a page on another
+    site cannot reach the local app by pointing its own name at a local address."""
+    name = _host_name(host)
+    if name == "localhost" or name.endswith(".localhost") or name in allowed:
+        return True
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
+def cross_site_post(method, sec_fetch_site, origin, host):
+    """True when a state-changing request looks like it came from another site, so local mode
+    should refuse it. A post from the app's own pages is same-origin; a typed address or a
+    bookmark is "none"; a client that sends neither header (the user's own script) is allowed,
+    since a page on another site cannot make it send one."""
+    if method in {"GET", "HEAD", "OPTIONS", "TRACE"}:
+        return False
+    if sec_fetch_site:
+        return sec_fetch_site not in {"same-origin", "none"}
+    if origin:
+        return origin.strip().lower().partition("://")[2] != (host or "").strip().lower()
+    return False
 
 
 _ACCOUNT_USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")

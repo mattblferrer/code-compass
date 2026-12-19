@@ -103,6 +103,36 @@ def test_redirect_after_a_hint_stays_on_this_site(client, app):
     assert client.post(f"/problems/{problem}/hint", data={"next": "/history"}).location == "/history"
 
 
+@pytest.mark.local_only
+def test_local_mode_refuses_cross_site_and_foreign_host(client, app):
+    """Local mode has no sign-in, so a page on another site must not drive or read the local app:
+    a cross-site form post is refused, and so is any request under a host name this machine does
+    not answer to (a rebinding attack), while the app's own posts and a local host still work."""
+    conn = app_db(app)
+    with conn:
+        problem = conn.execute("SELECT id FROM problems ORDER BY id LIMIT 1").fetchone()[0]
+        conn.execute("INSERT INTO attempts (problem_id, date, outcome, entry_method)"
+                     " VALUES (?, '2026-11-01', 'solved_alone', 'manual')", (problem,))
+    conn.close()
+
+    cross = {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}
+    assert client.post("/settings/erase", data={"confirm": "erase"}, headers=cross).status_code == 403
+    assert client.get("/settings/backup", headers={"Host": "rebind.evil.example"}).status_code == 403
+    conn = app_db(app)
+    still_there = conn.execute("SELECT count(*) FROM attempts").fetchone()[0]  # The erase was refused.
+    conn.close()
+    assert still_there == 1
+
+    # The app's own pages, and reaching it over the LAN by address, still work.
+    assert client.get("/settings/backup", headers={"Host": "127.0.0.1:5000"}).status_code == 200
+    same = {"Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"}
+    assert client.post("/settings/erase", data={"confirm": "erase"}, headers=same).status_code == 302
+    conn = app_db(app)
+    erased = conn.execute("SELECT count(*) FROM attempts").fetchone()[0]
+    conn.close()
+    assert erased == 0
+
+
 # --- Hosted mode ---
 
 @pytest.fixture

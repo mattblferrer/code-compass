@@ -1,4 +1,4 @@
-"""Hosted mode's accounts and request safety (R-51, R-53, R-56).
+"""Accounts, sign-in, and request safety (R-51, R-53, R-56).
 
 People sign in one of three ways, and each way is its own account: with GitHub, with Google,
 or with a username and password made here. For GitHub and Google, CodeCompass keeps only the
@@ -7,7 +7,8 @@ password. The browser holds a random session token in the signed session cookie,
 database holds only its hash, so signing out ends that session everywhere it was copied.
 
 This module is the only code that contacts GitHub and Google, and only while someone signs in
-with them. In local mode none of it runs: the app has one user and no sign-in.
+with them. Local mode has one user and no sign-in; its only request check keeps a page on
+another site from driving or reading the local app (_init_local).
 """
 import functools
 import hashlib
@@ -30,7 +31,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import db, limits
 from .core import constants as c
 from .core.dates import inactive_cutoff
-from .core.validation import local_path, validate_new_login, validate_password
+from .core.validation import cross_site_post, local_path, request_host_is_local, validate_new_login, validate_password
 
 bp = Blueprint("auth", __name__)
 
@@ -68,6 +69,7 @@ def init_app(app):
     app.register_blueprint(bp)
     app.cli.add_command(accounts_command)
     if not db.hosted(app.config):
+        _init_local(app)
         return
     from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -108,6 +110,15 @@ def init_app(app):
     )
 
 
+def _init_local(app):
+    """Local mode has no sign-in, so merely reaching the app stands in for the user (section 2's
+    trusted-network condition). Refuse a state-changing request made from another site, and any
+    request under a host name this machine does not answer to, so a page open in the same browser
+    cannot drive the local app or read it by pointing its own name at a local address. A client
+    the user runs themselves, which sends neither header, is unaffected."""
+    app.before_request(_same_site_only)
+
+
 def _account():
     """For every page: whether to show the app's navigation, and the signed-in account in hosted mode."""
     if not db.hosted():
@@ -116,6 +127,15 @@ def _account():
 
 
 # --- Request checks ---
+
+def _same_site_only():
+    """Local mode's guard (see _init_local)."""
+    if not request_host_is_local(request.host, current_app.config.get("ALLOWED_HOSTS", ())):
+        abort(403)
+    if cross_site_post(request.method, request.headers.get("Sec-Fetch-Site"),
+                       request.headers.get("Origin"), request.host):
+        abort(403)
+
 
 def _https_only():
     if current_app.config["FORCE_HTTPS"] and request.scheme != "https":

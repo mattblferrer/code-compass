@@ -63,6 +63,10 @@ def create_app(test_config=None):
     # Codeforces and AtCoder problems the reserve cannot hold, read only to fill in the custom-problem form.
     unmapped = catalog.DATA_DIR / "reserve_unmapped.csv"
     app.config["UNMAPPED_PATH"] = str(unmapped) if unmapped.exists() else None
+    # Local mode answers only this machine's own host names (auth.py, core/validation.py). This
+    # adds any extra name the app is reached by, such as one set in the system's hosts file.
+    app.config["ALLOWED_HOSTS"] = frozenset(
+        h.strip().lower() for h in os.environ.get("CODECOMPASS_ALLOWED_HOSTS", "").split(",") if h.strip())
     if test_config:
         app.config.update(test_config)
 
