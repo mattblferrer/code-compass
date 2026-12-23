@@ -2,21 +2,27 @@
 
 [![Tests](https://github.com/mattblferrer/code-compass/actions/workflows/tests.yml/badge.svg)](https://github.com/mattblferrer/code-compass/actions/workflows/tests.yml)
 
+CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. It shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
+
+**[Open the website](https://codecompass-practice.vercel.app/)** (needs an account) or [try it on your computer with sample data](#try-it-with-sample-data).
+
 ![CodeCompass dashboard with the next problem to do, more suggestions, the weakest patterns, and eight weeks of practice](.github/images/dashboard.png)
 
 *The dashboard, with the demo's made-up practice history.*
 
-CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. After each problem, you log how it went: solved alone, solved with hints, solved after viewing the solution, or not solved. From that, it shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
+## Highlights
 
-It comes with a catalog of almost 4,000 problems:
+- **Almost 4,000 problems:** coding problems from LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler, plus optional quant and security sets that you turn on in Settings.
+- **Scores that count help:** you log each problem as solved alone, solved with hints, solved after viewing the solution, or not solved, and the score reflects that.
+- **Easy to bring your history:** import a spreadsheet, or sync your submissions from Codeforces, AtCoder, LeetCode, or CryptoHack by username (LeetCode only on your own computer).
+- **Two ways to run it:** on your own computer, where it works offline and keeps your data in one file, or as a website where each person signs in to their own account.
+- **570+ tests**, run on SQLite and PostgreSQL on every push.
 
-- **Coding:** problems from LeetCode, Codeforces, CSES, AtCoder, HackerRank, and Project Euler.
-- **Quant:** probability questions and brainteasers from OpenQuant and Nigel Coldwell's puzzles.
-- **Security:** capture-the-flag challenges from CryptoHack, Cryptopals, PortSwigger's Web Security Academy, and pwn.college.
+The scoring, review, and recommendation rules are written up in [docs/rules.md](docs/rules.md).
 
-The quant and security patterns are off until you turn them on in Settings, and each gets its own list of suggestions. You can also log problems from other sites, import a spreadsheet, or sync your submissions from Codeforces, AtCoder, LeetCode, or CryptoHack by username (LeetCode only on your own computer).
+## How I built this
 
-You can run it on your own computer, where it works offline and keeps your data in one file, or as a website where each person signs in to their own account.
+I spoke with three people preparing for technical interviews, then set the requirements and decided the scoring, review, and recommendation rules. I built the app with Claude Code.
 
 ## Run it on your computer
 
