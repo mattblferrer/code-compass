@@ -2,6 +2,10 @@
 
 [![Tests](https://github.com/mattblferrer/code-compass/actions/workflows/tests.yml/badge.svg)](https://github.com/mattblferrer/code-compass/actions/workflows/tests.yml)
 
+![CodeCompass dashboard with the next problem to do, more suggestions, the weakest patterns, and eight weeks of practice](.github/images/dashboard.png)
+
+*The dashboard, with the demo's made-up practice history.*
+
 CodeCompass tracks your coding-interview practice by pattern, such as two pointers, sliding window, or graph traversal. After each problem, you log how it went: solved alone, solved with hints, solved after viewing the solution, or not solved. From that, it shows how well you know each pattern, reminds you to review problems before you forget them, and suggests up to five problems to do next, each with the reason it was picked.
 
 It comes with a catalog of almost 4,000 problems:
